@@ -98,7 +98,7 @@ export const pitchEn: Pitch = {
       { icon: "at-sign", title: "Verified emails", body: "We check each address before you see it. Not found? The credit comes back." },
       { icon: "users", title: "Your leads, without the busywork", body: "Stages, notes, calls, next steps and a daily list of what's due. Import a sheet or export anytime." },
       { icon: "send", title: "A first message, drafted", body: "Built from who they are and why now — you edit it, you decide if it goes." },
-      { icon: "refresh", title: "Fair credits", body: "Repeating your own search within 3 days is free, and empty results are refunded." },
+      { icon: "refresh", title: "Fair credits", body: "Repeating a search you just ran is free, and empty results are refunded." },
     ],
   },
   pricing: {
@@ -108,14 +108,14 @@ export const pitchEn: Pitch = {
     costs: [
       { label: "A search", value: "1 credit" },
       { label: "A verified email", value: "1 credit" },
-      { label: "A full goal, sourced for you", value: "5 credits" },
+      { label: "A full list for your goal", value: "5 credits" },
     ],
     packs: "Top up when you need more",
     perCredits: (n) => `${n.toLocaleString("en")} credits`,
     currency: "SAR",
     popular: "Most popular",
     cta: "Start free",
-    note: "Prices in Saudi riyals. Pay with mada, Visa, Mastercard or Apple Pay.",
+    note: "Prices in Saudi riyals. Pay securely with mada or card through Moyasar.",
   },
   faq: {
     eyebrow: "FAQ",
@@ -204,7 +204,7 @@ export const pitchAr: Pitch = {
       { icon: "at-sign", title: "بريد موثّق", body: "نتحقق من كل عنوان قبل ما تشوفه. ما لقيناه؟ يرجع لك الرصيد." },
       { icon: "users", title: "عملاؤك بدون تعقيد", body: "مراحل وملاحظات ومكالمات وخطوة جاية، وقائمة يومية باللي عليك. ارفع جدولك أو صدّره متى ما تبي." },
       { icon: "send", title: "أول رسالة جاهزة", body: "مبنية على مين هم وليش الحين. تعدّلها، وأنت اللي تقرر ترسلها." },
-      { icon: "refresh", title: "رصيد منصف", body: "تكرار بحثك خلال 3 أيام مجاني، والنتائج الفاضية يرجع رصيدها." },
+      { icon: "refresh", title: "رصيد منصف", body: "تكرار بحث سويته قبل شوي مجاني، والنتائج الفاضية يرجع رصيدها." },
     ],
   },
   pricing: {
@@ -214,14 +214,14 @@ export const pitchAr: Pitch = {
     costs: [
       { label: "بحث", value: "رصيد واحد" },
       { label: "بريد موثّق", value: "رصيد واحد" },
-      { label: "هدف كامل نجهزه لك", value: "5 أرصدة" },
+      { label: "قائمة كاملة لهدفك", value: "5 أرصدة" },
     ],
     packs: "اشحن لما تحتاج أكثر",
     perCredits: (n) => `${n.toLocaleString("en")} رصيد`,
     currency: "ر.س",
     popular: "الأكثر طلبًا",
     cta: "ابدأ مجانًا",
-    note: "الأسعار بالريال السعودي. ادفع بمدى أو فيزا أو ماستركارد أو Apple Pay.",
+    note: "الأسعار بالريال السعودي. ادفع بأمان بمدى أو البطاقة عبر ميسر.",
   },
   faq: {
     eyebrow: "الأسئلة",
