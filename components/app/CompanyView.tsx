@@ -30,6 +30,17 @@ const C = {
   },
 };
 
+/** The provider's job functions, in Arabic for the Arabic page. Unknown ones stay as given. */
+const DEPT_AR: Record<string, string> = {
+  "Finance & Accounting": "المالية والمحاسبة", "Operations": "العمليات", "Customer/Client Service": "خدمة العملاء",
+  "Information Technology": "تقنية المعلومات", "General Business & Management": "الإدارة العامة", "Sales": "المبيعات",
+  "Marketing": "التسويق", "Human Resources": "الموارد البشرية", "Engineering": "الهندسة", "Legal": "الشؤون القانونية",
+  "Product Management": "إدارة المنتج", "Research": "البحث", "Purchasing": "المشتريات", "Procurement": "المشتريات",
+  "Business Development": "تطوير الأعمال", "Consulting": "الاستشارات", "Design": "التصميم", "Education": "التعليم",
+  "Healthcare": "الرعاية الصحية", "Administrative": "الشؤون الإدارية", "Supply Chain": "سلاسل الإمداد", "Other": "أخرى",
+};
+const deptLabel = (d: string, lang: Lang) => (lang === "ar" ? DEPT_AR[d] ?? d : d);
+
 async function post<T>(path: string, body?: unknown): Promise<T> {
   const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body ?? {}) });
   const json = (await r.json().catch(() => ({}))) as T & { error?: string; balance?: number };
@@ -135,7 +146,7 @@ export function CompanyView({ lang, domain, market = "SA" }: { lang: Lang; domai
           </div>
           <div className="flex flex-wrap gap-1.5">
             {(["all", "leaders", "managers", "others"] as const).map((f) => <button key={f} type="button" onClick={() => setFilter(f)} className={chip(filter === f)}>{t[f]} <span className="opacity-60">{f === "all" ? people.length : people.filter((p) => band(p) === f).length}</span></button>)}
-            {depts.length > 1 && depts.map((d) => <button key={d} type="button" onClick={() => setDept(dept === d ? null : d)} className={chip(dept === d)} dir="auto">{d}</button>)}
+            {depts.length > 1 && depts.map((d) => <button key={d} type="button" onClick={() => setDept(dept === d ? null : d)} className={chip(dept === d)} dir="auto">{deptLabel(d, lang)}</button>)}
           </div>
           <ul className="flex flex-col gap-2">
             {shown.map((p) => {
@@ -151,7 +162,7 @@ export function CompanyView({ lang, domain, market = "SA" }: { lang: Lang; domai
                       {saudi && <span className="flex items-center gap-1 text-[11.5px] text-subtle"><Icon name="map-pin" size={11} />{t.inSaudi}</span>}
                       {p.profileUrl && <a href={p.profileUrl} target="_blank" rel="noreferrer" className="text-[12px] font-medium text-brand" dir="ltr">LinkedIn ↗</a>}
                     </span>
-                    <span className="truncate text-[13px] text-muted" dir="auto">{p.title}{p.department ? ` · ${p.department}` : ""}</span>
+                    <span className="truncate text-[13px] text-muted" dir="auto">{p.title}{p.department ? ` · ${deptLabel(p.department, lang)}` : ""}</span>
                     {r.email && <span className="font-latin text-[13px] font-medium text-ink" dir="ltr">{r.email} <span className="text-[11px] text-subtle">{t.status[r.status ?? "risky"]}</span></span>}
                     {r.email === null && <span className="text-[12px] text-subtle">{t.status[r.status ?? "not_found"]}</span>}
                   </span>
