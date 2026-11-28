@@ -51,8 +51,18 @@ export function pathForStart(params: URLSearchParams): string {
     if (q) url.set("q", q);
     return `/new?${url}`;
   }
+  if (params.get("to") === "company") {
+    const domain = cleanDomain(params.get("domain") ?? q);
+    return domain ? `/company/${domain}?lang=${lang}` : `/home?lang=${lang}`;
+  }
   if (!q) return `/home?lang=${lang}`;
   const mode = MODES.has(params.get("mode") ?? "") ? params.get("mode")! : "companies";
   const market = MARKETS.test(params.get("market") ?? "") ? params.get("market")! : "SA";
   return `/search?${new URLSearchParams({ lang, mode, market, q, run: "1" })}`;
+}
+
+/** "https://www.Foodics.com/en" → "foodics.com"; null when it isn't a domain. */
+export function cleanDomain(raw: string): string | null {
+  const d = raw.trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/^www\./, "").split(/[/?#\s]/)[0];
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d) && d.length <= 100 ? d : null;
 }

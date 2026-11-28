@@ -8,8 +8,7 @@ import * as repo from "@/lib/db/repo";
 import { loadMyRequests } from "@/lib/db/loaders";
 import { presetHref } from "@/lib/search/presets";
 import { pageAccount } from "@/lib/session";
-import { ar as arDict } from "@/lib/site/ar";
-import { en as enDict } from "@/lib/site/en";
+import { USE_CASES } from "@/lib/site/use-cases";
 import { REQUEST_STATUS, creditsAr } from "@/lib/app-copy";
 
 export const dynamic = "force-dynamic";
@@ -75,7 +74,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const account = await pageAccount("/home");
   const lang = pickLang(l, undefined, account.locale ?? "ar");
   const t = C[lang];
-  const dict = lang === "ar" ? arDict : enDict;
   const [stats, credits, recentLeads, mine, due] = await Promise.all([
     repo.journeyStats(account.id), repo.creditBalance(account.id), repo.listLeads(account.id), loadMyRequests(account.id), repo.dueFollowUps(account.id),
   ]);
@@ -129,7 +127,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
         <div className="-mt-4 flex flex-wrap items-center gap-2" data-testid="starters">
           <span className="text-[13px] text-subtle">{t.starters}</span>
-          {dict.useCases.items.map((u) => (
+          {USE_CASES[lang].map((u) => (
             <a key={u.id} href={presetHref(u.id, lang)} title={u.example} className="flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-[13px] font-medium text-ink-2 outline outline-1 -outline-offset-1 outline-line hover:bg-surface">
               <Icon name={u.icon} size={13} className="text-brand" />{u.name}
             </a>
