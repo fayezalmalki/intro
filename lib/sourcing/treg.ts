@@ -361,6 +361,22 @@ export function companyJobs(jobs: unknown, limit: number): Signal[] {
 /** LeadMagic employee rows → people, with level and department kept for filtering. */
 export function employeesFrom(rows: unknown, domain: string): FoundPerson[] {
   if (!Array.isArray(rows)) return [];
+  // Providers can list one person twice ("C-D" and "CFO"): one row each, by
+  // LinkedIn profile or name, keeping the more descriptive title.
+  const seen = new Map<string, FoundPerson>();
+  for (const p of parseEmployees(rows, domain)) {
+    const k = p.profileUrl ?? p.name.toLowerCase().replace(/\s+/g, " ").trim();
+    const prev = seen.get(k) ?? seen.get(p.name.toLowerCase().replace(/\s+/g, " ").trim());
+    if (!prev) { seen.set(k, p); seen.set(p.name.toLowerCase().replace(/\s+/g, " ").trim(), p); }
+    else if (titleScore(p.title) > titleScore(prev.title)) Object.assign(prev, p);
+  }
+  return [...new Set(seen.values())];
+}
+
+/** A title that names a role ("CFO", "Head of …") beats an opaque one ("C-D"); then the longer. */
+const titleScore = (t: string) => (/\b(c[a-z]o|ceo|cfo|coo|cto|cio|vp|vice|head|director|manager|founder|chief|partner|lead)\b/i.test(t) ? 100 : 0) + t.length;
+
+function parseEmployees(rows: unknown[], domain: string): FoundPerson[] {
   return rows.flatMap((r): FoundPerson[] => {
     const x = (r ?? {}) as Record<string, unknown>;
     const name = str(x.full_name) ?? [str(x.first_name), str(x.last_name)].filter(Boolean).join(" ");

@@ -320,6 +320,6 @@ export async function companyProfile(accountId: string, input: { domain?: string
     const people = withSeniority(p.value).sort((a, b) => Number(inMarket(b)) - Number(inMarket(a)) || Number(b.leader) - Number(a.leader));
     return { value: [{ company: c.value, signals: g.value, people }], costMicro: c.costMicro + g.costMicro + p.costMicro };
   }, (v) => { const x = (v as CompanyProfile[])[0]; return x ? (x.company ? 1 : 0) + x.signals.length + x.people.length : 0; },
-  { providerQuery: { domain, v: 3 }, trail })) as CompanyProfile[];
+  { providerQuery: { domain, v: 4 }, trail })) as CompanyProfile[];
   return profile ?? { company: null, signals: [], people: [] };
 }
