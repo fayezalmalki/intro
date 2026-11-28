@@ -1,3 +1,4 @@
+import { creditsAr } from "@/lib/app-copy";
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app/AppShell";
 import { SubmitButton } from "@/components/app/SubmitButton";
@@ -52,7 +53,7 @@ const C = {
     refundedN: (n: number) => `${n} مسترجع`, freeN: (n: number) => `${n} تكرار مجاني`, addedN: (n: number) => `أُضيف ${n}`,
     need: "تحتاج ٥ أرصدة لتشغيل الطلب. اشحن رصيدك، ثم أكّد الملخص مرة ثانية.",
     econ: "اقتصاديات المنصة · آخر ٣٠ يومًا", econRows: { searches: "عمليات البحث", cached: "من الذاكرة المؤقتة", empty: "بدون نتائج", treg: "تكلفة treg", revenue: "الإيرادات", sold: "أرصدة مباعة", usedC: "أرصدة مستخدمة", cache: "مدخلات الذاكرة / الإصابات" },
-    packs: "اشحن رصيدك", per: (n: number) => `${n} رصيد`, unit: (sar: number, c: number) => `${(sar / c).toFixed(2)} ريال للرصيد`, popular: "الأكثر طلبًا",
+    packs: "اشحن رصيدك", per: (n: number) => creditsAr(n), unit: (sar: number, c: number) => `${(sar / c).toFixed(2)} ريال للرصيد`, popular: "الأكثر طلبًا",
     buy: "ادفع بمدى أو البطاقة أو Apple Pay", buying: "نفتح صفحة الدفع الآمنة…", request: "اطلب هذي الباقة", requesting: "نرسل…",
     soon: "الدفع بالبطاقة قيد التفعيل. اختيارك للباقة يرسل طلبًا لفريقنا، ويضيفون الرصيد لحسابك عادةً في نفس اليوم.",
     requested: "وصلنا طلبك، ونضيف الرصيد ونراسلك.",

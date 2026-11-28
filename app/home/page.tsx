@@ -9,7 +9,7 @@ import { presetHref } from "@/lib/search/presets";
 import { pageAccount } from "@/lib/session";
 import { ar as arDict } from "@/lib/site/ar";
 import { en as enDict } from "@/lib/site/en";
-import { REQUEST_STATUS } from "@/lib/app-copy";
+import { REQUEST_STATUS, creditsAr } from "@/lib/app-copy";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Home · intro" };
@@ -44,7 +44,7 @@ const C = {
     hi: (n: string) => `أهلًا ${n}`,
     hiNew: (n: string) => `حيّاك ${n}`,
     sub: "اعثر على الأشخاص الصح، واعرف ليش يهمونك الحين، وابدأ التواصل، كل هذا من هنا.",
-    welcome: (n: number) => `معك ${n} رصيد مجاني. البحث أو البريد الموثّق برصيد واحد، واللي يرجع فاضي يرجع رصيده.`,
+    welcome: (n: number) => `معك ${creditsAr(n)} مجانًا. البحث أو البريد الموثّق برصيد واحد، واللي يرجع فاضي يرجع رصيده.`,
     setup: "جهّز حسابك", setupSub: (d: number, t: number) => `أنجزت ${d} من ${t}`,
     steps: {
       profile: ["أكمل ملفك", "تم أثناء التسجيل"],

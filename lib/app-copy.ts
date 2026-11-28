@@ -30,3 +30,11 @@ export const OUTREACH_LABEL: Record<string, { en: string; ar: string }> = {
   accepted: { en: "Accepted the intro", ar: "وافق على التعارف" },
   declined: { en: "Declined for now", ar: "اعتذر حاليًا" },
 };
+
+/** "N credits" in Arabic with number agreement: رصيد واحد · رصيدان · ٣–١٠ أرصدة · ١١+ رصيد. */
+export function creditsAr(n: number): string {
+  if (n === 1) return "رصيد واحد";
+  if (n === 2) return "رصيدان";
+  if (n >= 3 && n <= 10) return `${n} أرصدة`;
+  return `${n} رصيد`;
+}
