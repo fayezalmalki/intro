@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { SubmitButton } from "@/components/app/SubmitButton";
 import { inputCls, labelCls } from "@/components/site/AuthShell";
+import { Illustration } from "@/components/site/Illustration";
 import { Icon, cx, type IconKey } from "@/components/site/ui";
 import { completeOnboarding } from "@/lib/actions";
 import { GOALS, SECTORS, WHO, firstSearch, isIntentfulNext, parseSource } from "@/lib/onboarding";
@@ -12,12 +13,13 @@ import type { UseCaseId } from "@/lib/site/types";
 type Lang = "ar" | "en";
 type Read =
   | { kind: "linkedin"; name: string; headline?: string; location?: string; about?: string; company?: string; linkedinUrl: string }
-  | { kind: "website"; name: string; domain: string; description?: string; industry?: string; employees?: number };
+  | { kind: "website"; name: string; domain: string; description?: string; industry?: string; employees?: number; buyers?: { sectors: string[]; who: string; whyAr: string; whyEn: string } | null };
 
 const C = {
   en: {
-    hi: "Let's set you up", sub: "Paste your LinkedIn or your company's website. We read the public page, ask three quick questions, and run your first search.",
-    sourcePh: "linkedin.com/in/you  or  yourcompany.sa", read: "Read it", reading: "Reading…", skip: "Skip — I'll type it",
+    hi: "What's your company's website?", sub: "We read it and suggest who buys from you and who decides there. No company? Paste your LinkedIn instead.",
+    sourcePh: "yourcompany.sa  or  linkedin.com/in/you",
+    buyers: "Who likely buys from you", useBuyers: "Use this", orPick: "or pick your own below", read: "Read it", reading: "Reading…", skip: "Skip — I'll type it",
     sourceHint: "Free. We only read public information, once, to set up your account.",
     errors: { bad_source: "Paste a LinkedIn profile link (linkedin.com/in/…) or a website (company.sa).", not_found: "We couldn't read that page. Check the link, or skip and type it.", limit: "You've used your reads. Type your details instead.", unavailable: "Reading isn't available right now. Type your details instead.", upstream: "That didn't work. Try again, or skip and type it." } as Record<string, string>,
     readLinkedin: (n: string) => `Read ${n}'s LinkedIn`, readWebsite: (n: string) => `Read ${n}'s website`, typed: "Your details",
@@ -32,8 +34,9 @@ const C = {
     stepOf: (a: number, b: number) => `${a} of ${b}`,
   },
   ar: {
-    hi: "خلّنا نجهّز حسابك", sub: "حط رابط لينكدإن أو موقع شركتك. نقرأ الصفحة العامة، ونسألك ثلاث أسئلة سريعة، ونشغّل أول بحث لك.",
-    sourcePh: "linkedin.com/in/you  أو  yourcompany.sa", read: "اقرأه", reading: "نقرأ…", skip: "تخطَّ، بكتبها بنفسي",
+    hi: "وش موقع شركتك؟", sub: "نقرأه ونقترح لك مين يشتري منك ومين صاحب القرار عندهم. ما عندك شركة؟ حط رابط لينكدإن بداله.",
+    sourcePh: "yourcompany.sa  أو  linkedin.com/in/you",
+    buyers: "مين غالبًا يشتري منك", useBuyers: "استخدم الاقتراح", orPick: "أو اختر بنفسك تحت", read: "اقرأه", reading: "نقرأ…", skip: "تخطَّ، بكتبها بنفسي",
     sourceHint: "مجاني. نقرأ المعلومات العامة فقط، مرة وحدة، عشان نجهّز حسابك.",
     errors: { bad_source: "حط رابط ملف لينكدإن (linkedin.com/in/…) أو موقع (company.sa).", not_found: "ما قدرنا نقرأ الصفحة. تأكد من الرابط، أو تخطَّ واكتبها.", limit: "استخدمت محاولات القراءة. اكتب معلوماتك بدالها.", unavailable: "القراءة غير متاحة الحين. اكتب معلوماتك بدالها.", upstream: "ما زبطت. جرّب مرة ثانية، أو تخطَّ واكتبها." } as Record<string, string>,
     readLinkedin: (n: string) => `قرأنا لينكدإن ${n}`, readWebsite: (n: string) => `قرأنا موقع ${n}`, typed: "معلوماتك",
@@ -99,6 +102,7 @@ export function Onboarding({ lang, next, defaults }: { lang: Lang; next: string;
       <input type="hidden" name="linkedinUrl" value={me.linkedinUrl} />
 
       <div className="flex flex-col gap-2">
+        {stage === "source" && <Illustration kind="market" width={240} className="-my-2 self-center" />}
         <h1 className="display font-display text-[28px] leading-[1.1] font-medium tracking-[-1px] text-ink">{t.hi}</h1>
         <p className="text-[15px] leading-[23px] text-muted rtl:leading-[26px]">{t.sub}</p>
       </div>
@@ -158,6 +162,21 @@ export function Onboarding({ lang, next, defaults }: { lang: Lang; next: string;
                     className={cx("rounded-full px-3.5 py-1.5 text-[13px] font-medium", q === i ? "bg-ink text-white" : i < q ? "bg-mint text-brand" : "bg-surface text-subtle")}>{label}</button>
                 ))}
               </div>
+              {read?.kind === "website" && read.buyers && (
+                <div className="flex flex-col gap-2.5 rounded-[18px] bg-mint/60 p-4" data-testid="buyers">
+                  <span className="flex items-center gap-2 text-[14px] font-semibold text-ink"><Icon name="sparkles" size={14} className="text-brand" />{t.buyers}</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {read.buyers.sectors.map((id) => <span key={id} className="rounded-full bg-white px-3 py-1 text-[13px] font-medium text-brand">{SECTORS.find((x) => x.id === id)?.[lang] ?? id}</span>)}
+                    <span className="rounded-full bg-white/70 px-3 py-1 text-[13px] text-ink-2">· {WHO.sell.find((w) => w.id === read.buyers!.who)?.[lang]}</span>
+                  </div>
+                  <p className="text-[13px] leading-[20px] text-muted" dir="auto">{lang === "ar" ? read.buyers.whyAr : read.buyers.whyEn}</p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button type="button" data-testid="use-buyers" onClick={() => { const b = read.buyers!; setGoal("sell"); setSector(b.sectors[0]); setWho(b.who); setQ(2); }}
+                      className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-white hover:opacity-90"><Icon name="check" size={13} />{t.useBuyers}</button>
+                    <span className="text-[12.5px] text-subtle">{t.orPick}</span>
+                  </div>
+                </div>
+              )}
               <div className="flex flex-col gap-3.5 rounded-[18px] bg-surface-3 p-4 outline outline-1 -outline-offset-1 outline-line-2 sm:p-5">
                 {q === 0 && (
                   <>
