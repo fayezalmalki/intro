@@ -41,3 +41,12 @@ describe("who works there (LeadMagic rows from the sample)", () => {
     expect(people[0]).toMatchObject({ name: "Salehi", companyDomain: "foodics.com", level: "C-Team", department: "General Business & Management", location: "IR", servedBy: "leadmagic" });
   });
 });
+
+describe("employee finder response shape", () => {
+  it("reads people from the unwrapped provider body (not output)", async () => {
+    const fetcher = (async () => new Response(JSON.stringify({ message: "ok", total_count: 1, data: [{ full_name: "Reem Alshehri", title: "Head of Procurement", website: "foodics.com", job_level: "Head", country_code: "SA" }] }), { headers: { "x-treg-cost-micro": "1250" } })) as unknown as typeof fetch;
+    const r = await new TregProvider("t", fetcher).findEmployees({ domain: "foodics.com", limit: 25 }, { maxCostUsd: 0.05, idempotencyKey: "k" });
+    expect(r.value.map((p) => p.name)).toEqual(["Reem Alshehri"]);
+    expect(r.costMicro).toBe(1250);
+  });
+});
