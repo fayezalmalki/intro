@@ -18,6 +18,7 @@ const C = {
     error: "We couldn't load this company right now.", retry: "Try again", none: "We couldn't find this company.", noneSub: "Check the website — e.g. qimma.sa — or search by name.",
     people: (n: number) => `Who works there · ${n}`, why: "Why now?", noSignals: "Nothing dated in the last months.", all: "All", leaders: "Decision makers", managers: "Managers", others: "Others",
     save: "Save", saved: "Open lead", reveal: "Reveal email", revealing: "Looking up…", oneCredit: "1 credit", saveLeaders: (n: number) => `Save the ${n} decision makers`, savedN: (n: number) => `${n} saved to your leads`,
+    level: "Level", dept: "Team", hiringN: (n: number) => `${n} open roles`, allSignals: (n: number) => `Show all ${n}`, less: "Show less", fullList: "Full list", listQ: (c: string) => `Decision makers at ${c} and companies like it`,
     inSaudi: "In Saudi", employees: (n: string) => `${n} employees`, website: "Website", source: "Licensed business data · news and job boards",
     status: { valid: "Verified", risky: "Unconfirmed", invalid: "Invalid", not_found: "Not found" } as Record<string, string>,
   },
@@ -26,6 +27,7 @@ const C = {
     error: "ما قدرنا نفتح الشركة الحين.", retry: "جرّب مرة ثانية", none: "ما لقينا هذي الشركة.", noneSub: "تأكد من الموقع، مثل qimma.sa، أو ابحث بالاسم.",
     people: (n: number) => `مين يشتغل هناك · ${n}`, why: "ليش الحين؟", noSignals: "ما فيه شيء بتاريخ حديث.", all: "الكل", leaders: "أصحاب قرار", managers: "مدراء", others: "غيرهم",
     save: "احفظ", saved: "افتح", reveal: "اكشف البريد", revealing: "نبحث…", oneCredit: "رصيد واحد", saveLeaders: (n: number) => `احفظ أصحاب القرار (${n})`, savedN: (n: number) => `حفظنا ${n} في عملائك`,
+    level: "المستوى", dept: "القسم", hiringN: (n: number) => `${n} وظيفة مفتوحة`, allSignals: (n: number) => `عرض الكل (${n})`, less: "أقل", fullList: "قائمة كاملة", listQ: (c: string) => `أصحاب القرار في ${c} والشركات المشابهة لها`,
     inSaudi: "في السعودية", employees: (n: string) => `${n} موظف`, website: "الموقع", source: "بيانات أعمال مرخّصة · أخبار ولوحات وظائف",
     status: { valid: "موثّق", risky: "غير مؤكد", invalid: "غير صالح", not_found: "ما لقيناه" } as Record<string, string>,
   },
@@ -58,6 +60,7 @@ export function CompanyView({ lang, domain, market = "SA" }: { lang: Lang; domai
   const t = C[lang];
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [allSignals, setAllSignals] = useState(false);
   const [filter, setFilter] = useState<"all" | "leaders" | "managers" | "others">("all");
   const [dept, setDept] = useState<string | null>(null);
   const [rows, setRows] = useState<Record<string, Row>>({});
@@ -123,38 +126,65 @@ export function CompanyView({ lang, domain, market = "SA" }: { lang: Lang; domai
   const facts = [c?.industry, c?.employees ? t.employees(c.employees.toLocaleString("en")) : c?.size ? t.employees(c.size) : undefined, c?.location].filter(Boolean) as string[];
   const chip = (on: boolean) => cx("cursor-pointer rounded-full px-3 py-1.5 text-[13px] font-medium", on ? "bg-brand text-white" : "bg-white text-ink-2 outline outline-1 -outline-offset-1 outline-line hover:bg-surface");
 
+  const sigs = profile.signals;
+  const hiring = sigs.filter((x) => x.kind === "hiring").length;
+  const ink = "flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 text-[13.5px] font-medium text-white hover:opacity-90 disabled:opacity-60";
+  const line = "flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-[13.5px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface";
+
   return (
     <div className="flex flex-col gap-5" data-testid="company-view">
-      <section className="flex flex-wrap items-start gap-5 rounded-[20px] bg-white p-6 outline outline-1 -outline-offset-1 outline-line">
-        <span className="flex size-14 shrink-0 items-center justify-center rounded-[16px] bg-mint font-latin text-[22px] font-semibold text-brand">{(c?.name ?? domain)[0]?.toUpperCase()}</span>
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <h1 className="display font-display text-[28px] leading-[1.15] font-medium tracking-[-0.8px] text-ink" dir="auto">{c?.name ?? domain}</h1>
-          {facts.length > 0 && <p className="flex flex-wrap gap-x-3 gap-y-1 text-[14px] text-muted">{facts.map((f) => <span key={f} dir="auto">{f}</span>)}</p>}
-          {c?.description && <p className="max-w-[760px] text-[14.5px] leading-[23px] text-ink-2 rtl:leading-[26px]" dir="auto">{c.description}</p>}
-          <p className="flex flex-wrap items-center gap-4 pt-1 text-[13.5px]">
-            <a href={`https://${domain}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 font-latin text-brand" dir="ltr"><Icon name="globe" size={13} />{domain}</a>
-            {c?.linkedinUrl && <a href={c.linkedinUrl} target="_blank" rel="noreferrer" className="text-brand">LinkedIn ↗</a>}
-          </p>
+      <section className="flex flex-col gap-4 rounded-[20px] bg-white p-5 outline outline-1 -outline-offset-1 outline-line sm:p-6">
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-[16px] bg-mint font-latin text-[22px] font-semibold text-brand">{(c?.name ?? domain)[0]?.toUpperCase()}</span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <h1 className="display font-display text-[28px] leading-[1.15] font-medium tracking-[-0.8px] text-ink" dir="auto">{c?.name ?? domain}</h1>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] text-muted">
+              {facts.map((f) => <span key={f} dir="auto" className="after:ms-2 after:text-faint after:content-['·']">{f}</span>)}
+              <a href={`https://${domain}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 font-latin text-brand" dir="ltr"><Icon name="globe" size={12} />{domain}</a>
+              {c?.linkedinUrl && <a href={c.linkedinUrl} target="_blank" rel="noreferrer" className="text-brand">· LinkedIn ↗</a>}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <a href={`/new?lang=${lang}&q=${encodeURIComponent(t.listQ(c?.name ?? domain))}`} className={line}><Icon name="file-text" size={14} />{t.fullList}</a>
+            {leaders > 0 && <button type="button" disabled={bulk.busy} data-testid="save-leaders" onClick={() => void saveLeaders()} className={ink}><Icon name="plus" size={14} />{t.saveLeaders(leaders)}</button>}
+          </div>
         </div>
+        {c?.description && <p className="line-clamp-2 max-w-[860px] text-[14px] leading-[22px] text-ink-2 rtl:leading-[25px]" dir="auto">{c.description}</p>}
+        {bulk.done !== undefined && <p role="status" className="text-[13px] font-medium text-success-ink">{t.savedN(bulk.done)}</p>}
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <section aria-label={t.why} className="flex flex-col gap-2.5" data-testid="signal-strip">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Icon name="pulse" size={14} className="text-accent" />{t.why}{hiring > 0 && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11.5px] font-medium text-accent-ink">{t.hiringN(hiring)}</span>}</h2>
+          {sigs.length > 3 && <button type="button" onClick={() => setAllSignals((v) => !v)} className="cursor-pointer text-[13px] font-medium text-brand">{allSignals ? t.less : t.allSignals(sigs.length)}</button>}
+        </div>
+        {sigs.length === 0 ? <p className="rounded-[14px] bg-white px-4 py-3 text-[13.5px] text-muted outline outline-1 -outline-offset-1 outline-line">{t.noSignals}</p>
+          : allSignals ? <div className="rounded-[18px] bg-white p-4 outline outline-1 -outline-offset-1 outline-line"><SignalList items={sigs} lang={lang} /></div>
+          : <div className="grid gap-2.5 md:grid-cols-3">{sigs.slice(0, 3).map((x, i) => <div key={i} className="min-w-0 rounded-[16px] bg-white p-1 outline outline-1 -outline-offset-1 outline-line"><SignalList items={[x]} lang={lang} compact /></div>)}</div>}
+        <p className="text-[11.5px] text-subtle">{t.source}</p>
+      </section>
+
+      <div className="flex flex-col gap-5">
         <section className="flex min-w-0 flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-[17px] font-semibold text-ink">{t.people(people.length)}</h2>
-            {leaders > 0 && <button type="button" disabled={bulk.busy} onClick={() => void saveLeaders()} className="h-9 cursor-pointer rounded-full bg-brand px-3.5 text-[13px] font-medium text-white disabled:opacity-60">{t.saveLeaders(leaders)}</button>}
-            {bulk.done !== undefined && <span className="text-[12.5px] text-success-ink">{t.savedN(bulk.done)}</span>}
+          <h2 className="text-[17px] font-semibold text-ink">{t.people(people.length)}</h2>
+          <div className="flex flex-col gap-2" data-testid="people-filters">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="w-14 shrink-0 text-[12px] text-subtle">{t.level}</span>
+              {(["all", "leaders", "managers", "others"] as const).map((f) => <button key={f} type="button" onClick={() => setFilter(f)} className={chip(filter === f)}>{t[f]} <span className="opacity-60">{f === "all" ? people.length : people.filter((p) => band(p) === f).length}</span></button>)}
+            </div>
+            {depts.length > 1 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="w-14 shrink-0 text-[12px] text-subtle">{t.dept}</span>
+                {depts.map((d) => <button key={d} type="button" onClick={() => setDept(dept === d ? null : d)} className={chip(dept === d)} dir="auto">{deptLabel(d, lang)}</button>)}
+              </div>
+            )}
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {(["all", "leaders", "managers", "others"] as const).map((f) => <button key={f} type="button" onClick={() => setFilter(f)} className={chip(filter === f)}>{t[f]} <span className="opacity-60">{f === "all" ? people.length : people.filter((p) => band(p) === f).length}</span></button>)}
-            {depts.length > 1 && depts.map((d) => <button key={d} type="button" onClick={() => setDept(dept === d ? null : d)} className={chip(dept === d)} dir="auto">{deptLabel(d, lang)}</button>)}
-          </div>
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-[18px] bg-white outline outline-1 -outline-offset-1 outline-line">
             {shown.map((p) => {
               const r = rows[key(p)] ?? {};
               const saudi = (p.location ?? "").toLowerCase() === "sa" || /saudi/i.test(p.location ?? "");
               return (
-                <li key={key(p)} className="flex flex-wrap items-center gap-3 rounded-[14px] bg-white p-3.5 outline outline-1 -outline-offset-1 outline-line">
+                <li key={key(p)} className="flex flex-wrap items-center gap-3 px-4 py-3.5">
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-avatar text-[13px] font-semibold text-ink">{p.name[0]}</span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex flex-wrap items-center gap-2">
@@ -172,8 +202,8 @@ export function CompanyView({ lang, domain, market = "SA" }: { lang: Lang; domai
                       ? <a href={`/leads/${r.leadId}?lang=${lang}`} className="flex h-9 items-center gap-1.5 rounded-full bg-mint px-3 text-[13px] font-medium text-brand"><Icon name="check" size={13} />{t.saved}</a>
                       : <button type="button" disabled={r.saving} onClick={() => void save(p)} className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-surface px-3 text-[13px] font-medium text-ink hover:bg-hover"><Icon name="plus" size={13} />{t.save}</button>}
                     {r.email === undefined && (
-                      <button type="button" disabled={r.revealing} onClick={() => void reveal(p)} className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-brand px-3 text-[13px] font-medium text-white disabled:opacity-60">
-                        <Icon name="mail" size={13} />{r.revealing ? t.revealing : t.reveal}{!r.revealing && <span className="rounded-full bg-white/20 px-1.5 text-[10.5px]">{t.oneCredit}</span>}
+                      <button type="button" disabled={r.revealing} onClick={() => void reveal(p)} className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-white px-3 text-[13px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface disabled:opacity-60">
+                        <Icon name="mail" size={13} />{r.revealing ? t.revealing : t.reveal}{!r.revealing && <span className="rounded-full bg-surface px-1.5 text-[10.5px] text-subtle">{t.oneCredit}</span>}
                       </button>
                     )}
                   </span>
@@ -182,11 +212,6 @@ export function CompanyView({ lang, domain, market = "SA" }: { lang: Lang; domai
             })}
           </ul>
         </section>
-        <aside className="flex h-fit flex-col gap-3 rounded-[20px] bg-white p-5 outline outline-1 -outline-offset-1 outline-line">
-          <h2 className="flex items-center gap-2 text-[16px] font-semibold text-ink"><Icon name="pulse" size={15} className="text-accent" />{t.why}</h2>
-          {profile.signals.length ? <SignalList items={profile.signals} lang={lang} /> : <p className="text-[13.5px] text-muted">{t.noSignals}</p>}
-          <p className="pt-1 text-[11.5px] text-subtle">{t.source}</p>
-        </aside>
       </div>
     </div>
   );
