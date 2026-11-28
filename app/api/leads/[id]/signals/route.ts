@@ -13,8 +13,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const lead = await repo.getLead(account.id, id);
   if (!lead) return Response.json({ error: "not_found" }, { status: 404 });
   try {
-    const signals = (await searchNews(account.id, { company: lead.person.company, market: isMarket(lead.market) ? lead.market : "SA" }))
-      .slice(0, 6).map(({ url, title, source, date }) => ({ url, title, source, date }));
+    const signals = (await searchNews(account.id, { company: lead.person.company, domain: lead.person.companyDomain ?? undefined, market: isMarket(lead.market) ? lead.market : "SA" }))
+      .slice(0, 6).map(({ url, title, source, date, kind }) => ({ url, title, source, date, kind }));
     await repo.saveLeadSignals(lead.id, signals);
     return Response.json({ signals });
   } catch (error) {

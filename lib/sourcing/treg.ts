@@ -177,6 +177,26 @@ export class TregProvider implements SourcingProvider {
     return { value: people, costMicro: r.costMicro };
   }
 
+  /**
+   * A company's dated news and open jobs, by website. Tested on 8 Saudi
+   * companies (28 Nov 2026): news 8/8, jobs 6/8. Jobs are capped low — a miss
+   * there costs more than a hit. Either half failing leaves the other.
+   */
+  async findCompanySignals(query: { domain: string; limit: number }, options: CallOptions): Promise<Priced<Signal[]>> {
+    const domain = query.domain.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "").toLowerCase();
+    const [news, jobs] = await Promise.allSettled([
+      this.call<{ articles?: unknown[] }>("treg.companies.news", { domain }, { ...options, maxCostUsd: Math.min(options.maxCostUsd, 0.05), idempotencyKey: `${options.idempotencyKey}:news` }),
+      this.call<{ jobs?: unknown[] }>("treg.companies.jobs", { domain }, { ...options, maxCostUsd: Math.min(options.maxCostUsd, 0.02), idempotencyKey: `${options.idempotencyKey}:jobs` }),
+    ]);
+    if (news.status === "rejected" && jobs.status === "rejected") throw news.reason;
+    const out = [
+      ...(news.status === "fulfilled" ? companyNews(news.value.output.articles) : []),
+      ...(jobs.status === "fulfilled" ? companyJobs(jobs.value.output.jobs, query.limit) : []),
+    ].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+    const costMicro = (news.status === "fulfilled" ? news.value.costMicro : 0) + (jobs.status === "fulfilled" ? jobs.value.costMicro : 0);
+    return { value: out.slice(0, query.limit), costMicro };
+  }
+
   async findSignals(query: { q: string; limit: number }, options: CallOptions): Promise<Priced<Signal[]>> {
     const r = await this.call<{ results?: RawResult[] }>(
       "treg.web.search", { q: query.q, limit: query.limit }, options,
@@ -285,3 +305,38 @@ function isoDate(value?: string): string | undefined {
 
 export interface ProfileRead { name: string; headline?: string; location?: string; about?: string; company?: string; linkedinUrl: string }
 export interface CompanyRead { name: string; domain: string; description?: string; industry?: string; employees?: number; linkedinUrl?: string }
+
+/** Company news from either provider shape: flat articles, or PredictLeads events. */
+export function companyNews(articles: unknown): Signal[] {
+  if (!Array.isArray(articles)) return [];
+  return articles.flatMap((a): Signal[] => {
+    const x = (a ?? {}) as Record<string, unknown>;
+    const at = (x.attributes ?? x) as Record<string, unknown>;
+    const title = str(at.title) ?? str(at.headline) ?? str(at.summary);
+    if (!title) return [];
+    const url = str(x.url) ?? str(at.url) ?? "";
+    return [{
+      kind: "news", title: title.slice(0, 200), url,
+      source: str(x.publisher) ?? str(at.publisher) ?? (url ? hostOf(url) : "PredictLeads"),
+      date: isoDate(str(x.published_date) ?? str(at.published_date) ?? str(at.effective_date) ?? str(at.found_at)),
+      snippet: (str(x.ai_summary) ?? str(at.summary))?.slice(0, 280),
+    }];
+  });
+}
+
+const SAUDI = /saudi|ksa|riyadh|jeddah|jiddah|dammam|khobar|makkah|mecca|madinah|medina|taif|tabuk|abha|السعود|الرياض|جدة/i;
+
+/** Open jobs as hiring signals: Saudi postings first, most recent first. */
+export function companyJobs(jobs: unknown, limit: number): Signal[] {
+  if (!Array.isArray(jobs)) return [];
+  const rows = jobs.flatMap((j): (Signal & { local: boolean })[] => {
+    const x = (j ?? {}) as Record<string, unknown>;
+    const title = str(x.job_title) ?? str(x.title);
+    if (!title) return [];
+    const where = str(x.location_raw) ?? str(x.location) ?? "";
+    const url = str(x.application_link) ?? str(x.job_board_link) ?? str(x.url) ?? "";
+    return [{ kind: "hiring", title: title.slice(0, 160), url, source: where || (url ? hostOf(url) : "jobs"), date: isoDate(str(x.date_posted) ?? str(x.posted_at)), local: SAUDI.test(where) }];
+  });
+  return rows.sort((a, b) => Number(b.local) - Number(a.local) || (b.date ?? "").localeCompare(a.date ?? ""))
+    .slice(0, Math.max(1, Math.ceil(limit / 2))).map(({ local: _l, ...s }) => s);
+}

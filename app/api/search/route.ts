@@ -27,7 +27,7 @@ export async function POST(request: Request) {
       case "person":
         return withBalance(account.id, trail, await findPerson(account.id, { fullName: body.fullName, company: body.company, market }, trail));
       case "news":
-        return withBalance(account.id, trail, await searchNews(account.id, { company: body.company, topic: body.topic, market }, trail));
+        return withBalance(account.id, trail, await searchNews(account.id, { company: body.company, domain: body.domain, topic: body.topic, market }, trail));
       default:
         return Response.json({ error: "bad_query" }, { status: 400 });
     }

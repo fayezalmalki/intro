@@ -32,6 +32,8 @@ export interface Signal {
   /** ISO date (YYYY-MM-DD) when the provider gave one. */
   date?: string;
   snippet?: string;
+  /** What kind of signal: a news event, or a job the company is hiring for. */
+  kind?: "news" | "hiring";
 }
 
 export interface Priced<T> {
@@ -62,6 +64,8 @@ export interface SourcingProvider {
     options: CallOptions,
   ): Promise<Priced<FoundPerson[]>>;
   findSignals(query: { q: string; limit: number }, options: CallOptions): Promise<Priced<Signal[]>>;
+  /** Dated news and open jobs for one company by its website — sharper than web search. */
+  findCompanySignals?(query: { domain: string; limit: number }, options: CallOptions): Promise<Priced<Signal[]>>;
 }
 
 export class BudgetExhausted extends Error {
