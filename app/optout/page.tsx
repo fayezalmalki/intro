@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { readOptOutToken } from "@/lib/optout";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Opt out · intro.sa", robots: { index: false } };
+export const metadata: Metadata = { title: "Opt out · Intro", robots: { index: false } };
 
 /** Where the opt-out link in outreach lands. Confirms first, so a link preview can't opt someone out. */
 export default async function OptOutPage({ searchParams }: { searchParams: Promise<{ t?: string; done?: string }> }) {
@@ -19,13 +19,13 @@ export default async function OptOutPage({ searchParams }: { searchParams: Promi
         ) : done ? (
           <>
             <h1 style={{ fontSize: 20 }}>تم. ما بتوصلك رسائل عبر انترو.</h1>
-            <p dir="ltr">Done — you won&apos;t receive messages sent through intro.sa at <b>{email}</b>.</p>
+            <p dir="ltr">Done — you won&apos;t receive messages sent through Intro at <b>{email}</b>.</p>
           </>
         ) : (
           <>
             <h1 style={{ fontSize: 20 }}>إيقاف الرسائل عبر انترو</h1>
             <p>ما تبي توصلك رسائل يرسلها مستخدمو انترو إلى <b dir="ltr">{email}</b>؟</p>
-            <p dir="ltr" style={{ color: "#575B54" }}>Stop messages that intro.sa users send to <b>{email}</b>?</p>
+            <p dir="ltr" style={{ color: "#575B54" }}>Stop messages that Intro users send to <b>{email}</b>?</p>
             <form method="post" action="/api/optout">
               <input type="hidden" name="t" value={t} />
               <input type="hidden" name="from" value="page" />

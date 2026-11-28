@@ -7,7 +7,7 @@ import { LoginForm } from "./LoginForm";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Sign in · intro.sa" };
+export const metadata: Metadata = { title: "Sign in · Intro" };
 
 /**
  * The only unauthenticated app screen. Middleware sends everyone here with

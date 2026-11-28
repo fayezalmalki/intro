@@ -9,7 +9,7 @@ import * as repo from "@/lib/db/repo";
 import { pageAccount } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Settings · intro" };
+export const metadata: Metadata = { title: "Settings · Intro" };
 
 const C = {
   en: {

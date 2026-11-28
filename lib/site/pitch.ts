@@ -31,7 +31,7 @@ export const pitchEn: Pitch = {
   locale: "en",
   dir: "ltr",
   meta: {
-    title: "intro.sa — The right people, and a reason to reach them",
+    title: "Intro — The right people, and a reason to reach them",
     description: "Find the hiring manager, the customer or the one person you need in Saudi Arabia and the Gulf — with a dated reason to reach out now and a verified email.",
   },
   skip: "Skip to content",
@@ -39,7 +39,7 @@ export const pitchEn: Pitch = {
   hero: {
     pill: "Built for Saudi Arabia and the Gulf",
     headline: ["The right people.", "A reason to reach them."],
-    sub: "Tell intro.sa what you're after — a new role, new customers, or one hard-to-find person. We show you who to talk to, why now, and how to reach them.",
+    sub: "Tell Intro what you're after — a new role, new customers, or one hard-to-find person. We show you who to talk to, why now, and how to reach them.",
     proof: [
       { icon: "file-text", label: "A dated source behind every name" },
       { icon: "check-circle", label: "Verified emails only" },
@@ -80,7 +80,7 @@ export const pitchEn: Pitch = {
   },
   uses: {
     eyebrow: "Use cases",
-    heading: "Three jobs intro.sa does well",
+    heading: "Three jobs Intro does well",
     tryIt: "Try it",
     items: [
       { icon: "briefcase", title: "Get hired", body: "Skip the application pile. Find the hiring manager behind the role and write to them directly.", example: "Hiring managers for product roles in Riyadh", mode: "people" },
@@ -123,14 +123,14 @@ export const pitchEn: Pitch = {
     items: [
       { q: "Do I need an account to search?", a: "Yes — a free one, with just your email and a one-time code. It keeps your searches and leads together, and your first search runs as soon as you're in." },
       { q: "Where does the data come from?", a: "Licensed business-data providers and public sources such as company websites, job posts and the news. Every reason we show carries its source and date." },
-      { q: "Will you email people for me?", a: "Only if you ask, and only messages you approve. You can always send from your own email; sending through intro is for verified accounts, to verified addresses, with daily limits and a shared opt-out list. By default nothing is sent." },
+      { q: "Will you email people for me?", a: "Only if you ask, and only messages you approve. You can always send from your own email; sending through Intro is for verified accounts, to verified addresses, with daily limits and a shared opt-out list. By default nothing is sent." },
       { q: "What do I get from a company's website?", a: "Type a domain and we show what the company does, its recent news and open jobs, and the people who work there, decision makers first. One credit, and opening it again within a day is free." },
       { q: "What does a credit buy?", a: "One search or one verified email. If a search finds nothing or an email can't be verified, the credit comes back." },
       { q: "Which markets do you cover?", a: "Saudi Arabia first, plus the UAE, Qatar, Kuwait, Bahrain, Oman, Egypt and Jordan." },
     ],
   },
   close: { heading: "Who do you need to reach?", body: "Type it in. Your account takes a minute, and the search runs right after." },
-  footer: { tagline: "The right people, and a reason to reach them.", rights: "© 2026 intro.sa" },
+  footer: { tagline: "The right people, and a reason to reach them.", rights: "© 2026 Intro · intro.sa" },
 };
 
 export const pitchAr: Pitch = {

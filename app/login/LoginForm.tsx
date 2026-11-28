@@ -8,7 +8,7 @@ type Providers = { google: boolean };
 
 const COPY = {
   en: {
-    title: "Welcome to intro.sa",
+    title: "Welcome to Intro",
     sub: "Sign in with your email. We'll send you a 6-digit code — no password to remember.",
     google: "Continue with Google",
     or: "or with email",
@@ -25,7 +25,7 @@ const COPY = {
     resent: "A new code is on its way.",
     tooSoon: "We just sent a code. Give it a minute, then try again.",
     sendFail: "We couldn't send the code. Check the address and try again.",
-    offline: "We couldn't reach intro.sa. Check your connection and try again.",
+    offline: "We couldn't reach Intro. Check your connection and try again.",
     bad: "That code didn't work, or it's expired. Try again or resend it.",
     fine: "New here? Signing in creates your account and means you agree to our terms and privacy policy.",
   },

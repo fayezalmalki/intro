@@ -384,7 +384,7 @@ export const leadActivity = sqliteTable("lead_activity", {
   at: isoNow("at"),
 }, (t) => [index("lead_activity_lead_idx").on(t.leadId, t.at)]);
 
-// ── Outreach sent through intro ───────────────────────────────
+// ── Outreach sent through Intro ───────────────────────────────
 
 /**
  * Every message a user asked intro to send for them (reach.intro.sa), and every

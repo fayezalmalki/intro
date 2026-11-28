@@ -45,7 +45,7 @@ function Header({ t, signedIn }: { t: PitchCopy; signedIn: boolean }) {
   return (
     <header className="sticky top-0 z-30 border-b border-line/70 bg-white/90 backdrop-blur">
       <Container className="flex h-16 items-center gap-3 sm:gap-6">
-        <a href={home} aria-label={t.locale === "ar" ? "انترو" : "intro.sa"}><Wordmark lang={t.locale} className={t.locale === "ar" ? "h-[30px] sm:h-[34px]" : "h-[22px] sm:h-[26px]"} /></a>
+        <a href={home} aria-label={t.locale === "ar" ? "انترو" : "Intro"}><Wordmark lang={t.locale} className={t.locale === "ar" ? "h-[30px] sm:h-[34px]" : "h-[22px] sm:h-[26px]"} /></a>
         <nav aria-label={t.locale === "ar" ? "أقسام الصفحة" : "Page sections"} className="hidden items-center gap-1 md:flex">
           {([["#how", n.how], ["#products", t.locale === "ar" ? "المنتجات" : "Products"], ["#pricing", n.pricing], ["#faq", n.faq]] as const).map(([href, label]) => (
             <a key={href} href={href} className="rounded-full px-3 py-1.5 text-[14px] font-medium text-muted hover:bg-surface hover:text-ink">{label}</a>
@@ -285,12 +285,12 @@ function Products({ t }: { t: PitchCopy }) {
   );
 }
 
-/** Sending through intro: what keeps the shared domain — and the people on the other end — safe. */
+/** Sending through Intro: what keeps the shared domain — and the people on the other end — safe. */
 const SAFE = {
   en: {
-    eyebrow: "Sending", heading: "Send from your own email, or through intro — with guardrails",
-    body: "Your email is always an option. Sending through intro is for verified accounts, and these rules apply to everyone:",
-    items: [["shield-check", "Verified accounts only", "Sending through intro switches on after we verify you."], ["at-sign", "Verified addresses only", "We never send to a guessed or unchecked email."], ["ban", "One opt-out covers everyone", "If someone asks not to be contacted, no one on intro can reach them."], ["clock", "90 days between senders", "A person contacted through intro is off-limits to others for 90 days."], ["refresh", "First message + two follow-ups", "Then it stops. Daily limits per account, and pauses after delivery problems."], ["message", "Written for one person", "Near-duplicate, very short or link-heavy messages are blocked."]],
+    eyebrow: "Sending", heading: "Send from your own email, or through Intro — with guardrails",
+    body: "Your email is always an option. Sending through Intro is for verified accounts, and these rules apply to everyone:",
+    items: [["shield-check", "Verified accounts only", "Sending through Intro switches on after we verify you."], ["at-sign", "Verified addresses only", "We never send to a guessed or unchecked email."], ["ban", "One opt-out covers everyone", "If someone asks not to be contacted, no one on Intro can reach them."], ["clock", "90 days between senders", "A person contacted through Intro is off-limits to others for 90 days."], ["refresh", "First message + two follow-ups", "Then it stops. Daily limits per account, and pauses after delivery problems."], ["message", "Written for one person", "Near-duplicate, very short or link-heavy messages are blocked."]],
   },
   ar: {
     eyebrow: "الإرسال", heading: "أرسل من بريدك، أو عبر انترو بضوابط واضحة",

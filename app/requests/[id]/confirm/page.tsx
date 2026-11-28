@@ -11,7 +11,7 @@ import { loadRequestContext } from "@/lib/db/loaders";
 import { canReadRequest, pageAccount } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Confirm · intro" };
+export const metadata: Metadata = { title: "Confirm · Intro" };
 
 const C = {
   en: {

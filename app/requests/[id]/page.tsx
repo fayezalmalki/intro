@@ -15,7 +15,7 @@ import { canReadRequest, pageAccount } from "@/lib/session";
 import type { Account, Db, IntroRequest, Pipeline } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Request · intro" };
+export const metadata: Metadata = { title: "Request · Intro" };
 
 type Lang = "ar" | "en";
 
@@ -26,7 +26,7 @@ const C = {
     version: (v: number) => `Version ${v}`,
     updated: (v: number, by: string) => `We updated your list — version ${v}${by}.`,
     updatedSub: "Anyone you already contacted keeps their status.",
-    byAm: (n: string) => ` from ${n}, your account manager`, byTeam: " from the intro team",
+    byAm: (n: string) => ` from ${n}, your account manager`, byTeam: " from the Intro team",
     observer: "Your list is ready. Activate sending to reach out under your name.",
     observerPending: "Activation is under review — we'll email you when you can send.",
     observerSub: "Meanwhile, save people and reveal their verified emails.",

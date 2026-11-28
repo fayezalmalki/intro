@@ -5,13 +5,13 @@ import { requestActivation } from "@/lib/actions";
 import { pageAccount } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Send through intro · intro.sa" };
+export const metadata: Metadata = { title: "Send through Intro · Intro" };
 
 const COPY = {
   en: {
-    step: "Send through intro",
-    title: "Send through intro",
-    sub: "You can always send from your own email. To send through intro — from \"you via intro\", with replies to your inbox — we check who's sending first. It keeps intro a sender people trust.",
+    step: "Send through Intro",
+    title: "Send through Intro",
+    sub: "You can always send from your own email. To send through Intro — from \"you via Intro\", with replies to your inbox — we check who's sending first. It keeps Intro a sender people trust.",
     why: [
       "Instant if you signed up with your work email at your company's domain",
       "Otherwise we confirm you work where you say — usually within one business day",
@@ -26,11 +26,11 @@ const COPY = {
     submit: "Verify me",
     later: "Not now — I'll use my own email",
     pendingTitle: "We're on it",
-    pendingSub: (email: string) => <>We're checking your account and will email <b className="font-latin font-semibold text-ink">{email}</b> when you can send through intro — usually within one business day.</>,
+    pendingSub: (email: string) => <>We're checking your account and will email <b className="font-latin font-semibold text-ink">{email}</b> when you can send through Intro — usually within one business day.</>,
     pendingMeanwhile: "Meanwhile, every lead still opens in your own email.",
     pendingCta: "Back to my leads",
-    doneTitle: "You can send through intro",
-    doneSub: (cap: number) => `Open any lead and press "Send through intro" — up to ${cap} a day, to verified addresses.`,
+    doneTitle: "You can send through Intro",
+    doneSub: (cap: number) => `Open any lead and press "Send through Intro" — up to ${cap} a day, to verified addresses.`,
     doneCta: "Open my leads",
   },
   ar: {

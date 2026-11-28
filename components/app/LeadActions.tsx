@@ -25,8 +25,8 @@ const C = {
     repliedNote: "Great — reply from your email. Mark a meeting when it's booked.", meetingNote: "Meeting booked. Good luck!", closedNote: "Closed. Reopen any time.",
     needEmail: "Reveal their email to open this in your mail app — or copy the message.",
     nextDue: (d: string) => `Next follow-up drafted for ${d}. We'll remind you.`,
-    viaIntro: "Send through intro", sendingVia: "Sending…", sentVia: "Sent through intro — replies come to your email.",
-    viaHint: (n: string) => `From "${n} via intro" · replies go to your email`, verifyVia: "Verify to send through intro", failedVia: "We couldn't deliver it. Try your own email.",
+    viaIntro: "Send through Intro", sendingVia: "Sending…", sentVia: "Sent through Intro — replies come to your email.",
+    viaHint: (n: string) => `From "${n} via Intro" · replies go to your email`, verifyVia: "Verify to send through Intro", failedVia: "We couldn't deliver it. Try your own email.",
     errors: { insufficient_credits: "You're out of credits — top up from Billing.", unavailable: "Live data isn't connected yet.", budget: "Today's search limit is reached.", upstream: "Our providers didn't answer — try again." } as Record<string, string>,
   },
   ar: {

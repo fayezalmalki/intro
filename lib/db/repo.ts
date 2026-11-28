@@ -1287,7 +1287,7 @@ export async function signupNeverVerified(email: string, database: Database = de
   return rows.length > 0 && rows.every((r) => !r.verifiedAt);
 }
 
-// ── Sending through intro ─────────────────────────────────────
+// ── Sending through Intro ─────────────────────────────────────
 
 /** Everything the send checks need for one lead (lib/outbound.ts). */
 export async function outboundContext(accountId: string, leadId: string, configured: boolean, now = new Date(), database: Database = defaultDb) {
@@ -1333,7 +1333,7 @@ const PAUSE_RATE = 0.1;
 
 /**
  * Records a send, failure or refusal. After a delivery failure, pauses the
- * account's sending through intro if bounces cross the threshold — their own
+ * account's sending through Intro if bounces cross the threshold — their own
  * email keeps working.
  */
 export async function recordOutbound(

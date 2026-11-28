@@ -13,7 +13,7 @@ import { openerFor } from "@/lib/search/opener";
 import { pageAccount } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Lead · intro" };
+export const metadata: Metadata = { title: "Lead · Intro" };
 
 export default async function LeadPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: string }> }) {
   const { id } = await params;

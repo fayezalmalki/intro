@@ -8,10 +8,10 @@ import { apiAccount } from "@/lib/search/http";
 export const dynamic = "force-dynamic";
 
 /**
- * POST { subject, body } → sends this lead's next message through intro
+ * POST { subject, body } → sends this lead's next message through Intro
  * (reach.intro.sa), if every check passes. Refusals come back with reasons in
  * the user's language and are recorded; a delivery failure can pause the
- * account's sending through intro (lib/db/repo.ts recordOutbound).
+ * account's sending through Intro (lib/db/repo.ts recordOutbound).
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const account = await apiAccount(request);

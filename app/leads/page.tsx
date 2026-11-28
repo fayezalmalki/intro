@@ -10,7 +10,7 @@ import * as repo from "@/lib/db/repo";
 import { pageAccount } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Leads · intro" };
+export const metadata: Metadata = { title: "Leads · Intro" };
 
 const C = {
   en: {
@@ -23,7 +23,7 @@ const C = {
     lockedCell: "Not revealed", verified: "Verified", unconfirmed: "Unconfirmed", notFound: "Not found",
     add: "Add a lead", import: "Import", board: "Board", list: "List", tag: "Tag", nextStep: "Next",
     imported: (n: number, k: number) => `Imported ${n} lead${n === 1 ? "" : "s"}${k ? ` · ${k} row(s) skipped (need a name and a company)` : ""}.`,
-    emptyCrm: "Your leads work without sending anything from intro.",
+    emptyCrm: "Your leads work without sending anything from Intro.",
     due: "Follow-up due", stages: { saved: "", contacted: "Contacted", replied: "Replied", meeting: "Meeting", closed: "Closed" } as Record<string, string>,
   },
   ar: {
