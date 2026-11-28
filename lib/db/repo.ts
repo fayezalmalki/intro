@@ -693,7 +693,7 @@ export async function requestActivation(
 
 export async function logSearch(
   input: {
-    accountId: string; kind: "companies" | "people" | "person" | "news" | "email"; query: Record<string, unknown>;
+    accountId: string; kind: "companies" | "people" | "person" | "news" | "email" | "company"; query: Record<string, unknown>;
     results: number; costMicro: number; servedBy?: string;
     cacheKey?: string; billing?: "charged" | "refunded" | "free" | "internal"; cached?: boolean;
   },

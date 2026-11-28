@@ -290,7 +290,7 @@ export const ledger = sqliteTable("ledger", {
 export const searchLog = sqliteTable("search_log", {
   id: id(),
   accountId: text("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
-  kind: text("kind").$type<"companies" | "people" | "person" | "news" | "email">().notNull(),
+  kind: text("kind").$type<"companies" | "people" | "person" | "news" | "email" | "company">().notNull(),
   query: text("query", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
   results: integer("results").notNull().default(0),
   costMicro: integer("cost_micro").notNull().default(0),

@@ -93,13 +93,17 @@ export class TregProvider implements SourcingProvider {
 
   /** A company from its website, for onboarding: what it does, its industry and size. */
   async enrichCompany(domain: string, options: CallOptions): Promise<Priced<CompanyRead | null>> {
-    const r = await this.call<{ name?: string; domain?: string; description?: string; industry?: string; employees?: number; linkedin_url?: string }>(
+    const r = await this.call<{ name?: string; domain?: string; description?: string; industry?: string; employees?: number | string; location?: string; linkedin_url?: string }>(
       "treg.companies.enrich", { domain }, options,
     );
     const o = r.output;
     if (!o.name) return { value: null, costMicro: r.costMicro };
+    const n = typeof o.employees === "number" ? o.employees : undefined;
     return {
-      value: { name: o.name, domain: o.domain ?? domain, description: o.description?.slice(0, 400), industry: o.industry, employees: o.employees, linkedinUrl: o.linkedin_url },
+      value: {
+        name: o.name, domain: o.domain ?? domain, description: str(o.description)?.slice(0, 400), industry: str(o.industry),
+        employees: n, size: n === undefined ? str(o.employees) : undefined, location: str(o.location), linkedinUrl: str(o.linkedin_url),
+      },
       costMicro: r.costMicro,
     };
   }
@@ -182,6 +186,16 @@ export class TregProvider implements SourcingProvider {
    * companies (28 Nov 2026): news 8/8, jobs 6/8. Jobs are capped low — a miss
    * there costs more than a hit. Either half failing leaves the other.
    */
+  /**
+   * Who works at a company, by website (LeadMagic employee finder). Tested on
+   * 8 Saudi companies: 25 people at 6 of them, leader-heavy; free when empty.
+   */
+  async findEmployees(query: { domain: string; limit: number }, options: CallOptions): Promise<Priced<FoundPerson[]>> {
+    const r = await this.call<{ data?: unknown[] }>("leadmagic.x.employee-finder", { company_domain: query.domain, limit: query.limit }, options);
+    const rows = (r.output as { data?: unknown[] }).data ?? (r.raw as { data?: unknown[] } | undefined)?.data ?? [];
+    return { value: employeesFrom(rows, query.domain), costMicro: r.costMicro };
+  }
+
   async findCompanySignals(query: { domain: string; limit: number }, options: CallOptions): Promise<Priced<Signal[]>> {
     const domain = query.domain.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "").toLowerCase();
     const [news, jobs] = await Promise.allSettled([
@@ -304,7 +318,7 @@ function isoDate(value?: string): string | undefined {
 }
 
 export interface ProfileRead { name: string; headline?: string; location?: string; about?: string; company?: string; linkedinUrl: string }
-export interface CompanyRead { name: string; domain: string; description?: string; industry?: string; employees?: number; linkedinUrl?: string }
+export interface CompanyRead { name: string; domain: string; description?: string; industry?: string; employees?: number; size?: string; location?: string; linkedinUrl?: string }
 
 /** Company news from either provider shape: flat articles, or PredictLeads events. */
 export function companyNews(articles: unknown): Signal[] {
@@ -339,4 +353,19 @@ export function companyJobs(jobs: unknown, limit: number): Signal[] {
   });
   return rows.sort((a, b) => Number(b.local) - Number(a.local) || (b.date ?? "").localeCompare(a.date ?? ""))
     .slice(0, Math.max(1, Math.ceil(limit / 2))).map(({ local: _l, ...s }) => s);
+}
+
+/** LeadMagic employee rows → people, with level and department kept for filtering. */
+export function employeesFrom(rows: unknown, domain: string): FoundPerson[] {
+  if (!Array.isArray(rows)) return [];
+  return rows.flatMap((r): FoundPerson[] => {
+    const x = (r ?? {}) as Record<string, unknown>;
+    const name = str(x.full_name) ?? [str(x.first_name), str(x.last_name)].filter(Boolean).join(" ");
+    if (!name) return [];
+    return [{
+      name, title: str(x.title) ?? "", company: str(x.company_name) ?? "", companyDomain: str(x.website) ?? domain,
+      profileUrl: cleanUrl(str(x.profile_url)), location: str(x.country_code), servedBy: "leadmagic",
+      level: str(x.job_level), department: str(x.job_function),
+    }];
+  });
 }
