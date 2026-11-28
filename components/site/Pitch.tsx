@@ -1,6 +1,7 @@
 import { Geist, Inter_Tight } from "next/font/google";
 import { PACKAGES } from "@/lib/billing/packages";
 import type { Pitch as PitchCopy } from "@/lib/site/pitch";
+import { Illustration, type IllustrationKind } from "./Illustration";
 import { PitchSearch } from "./PitchSearch";
 import { Container, Contour, Icon, PillLink, Wordmark, cx } from "./ui";
 import "../../app/site.css";
@@ -23,8 +24,10 @@ export function Pitch({ t, signedIn }: { t: PitchCopy; signedIn: boolean }) {
         <Hero t={t} />
         <How t={t} />
         <Sample t={t} />
+        <Products t={t} />
         <Uses t={t} />
         <Features t={t} />
+        <Safeguards t={t} />
         <Pricing t={t} />
         <Faq t={t} />
         <Close t={t} />
@@ -44,7 +47,7 @@ function Header({ t, signedIn }: { t: PitchCopy; signedIn: boolean }) {
       <Container className="flex h-16 items-center gap-3 sm:gap-6">
         <a href={home} aria-label={t.locale === "ar" ? "انترو" : "intro.sa"}><Wordmark lang={t.locale} className={t.locale === "ar" ? "h-[30px] sm:h-[34px]" : "h-[22px] sm:h-[26px]"} /></a>
         <nav aria-label={t.locale === "ar" ? "أقسام الصفحة" : "Page sections"} className="hidden items-center gap-1 md:flex">
-          {([["#how", n.how], ["#uses", n.uses], ["#pricing", n.pricing], ["#faq", n.faq]] as const).map(([href, label]) => (
+          {([["#how", n.how], ["#products", t.locale === "ar" ? "المنتجات" : "Products"], ["#pricing", n.pricing], ["#faq", n.faq]] as const).map(([href, label]) => (
             <a key={href} href={href} className="rounded-full px-3 py-1.5 text-[14px] font-medium text-muted hover:bg-surface hover:text-ink">{label}</a>
           ))}
         </nav>
@@ -214,6 +217,105 @@ function Sample({ t }: { t: PitchCopy }) {
             <p className="rounded-[12px] bg-surface-2 p-3.5 text-[14.5px] leading-[23px] text-ink rtl:leading-[26px]">{c.line}</p>
           </div>
         </article>
+      </Container>
+    </section>
+  );
+}
+
+/**
+ * The three products, each useful alone and better together: open a company,
+ * hand us a whole goal, keep the relationships. Every line is live today.
+ */
+const PRODUCTS = {
+  en: {
+    eyebrow: "Three ways in", heading: "Start from a company, a goal, or the people you already know",
+    body: "Each works on its own. Together, everything you find lands in one place with a reason to follow up.",
+    company: { title: "Open any company", body: "Type a website. See what the company does, its latest news and open jobs, and who works there — decision makers first, by department.", ph: "company.com", go: "Open", note: "1 credit · cached for a day", art: "signals" },
+    list: { title: "A full list for your goal", body: "Pick your goal, sectors and roles. We find the best-fit people and give each one why they fit, why now, and a first line. Arrives by email.", cta: "Describe your goal", note: "5 credits · refunded if we find no one", art: "searching" },
+    leads: { title: "Keep the relationships", body: "Save people from anywhere, import a sheet, or add them by hand. Move them from saved to meeting, log calls and notes, set the next step — and see what's due today.", cta: "See how leads work", note: "Free · works without sending anything", art: "relationships" },
+  },
+  ar: {
+    eyebrow: "ثلاث طرق تبدأ منها", heading: "ابدأ من شركة، أو من هدف، أو من الناس اللي تعرفهم",
+    body: "كل وحدة تشتغل لحالها، ومع بعض كل اللي تلقاه ينحفظ في مكان واحد ومعه سبب تتابع.",
+    company: { title: "افتح أي شركة", body: "اكتب موقعها، وشوف وش تسوي، وآخر أخبارها ووظائفها المفتوحة، ومين يشتغل فيها: أصحاب القرار أول، ومرتّبين حسب القسم.", ph: "company.sa", go: "افتح", note: "رصيد واحد · محفوظة لك يوم كامل", art: "signals" },
+    list: { title: "قائمة كاملة لهدفك", body: "اختر هدفك وقطاعاتك والمناصب، ونلقى لك أنسب الأشخاص، ومع كل واحد ليش يناسبك وليش الحين وأول سطر. وتوصلك بالبريد.", cta: "اكتب هدفك", note: "٥ أرصدة · ترجع لك إذا ما لقينا أحد", art: "searching" },
+    leads: { title: "تابع علاقاتك", body: "احفظ الأشخاص من أي مكان، أو ارفع جدول، أو أضفهم بيدك. انقلهم من «محفوظ» إلى «اجتماع»، وسجّل المكالمات والملاحظات، وحدّد خطوتك الجاية، وشوف وش عليك اليوم.", cta: "شوف كيف تشتغل", note: "مجانًا · تشتغل بدون ما ترسل شيئًا", art: "relationships" },
+  },
+};
+
+function Products({ t }: { t: PitchCopy }) {
+  const c = PRODUCTS[t.locale === "ar" ? "ar" : "en"];
+  const card = "flex h-full flex-col gap-4 rounded-[22px] bg-white p-6 outline outline-1 -outline-offset-1 outline-line";
+  const Head = ({ art, title, body }: { art: string; title: string; body: string }) => (
+    <>
+      <span className="-mx-2 -mt-2 flex justify-center rounded-[16px] bg-mint/60 py-2"><Illustration kind={art as IllustrationKind} width={260} /></span>
+      <h3 className="text-[20px] font-semibold text-ink">{title}</h3>
+      <p className="text-[15px] leading-[24px] text-muted rtl:leading-[27px]">{body}</p>
+    </>
+  );
+  return (
+    <section id="products" aria-labelledby="products-heading" className="scroll-mt-20 border-t border-line-2 bg-surface-3 py-20">
+      <Container className="flex flex-col gap-10">
+        <SectionHead id="products-heading" eyebrow={c.eyebrow} heading={c.heading} body={c.body} />
+        <ul className="grid gap-4 lg:grid-cols-3">
+          <li className={card} data-testid="product-company">
+            <Head art={c.company.art} title={c.company.title} body={c.company.body} />
+            <form action="/start" method="get" className="mt-auto flex items-center gap-2 rounded-[14px] bg-surface-2 p-1.5 ps-3.5">
+              <input type="hidden" name="lang" value={t.locale} />
+              <input type="hidden" name="to" value="company" />
+              <Icon name="globe" size={15} className="shrink-0 text-subtle" />
+              <input name="domain" required dir="ltr" inputMode="url" autoComplete="off" placeholder={c.company.ph} aria-label={c.company.title} className="min-w-0 flex-1 bg-transparent font-latin text-[15px] text-ink outline-none placeholder:text-faint" />
+              <button type="submit" className="h-9 shrink-0 cursor-pointer rounded-[10px] bg-brand px-4 text-[14px] font-medium text-white hover:bg-brand-2">{c.company.go}</button>
+            </form>
+            <span className="text-[12.5px] text-subtle">{c.company.note}</span>
+          </li>
+          <li className={card}>
+            <Head art={c.list.art} title={c.list.title} body={c.list.body} />
+            <a href={start(t, { to: "new" })} className="mt-auto flex h-11 w-fit items-center gap-2 rounded-full bg-white px-5 text-[14.5px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface">{c.list.cta}<Icon name="arrow-right" size={14} flip /></a>
+            <span className="text-[12.5px] text-subtle">{c.list.note}</span>
+          </li>
+          <li className={card}>
+            <Head art={c.leads.art} title={c.leads.title} body={c.leads.body} />
+            <a href={`/start?lang=${t.locale}`} className="mt-auto flex h-11 w-fit items-center gap-2 rounded-full bg-white px-5 text-[14.5px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface">{c.leads.cta}<Icon name="arrow-right" size={14} flip /></a>
+            <span className="text-[12.5px] text-subtle">{c.leads.note}</span>
+          </li>
+        </ul>
+      </Container>
+    </section>
+  );
+}
+
+/** Sending through intro: what keeps the shared domain — and the people on the other end — safe. */
+const SAFE = {
+  en: {
+    eyebrow: "Sending", heading: "Send from your own email, or through intro — with guard rails",
+    body: "Your email is always an option. Sending through intro is for verified accounts, and these rules apply to everyone:",
+    items: [["shield-check", "Verified accounts only", "Sending through intro switches on after we verify you."], ["at-sign", "Verified addresses only", "We never send to a guessed or unchecked email."], ["ban", "One opt-out covers everyone", "If someone asks not to be contacted, no one on intro can reach them."], ["clock", "90 days between senders", "A person contacted through intro is off-limits to others for 90 days."], ["refresh", "First message + two follow-ups", "Then it stops. Daily limits per account, and pauses after delivery problems."], ["message", "Written for one person", "Near-duplicate, very short or link-heavy messages are blocked."]],
+  },
+  ar: {
+    eyebrow: "الإرسال", heading: "أرسل من بريدك، أو عبر انترو بضوابط واضحة",
+    body: "بريدك متاح دائمًا. والإرسال عبر انترو للحسابات الموثّقة، وهذي القواعد على الكل:",
+    items: [["shield-check", "حسابات موثّقة فقط", "الإرسال عبر انترو يتفعّل بعد ما نوثّق حسابك."], ["at-sign", "بريد موثّق فقط", "ما نرسل لبريد مخمّن أو غير متحقق منه."], ["ban", "طلب عدم التواصل يسري على الكل", "إذا طلب أحد ما نتواصل معه، ما أحد في انترو يقدر يوصله."], ["clock", "٩٠ يومًا بين المرسلين", "الشخص اللي تواصل معه أحد عبر انترو ما يتواصل معه غيره ٩٠ يومًا."], ["refresh", "رسالة أولى ومتابعتين بس", "وبعدها نوقف. وحد يومي لكل حساب، وإيقاف مؤقت إذا صار فيه مشاكل توصيل."], ["message", "مكتوبة لشخص واحد", "نمنع الرسائل المكررة أو القصيرة جدًا أو المليانة روابط."]],
+  },
+};
+
+function Safeguards({ t }: { t: PitchCopy }) {
+  const c = SAFE[t.locale === "ar" ? "ar" : "en"];
+  return (
+    <section id="sending" aria-labelledby="sending-heading" className="scroll-mt-20 py-20">
+      <Container className="flex flex-col gap-10">
+        <SectionHead id="sending-heading" eyebrow={c.eyebrow} heading={c.heading} body={c.body} />
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {c.items.map(([icon, title, body]) => (
+            <li key={title} className="flex gap-3 rounded-[18px] bg-white p-5 outline outline-1 -outline-offset-1 outline-line">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-mint text-brand"><Icon name={icon as Parameters<typeof Icon>[0]["name"]} size={16} /></span>
+              <div className="flex flex-col gap-1">
+                <h3 className="text-[15.5px] font-semibold text-ink">{title}</h3>
+                <p className="text-[14px] leading-[22px] text-muted rtl:leading-[25px]">{body}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </Container>
     </section>
   );

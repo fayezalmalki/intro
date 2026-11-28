@@ -333,9 +333,8 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
   // in their language.
   const url = new URL(next, "https://intro.sa");
   if (url.pathname === "/new" && !url.searchParams.get("q") && USE_CASES.has(useCase)) {
-    const { en } = await import("./site/en");
-    const { ar } = await import("./site/ar");
-    const seed = (locale === "en" ? en : ar).useCases.items.find((u) => u.id === useCase)?.seed;
+    const { USE_CASES: cases } = await import("./site/use-cases");
+    const seed = cases[locale === "en" ? "en" : "ar"].find((u) => u.id === useCase)?.seed;
     if (seed) url.searchParams.set("q", seed);
   }
   redirect(url.pathname + url.search);

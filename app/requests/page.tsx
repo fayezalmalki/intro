@@ -9,8 +9,7 @@ import { discardRequestAction } from "@/lib/actions";
 import { loadMyRequests } from "@/lib/db/loaders";
 import { presetHref } from "@/lib/search/presets";
 import { pageAccount } from "@/lib/session";
-import { ar as arDict } from "@/lib/site/ar";
-import { en as enDict } from "@/lib/site/en";
+import { USE_CASES } from "@/lib/site/use-cases";
 import type { Db } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +45,6 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
   const rows = [...db.requests].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   // The request loader doesn't carry the ledger, so its balance read 0.
   const credits = await repo.creditBalance(account.id);
-  const dict = lang === "ar" ? arDict : enDict;
 
   return (
     <AppShell account={account} lang={lang} on="requests" credits={credits}>
@@ -59,7 +57,7 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
             <Btn href={`/new?lang=${lang}`} icon="sparkles">{t.write}</Btn>
             <span className="pt-2 text-[13px] font-medium text-subtle">{t.orStart}</span>
             <ul className="grid w-full gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {dict.useCases.items.map((u, i) => <li key={u.id}><Starter href={presetHref(u.id, lang)} icon={u.icon} title={u.name} body={u.example} tone={i} /></li>)}
+              {USE_CASES[lang].map((u, i) => <li key={u.id}><Starter href={presetHref(u.id, lang)} icon={u.icon} title={u.name} body={u.example} tone={i} /></li>)}
             </ul>
           </Empty>
         ) : (

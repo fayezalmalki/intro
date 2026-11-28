@@ -10,8 +10,7 @@ import { loadRequestContext } from "@/lib/db/loaders";
 import { picksFromBrief } from "@/lib/intake";
 import * as repo from "@/lib/db/repo";
 import { canReadRequest, pageAccount } from "@/lib/session";
-import { ar as arDict } from "@/lib/site/ar";
-import { en as enDict } from "@/lib/site/en";
+import { USE_CASES } from "@/lib/site/use-cases";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "New request · intro" };
@@ -61,7 +60,6 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
   const account = await pageAccount(`/new${carried ? `?${carried}` : ""}`);
   const lang = pickLang(params.lang, undefined, account.locale ?? "ar");
   const t = C[lang];
-  const dict = lang === "ar" ? arDict : enDict;
   const credits = await repo.creditBalance(account.id);
   const prefill = params.q?.trim() ?? "";
   // Editing an unconfirmed request, or a sentence carried from the landing / a starter.
@@ -104,7 +102,7 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
           <section className="flex flex-col gap-3">
             <h2 className="text-[15px] font-semibold text-ink">{t.starters}</h2>
             <div className="flex flex-wrap gap-2">
-              {dict.useCases.items.map((u) => (
+              {USE_CASES[lang].map((u) => (
                 <a key={u.id} href={`/new?lang=${lang}&q=${encodeURIComponent(u.seed)}`}
                   className={cx("flex items-center gap-2 rounded-full px-3.5 py-2 text-[13.5px] font-medium transition-colors", prefill === u.seed ? "bg-mint text-brand outline outline-1 -outline-offset-1 outline-brand/40" : "bg-white text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface")}>
                   <Icon name={u.icon} size={14} />{u.name}
