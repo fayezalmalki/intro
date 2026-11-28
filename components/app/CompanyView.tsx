@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Icon, cx } from "@/components/site/ui";
+import { Illustration } from "@/components/site/Illustration";
 import { Spot } from "@/components/site/Spot";
 import { SignalList, type SignalItem } from "./SignalList";
 
@@ -102,8 +103,8 @@ export function CompanyView({ lang, domain, market = "SA" }: { lang: Lang; domai
   }
 
   if (state === "loading") return (
-    <div className="flex flex-col items-start gap-4 rounded-[20px] bg-white p-7 outline outline-1 -outline-offset-1 outline-line" data-testid="company-loading">
-      <Spot kind="wait" />
+    <div className="flex flex-col items-center gap-3 rounded-[20px] bg-white p-7 text-center outline outline-1 -outline-offset-1 outline-line" data-testid="company-loading">
+      <Illustration kind="signals" width={260} className="-my-2" />
       <strong className="text-[17px] font-semibold text-ink">{t.loading}</strong>
       <span className="text-[14px] text-muted">{t.loadingSub}</span>
     </div>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app/AppShell";
-import { Badge, Card, PageHeader, Starter, Tip } from "@/components/app/ui";
+import { Badge, Card, PageHeader, Tip } from "@/components/app/ui";
+import { Illustration } from "@/components/site/Illustration";
 import { pickLang } from "@/components/site/AuthShell";
 import { Icon, cx } from "@/components/site/ui";
 import * as repo from "@/lib/db/repo";
@@ -34,11 +35,12 @@ const C = {
     due: "Follow-ups due", dueSub: "Drafted and ready — open each one and send it from your email.", dueStep: (n: number) => (n === 0 ? "Follow-up 1" : "Last note"),
     flow: "How it connects", flowSub: "Everything you find lands in the same place.",
     flowSteps: { searches: ["Searches", "Find companies, people, a person or news"], leads: ["Leads saved", "Keep the people worth a conversation"], revealed: ["Verified emails", "Unlock how to reach them"], requests: ["Requests", "Hand us a whole goal to source"] },
-    starters: "Start from a goal", startersSub: "Each opens a ready search you can refine.",
+    starters: "Try:", startersSub: "Each opens a ready search you can refine.",
     own: "Describe your own goal", ownSub: "One sentence; we'll take it from there",
     recentReq: "Your requests", recentLeads: "Your leads", all: "View all",
     noReq: "No requests yet — describe a goal and we'll find the people.", noLeads: "No leads yet — save people from search.",
     newReq: "New request", search: "Search",
+    today: "Today", todaySub: "Follow-ups and next steps that are due.", todayNone: "Nothing due today. Set a next step on a lead and it shows up here.", nextStep: "Next step", openLeads: "Open your leads",
   },
   ar: {
     hi: (n: string) => `أهلًا ${n}`,
@@ -59,11 +61,12 @@ const C = {
     due: "متابعات حان وقتها", dueSub: "جاهزة ومكتوبة، افتح كل وحدة وأرسلها من بريدك.", dueStep: (n: number) => (n === 0 ? "المتابعة الأولى" : "آخر رسالة"),
     flow: "كيف يترابط كل شي", flowSub: "كل اللي تلقاه ينحفظ في مكان واحد.",
     flowSteps: { searches: ["البحوث", "شركات، أشخاص، شخص محدد أو أخبار"], leads: ["العملاء المحفوظون", "احتفظ باللي يستاهلون التواصل"], revealed: ["البريد الموثّق", "اعرف كيف توصلهم"], requests: ["الطلبات", "اعطنا هدفًا كاملًا ونجهّزه"] },
-    starters: "ابدأ من هدف", startersSub: "كل هدف يفتح لك بحثًا جاهزًا تقدر تعدّله.",
+    starters: "جرّب:", startersSub: "كل هدف يفتح لك بحثًا جاهزًا تقدر تعدّله.",
     own: "اكتب هدفك الخاص", ownSub: "جملة وحدة، والباقي علينا",
     recentReq: "طلباتك", recentLeads: "عملاؤك المحتملون", all: "عرض الكل",
     noReq: "ما عندك طلبات بعد. اكتب هدفك ونلقى لك الأشخاص.", noLeads: "ما عندك عملاء محتملون بعد. احفظهم من البحث.",
     newReq: "طلب جديد", search: "ابحث",
+    today: "اليوم", todaySub: "متابعات وخطوات حان وقتها", todayNone: "ما عندك شيء اليوم. حدّد خطوة جاية لأي عميل وتطلع لك هنا", nextStep: "الخطوة الجاية", openLeads: "افتح عملاءك",
   },
 };
 
@@ -87,6 +90,15 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     { key: "request", done: stats.requests > 0, href: `/new?lang=${lang}` },
   ] as const;
   const done = checklist.filter((c) => c.done).length;
+  const nextStep = checklist.find((c) => !c.done);
+  // Today: follow-ups due, then next steps dated today or earlier (Riyadh day).
+  const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(d);
+  const todayKey = day(new Date());
+  const today = [
+    ...due.map((lead) => ({ kind: "follow" as const, lead })),
+    ...recentLeads.filter((l) => l.nextStepAt && l.stage !== "closed" && day(new Date(l.nextStepAt)) <= todayKey && !due.some((d) => d.id === l.id))
+      .sort((a, b) => String(a.nextStepAt).localeCompare(String(b.nextStepAt))).map((lead) => ({ kind: "step" as const, lead })),
+  ];
 
   return (
     <AppShell account={account} lang={lang} on="home" credits={credits}>
@@ -115,96 +127,71 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </div>
         </form>
 
-        {due.length > 0 && (
-          <section aria-labelledby="due-heading" data-testid="due-follow-ups" className="flex flex-col gap-3 rounded-[18px] bg-sand/60 p-5 outline outline-1 -outline-offset-1 outline-line">
+        <div className="-mt-4 flex flex-wrap items-center gap-2" data-testid="starters">
+          <span className="text-[13px] text-subtle">{t.starters}</span>
+          {dict.useCases.items.map((u) => (
+            <a key={u.id} href={presetHref(u.id, lang)} title={u.example} className="flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-[13px] font-medium text-ink-2 outline outline-1 -outline-offset-1 outline-line hover:bg-surface">
+              <Icon name={u.icon} size={13} className="text-brand" />{u.name}
+            </a>
+          ))}
+          <a href={`/new?lang=${lang}`} className="flex h-8 items-center gap-1.5 rounded-full bg-mint px-3 text-[13px] font-medium text-brand hover:bg-mint/70"><Icon name="sparkles" size={13} />{t.own}</a>
+        </div>
+
+        <div className={cx("grid items-start gap-4 [&>*]:min-w-0", done < checklist.length && "lg:grid-cols-[minmax(0,1fr)_340px]")}>
+          <Card as="section" aria-labelledby="today-heading" data-testid="today" className="flex flex-col gap-3 p-5">
             <div className="flex flex-col gap-0.5">
-              <h2 id="due-heading" className="text-[17px] font-semibold text-ink">{t.due} · {due.length}</h2>
-              <span className="text-[13.5px] text-muted">{t.dueSub}</span>
+              <h2 id="today-heading" className="text-[17px] font-semibold text-ink">{t.today}{today.length > 0 && ` · ${today.length}`}</h2>
+              <span className="text-[13.5px] text-muted">{today.length ? t.todaySub : t.todayNone}</span>
             </div>
-            <ul className="flex flex-col gap-1.5">
-              {due.slice(0, 6).map((l) => (
-                <li key={l.id}>
-                  <a href={`/leads/${l.id}?lang=${lang}`} className="flex items-center gap-3 rounded-[12px] bg-white px-3.5 py-2.5 hover:bg-surface-3">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-avatar text-[12px] font-semibold text-ink">{l.person.latin[0]}</span>
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-[14px] font-medium text-ink" dir="auto">{l.person.latin}</span>
-                      <span className="truncate text-[12.5px] text-muted" dir="auto">{l.person.company}</span>
-                    </span>
-                    <Badge tone="accent">{t.dueStep(l.followUps)}</Badge>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <section aria-labelledby="flow-heading" className="flex flex-col gap-3">
-          <div className="flex flex-col gap-0.5">
-            <h2 id="flow-heading" className="text-[17px] font-semibold text-ink">{t.flow}</h2>
-            <span className="text-[13.5px] text-muted">{t.flowSub}</span>
-          </div>
-          <ol className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-            {([
-              ["searches", stats.searches, `/search?lang=${lang}`, "search"],
-              ["leads", stats.leads, `/leads?lang=${lang}`, "users"],
-              ["revealed", stats.revealed, `/leads?lang=${lang}`, "at-sign"],
-              ["requests", stats.requests, `/requests?lang=${lang}`, "file-text"],
-            ] as const).map(([key, n, href, icon], i) => (
-              <li key={key} className="relative">
-                <a href={href} className="flex h-full flex-col gap-2 rounded-[16px] bg-white p-4 outline outline-1 -outline-offset-1 outline-line transition-colors hover:bg-surface-3">
-                  <span className="flex items-center gap-2 text-[13px] font-medium text-muted"><Icon name={icon} size={14} className="text-brand" />{t.flowSteps[key][0]}</span>
-                  <span className="font-display text-[28px] leading-none font-medium tracking-[-0.8px] text-ink">{n}</span>
-                  <span className="text-[12.5px] leading-[18px] text-subtle">{t.flowSteps[key][1]}</span>
-                </a>
-                {i < 3 && <Icon name="arrow-right" size={14} flip className="absolute top-1/2 -end-[11px] z-10 hidden -translate-y-1/2 rounded-full bg-surface-3 text-faint lg:block" />}
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        {done < checklist.length && (
-          <Card as="section" className="p-5 sm:p-6">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-[17px] font-semibold text-ink">{t.setup}</h2>
-              <span className="flex items-center gap-3 text-[13px] text-subtle">
-                {t.setupSub(done, checklist.length)}
-                <span className="flex w-28 gap-1">{checklist.map((c, i) => <span key={i} className={cx("h-1.5 flex-1 rounded-full", c.done ? "bg-brand" : "bg-line")} />)}</span>
-              </span>
-            </div>
-            <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {checklist.map((c) => {
-                const [title, body] = t.steps[c.key];
-                const pending = "pending" in c && c.pending && !c.done;
-                return (
-                  <li key={c.key}>
-                    <a href={c.href} className={cx("flex h-full items-start gap-3 rounded-[14px] p-3.5 transition-colors", c.done ? "bg-surface-3" : "outline outline-1 -outline-offset-1 outline-line hover:bg-surface-3")}>
-                      <span className={cx("mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full", c.done ? "bg-brand text-white" : "bg-surface text-subtle")}>
-                        <Icon name={c.done ? "check" : pending ? "clock" : "circle"} size={12} />
+            {today.length > 0 ? (
+              <ul className="flex flex-col gap-1.5">
+                {today.slice(0, 8).map((it) => (
+                  <li key={`${it.kind}-${it.lead.id}`}>
+                    <a href={`/leads/${it.lead.id}?lang=${lang}`} className={cx("flex items-center gap-3 rounded-[14px] px-3.5 py-3 hover:bg-surface-3", it.kind === "follow" ? "bg-accent-soft/60" : "bg-surface-2")}>
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white"><Icon name={it.kind === "follow" ? "mail" : "clock"} size={15} className={it.kind === "follow" ? "text-accent-ink" : "text-brand"} /></span>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate text-[14px] font-medium text-ink" dir="auto">{it.kind === "follow" ? t.dueStep(it.lead.followUps) : it.lead.nextStep || t.nextStep}</span>
+                        <span className="truncate text-[12.5px] text-muted" dir="auto">{it.lead.person.latin} · {it.lead.person.company}</span>
                       </span>
-                      <span className="flex flex-col gap-0.5">
-                        <span className={cx("text-[14px] font-semibold", c.done ? "text-subtle line-through decoration-faint" : "text-ink")}>{title}</span>
-                        <span className="text-[12.5px] leading-[18px] text-muted">{pending ? t.steps.pending : body}</span>
-                      </span>
+                      <Icon name="arrow-right" size={14} flip className="shrink-0 text-faint" />
                     </a>
                   </li>
-                );
-              })}
-            </ol>
+                ))}
+              </ul>
+            ) : (
+              <a href={`/leads?lang=${lang}`} className="flex w-fit items-center gap-1.5 text-[13.5px] font-medium text-brand"><Icon name="users" size={14} />{t.openLeads}</a>
+            )}
           </Card>
-        )}
 
-        <section className="flex flex-col gap-3.5">
-          <div className="flex flex-col gap-0.5">
-            <h2 className="text-[17px] font-semibold text-ink">{t.starters}</h2>
-            <span className="text-[13.5px] text-muted">{t.startersSub}</span>
-          </div>
-          <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {dict.useCases.items.map((u, i) => (
-              <li key={u.id}><Starter href={presetHref(u.id, lang)} icon={u.icon} title={u.name} body={u.example} tone={i} /></li>
-            ))}
-            <li className="sm:col-span-2 lg:col-span-3"><Starter href={`/new?lang=${lang}`} icon="sparkles" title={t.own} body={t.ownSub} tone={2} /></li>
-          </ul>
-        </section>
+          {done < checklist.length && (
+            <section aria-labelledby="setup-heading" data-testid="setup" className="flex flex-col gap-3 rounded-[20px] bg-mint/70 p-5">
+              <Illustration kind="market" width={300} className="-my-2 self-center" />
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="setup-heading" className="text-[17px] font-semibold text-ink">{t.setup}</h2>
+                <span className="flex items-center gap-2 text-[12.5px] text-muted">{t.setupSub(done, checklist.length)}
+                  <span className="flex w-16 gap-1">{checklist.map((c, i) => <span key={i} className={cx("h-1.5 flex-1 rounded-full", c.done ? "bg-brand" : "bg-white")} />)}</span>
+                </span>
+              </div>
+              <ol className="flex flex-col gap-1">
+                {checklist.map((c) => {
+                  const [title, body] = t.steps[c.key];
+                  const next = c.key === nextStep?.key;
+                  return (
+                    <li key={c.key}>
+                      <a href={c.href} className={cx("flex items-start gap-2.5 rounded-[12px] px-2.5 py-2", next ? "bg-white" : "hover:bg-white/60")}>
+                        <span className={cx("mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full", c.done ? "bg-brand text-white" : "bg-white text-subtle")}><Icon name={c.done ? "check" : "circle"} size={10} /></span>
+                        <span className="flex flex-col">
+                          <span className={cx("text-[13.5px] font-medium", c.done ? "text-subtle line-through decoration-faint" : "text-ink")}>{title}</span>
+                          {next && <span className="text-[12px] leading-[17px] text-muted">{body}</span>}
+                        </span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
+        </div>
 
         <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
           <Card as="section" className="flex min-w-0 flex-col gap-3 p-5">
