@@ -109,7 +109,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     ...due.map((l): Item => ({ key: `f-${l.id}`, icon: "mail", hot: true, title: t.dueStep(l.followUps), sub: `${l.person.latin} · ${l.person.company}`, href: `/leads/${l.id}?lang=${lang}` })),
     ...[...byCompany.values()].sort((a, b) => String(b.signal.date).localeCompare(String(a.signal.date))).map(({ signal, names, lead }): Item => ({
       key: `s-${lead.id}`, icon: signal.kind === "hiring" ? "briefcase" : "newspaper", hot: signal.kind === "hiring", title: signal.title,
-      sub: `${lead.person.company} · ${t.atCompany(names)}`,
+      sub: `${t.atCompany(names)} · ${lead.person.company}`,
       href: lead.person.companyDomain ? `/company/${lead.person.companyDomain}?lang=${lang}` : `/leads/${lead.id}?lang=${lang}`,
     })),
     ...recentLeads.filter((l) => l.nextStepAt && l.stage !== "closed" && day(new Date(l.nextStepAt)) <= todayKey && !due.some((d) => d.id === l.id))

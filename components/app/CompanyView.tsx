@@ -19,7 +19,7 @@ const C = {
     people: (n: number) => `Who works there · ${n}`, why: "Why now?", noSignals: "Nothing dated in the last months.", all: "All", leaders: "Decision makers", managers: "Managers", others: "Others",
     save: "Save", saved: "Open lead", reveal: "Reveal email", revealing: "Looking up…", oneCredit: "1 credit", saveLeaders: (n: number) => `Save the ${n} decision makers`, savedN: (n: number) => `${n} saved to your leads`,
     level: "Level", dept: "Team", hiringN: (n: number) => `${n} open roles`, allSignals: (n: number) => `Show all ${n}`, less: "Show less", fullList: "Full list", listQ: (c: string) => `Decision makers at ${c} and companies like it`,
-    inSaudi: "In Saudi", employees: (n: string) => `${n} employees`, website: "Website", source: "Licensed business data · news and job boards",
+    inSaudi: "In Saudi Arabia", leader: "Decision maker", employees: (n: string) => `${n} employees`, website: "Website", source: "Licensed business data · news and job boards",
     status: { valid: "Verified", risky: "Unconfirmed", invalid: "Invalid", not_found: "Not found" } as Record<string, string>,
   },
   ar: {
@@ -28,7 +28,7 @@ const C = {
     people: (n: number) => `مين يشتغل هناك · ${n}`, why: "ليش الحين؟", noSignals: "ما فيه شيء بتاريخ حديث.", all: "الكل", leaders: "أصحاب قرار", managers: "مدراء", others: "غيرهم",
     save: "احفظ", saved: "افتح", reveal: "اكشف البريد", revealing: "نبحث…", oneCredit: "رصيد واحد", saveLeaders: (n: number) => `احفظ أصحاب القرار (${n})`, savedN: (n: number) => `حفظنا ${n} في عملائك`,
     level: "المستوى", dept: "القسم", hiringN: (n: number) => `${n} وظيفة مفتوحة`, allSignals: (n: number) => `عرض الكل (${n})`, less: "أقل", fullList: "قائمة كاملة", listQ: (c: string) => `أصحاب القرار في ${c} والشركات المشابهة لها`,
-    inSaudi: "في السعودية", employees: (n: string) => `${n} موظف`, website: "الموقع", source: "بيانات أعمال مرخّصة · أخبار ولوحات وظائف",
+    inSaudi: "في السعودية", leader: "صاحب قرار", employees: (n: string) => `${n} موظف`, website: "الموقع", source: "بيانات أعمال مرخّصة · أخبار ولوحات وظائف",
     status: { valid: "موثّق", risky: "غير مؤكد", invalid: "غير صالح", not_found: "ما لقيناه" } as Record<string, string>,
   },
 };
@@ -189,7 +189,7 @@ export function CompanyView({ lang, domain, market = "SA" }: { lang: Lang; domai
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="text-[14.5px] font-semibold text-ink" dir="auto">{p.name}</span>
-                      {p.leader && <span className="rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success-ink">{t.leaders}</span>}
+                      {p.leader && <span className="rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success-ink">{t.leader}</span>}
                       {saudi && <span className="flex items-center gap-1 text-[11.5px] text-subtle"><Icon name="map-pin" size={11} />{t.inSaudi}</span>}
                       {p.profileUrl && <a href={p.profileUrl} target="_blank" rel="noreferrer" className="text-[12px] font-medium text-brand" dir="ltr">LinkedIn ↗</a>}
                     </span>

@@ -230,16 +230,16 @@ const PRODUCTS = {
   en: {
     eyebrow: "Three ways in", heading: "Start from a company, a goal, or the people you already know",
     body: "Each works on its own. Together, everything you find lands in one place with a reason to follow up.",
-    company: { title: "Open any company", body: "Type a website. See what the company does, its latest news and open jobs, and who works there — decision makers first, by department.", ph: "company.com", go: "Open", note: "1 credit · cached for a day", art: "signals" },
+    company: { title: "Open any company", body: "Type a website. See what the company does, its latest news and open jobs, and who works there — decision makers first, by department.", ph: "company.com", go: "Open", note: "1 credit · opening it again within a day is free", art: "signals" },
     list: { title: "A full list for your goal", body: "Pick your goal, sectors and roles. We find the best-fit people and give each one why they fit, why now, and a first line. Arrives by email.", cta: "Describe your goal", note: "5 credits · refunded if we find no one", art: "searching" },
-    leads: { title: "Keep the relationships", body: "Save people from anywhere, import a sheet, or add them by hand. Move them from saved to meeting, log calls and notes, set the next step — and see what's due today.", cta: "See how leads work", note: "Free · works without sending anything", art: "relationships" },
+    leads: { title: "Keep the relationships", body: "Save people from anywhere, import a sheet, or add them by hand. Move them from saved to meeting, log calls and notes, set the next step — and see what's due today.", cta: "Start keeping leads", note: "Free · works without sending anything", art: "relationships" },
   },
   ar: {
     eyebrow: "ثلاث طرق تبدأ منها", heading: "ابدأ من شركة، أو من هدف، أو من الناس اللي تعرفهم",
     body: "كل وحدة تشتغل لحالها، ومع بعض كل اللي تلقاه ينحفظ في مكان واحد ومعه سبب تتابع.",
-    company: { title: "افتح أي شركة", body: "اكتب موقعها، وشوف وش تسوي، وآخر أخبارها ووظائفها المفتوحة، ومين يشتغل فيها: أصحاب القرار أول، ومرتّبين حسب القسم.", ph: "company.sa", go: "افتح", note: "رصيد واحد · محفوظة لك يوم كامل", art: "signals" },
+    company: { title: "افتح أي شركة", body: "اكتب موقعها، وشوف وش تسوي، وآخر أخبارها ووظائفها المفتوحة، ومين يشتغل فيها: أصحاب القرار أول، ومرتّبين حسب القسم.", ph: "company.sa", go: "افتح", note: "رصيد واحد · وفتحها مرة ثانية خلال يوم مجانًا", art: "signals" },
     list: { title: "قائمة كاملة لهدفك", body: "اختر هدفك وقطاعاتك والمناصب، ونلقى لك أنسب الأشخاص، ومع كل واحد ليش يناسبك وليش الحين وأول سطر. وتوصلك بالبريد.", cta: "اكتب هدفك", note: "٥ أرصدة · ترجع لك إذا ما لقينا أحد", art: "searching" },
-    leads: { title: "تابع علاقاتك", body: "احفظ الأشخاص من أي مكان، أو ارفع جدول، أو أضفهم بيدك. انقلهم من «محفوظ» إلى «اجتماع»، وسجّل المكالمات والملاحظات، وحدّد خطوتك الجاية، وشوف وش عليك اليوم.", cta: "شوف كيف تشتغل", note: "مجانًا · تشتغل بدون ما ترسل شيئًا", art: "relationships" },
+    leads: { title: "تابع علاقاتك", body: "احفظ الأشخاص من أي مكان، أو ارفع جدول، أو أضفهم بيدك. انقلهم من «محفوظ» إلى «اجتماع»، وسجّل المكالمات والملاحظات، وحدّد خطوتك الجاية، وشوف وش عليك اليوم.", cta: "ابدأ بعملائك", note: "مجانًا · تشتغل بدون ما ترسل شيئًا", art: "relationships" },
   },
 };
 
@@ -288,7 +288,7 @@ function Products({ t }: { t: PitchCopy }) {
 /** Sending through intro: what keeps the shared domain — and the people on the other end — safe. */
 const SAFE = {
   en: {
-    eyebrow: "Sending", heading: "Send from your own email, or through intro — with guard rails",
+    eyebrow: "Sending", heading: "Send from your own email, or through intro — with guardrails",
     body: "Your email is always an option. Sending through intro is for verified accounts, and these rules apply to everyone:",
     items: [["shield-check", "Verified accounts only", "Sending through intro switches on after we verify you."], ["at-sign", "Verified addresses only", "We never send to a guessed or unchecked email."], ["ban", "One opt-out covers everyone", "If someone asks not to be contacted, no one on intro can reach them."], ["clock", "90 days between senders", "A person contacted through intro is off-limits to others for 90 days."], ["refresh", "First message + two follow-ups", "Then it stops. Daily limits per account, and pauses after delivery problems."], ["message", "Written for one person", "Near-duplicate, very short or link-heavy messages are blocked."]],
   },

@@ -79,7 +79,7 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
                           {r.brief && <Badge>{GOAL_LABEL[r.brief.goalType]?.[lang] ?? r.brief.goalType}</Badge>}
                           {matched > 0 && <span>{t.people(matched)}</span>}
                           {contacted > 0 && <span>· {t.sent(contacted)}</span>}
-                          <span dir="ltr">· {r.createdAt.slice(0, 10)}</span>
+                          <span>· {new Date(r.createdAt).toLocaleDateString(lang === "ar" ? "ar-SA-u-nu-latn" : "en-GB", { day: "numeric", month: "short", timeZone: "Asia/Riyadh" })}</span>
                         </span>
                       </span>
                       <Badge tone={s.tone} dot>{s[lang]}</Badge>
