@@ -331,7 +331,7 @@ function Uses({ t }: { t: PitchCopy }) {
           {t.uses.items.map((u, i) => {
             const href = u.mode === "request" ? start(t, { to: "new", q: u.example }) : start(t, { mode: u.mode, q: u.example, market: "SA" });
             return (
-              <li key={u.title}>
+              <li key={u.title} className="min-w-0">
                 <a href={href} className="group flex h-full flex-col gap-4 rounded-[20px] bg-white p-6 outline outline-1 -outline-offset-1 outline-line transition-shadow hover:shadow-[0_18px_40px_-24px_#14161359]">
                   <span className={cx("flex size-11 items-center justify-center rounded-[12px]", tones[i % tones.length])}><Icon name={u.icon} size={18} /></span>
                   <div className="flex flex-col gap-1.5">
