@@ -803,7 +803,26 @@ export async function getLead(accountId: string, leadId: string, database: Datab
 }
 
 export async function saveLeadSignals(leadId: string, signals: NonNullable<typeof leads.$inferSelect["signals"]>, database: Database = defaultDb) {
-  await database.update(leads).set({ signals }).where(eq(leads.id, leadId));
+  await database.update(leads).set({ signals, signalsAt: new Date().toISOString() }).where(eq(leads.id, leadId));
+}
+
+/**
+ * Company domains behind open leads whose signals are missing or older than
+ * `staleBefore`, oldest first — what the daily watch refreshes.
+ */
+export async function watchTargets(staleBefore: string, limit: number, database: Database = defaultDb): Promise<string[]> {
+  const rows = await database.select({ domain: people.companyDomain, at: sql<string | null>`min(coalesce(${leads.signalsAt}, ''))` })
+    .from(leads).innerJoin(people, eq(leads.personId, people.id))
+    .where(and(sql`${leads.stage} != 'closed'`, sql`${people.companyDomain} IS NOT NULL AND ${people.companyDomain} != ''`,
+      sql`(${leads.signalsAt} IS NULL OR ${leads.signalsAt} < ${staleBefore})`))
+    .groupBy(people.companyDomain).orderBy(sql`2 asc`).limit(limit);
+  return rows.map((r) => String(r.domain).toLowerCase());
+}
+
+/** Fresh signals for every lead at a company, in one write. */
+export async function saveDomainSignals(domain: string, signals: NonNullable<typeof leads.$inferSelect["signals"]>, at = new Date(), database: Database = defaultDb) {
+  await database.update(leads).set({ signals, signalsAt: at.toISOString() })
+    .where(sql`${leads.personId} IN (SELECT ${people.id} FROM ${people} WHERE lower(${people.companyDomain}) = ${domain.toLowerCase()})`);
 }
 
 /**

@@ -38,7 +38,7 @@ export const NAV: NavGroup[] = [
     id: "find", en: "Find", ar: "ابحث",
     items: [
       { id: "search", href: "/search", icon: "search", en: "Search", ar: "البحث", tab: true, hint: { en: "Companies, people, a person, news", ar: "شركات، أشخاص، شخص محدد، أخبار" } },
-      { id: "requests", href: "/requests", icon: "file-text", en: "Requests", ar: "الطلبات", tab: true, hint: { en: "Describe a goal — we source it", ar: "اكتب هدفك ونجهّزه لك" } },
+      { id: "requests", href: "/requests", icon: "file-text", en: "Lists", ar: "القوائم", tab: true, hint: { en: "Describe a goal — we source it", ar: "اكتب هدفك ونجهّزه لك" } },
     ],
   },
   {

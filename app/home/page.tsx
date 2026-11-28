@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AppShell } from "@/components/app/AppShell";
 import { Badge, Card, PageHeader, Tip } from "@/components/app/ui";
 import { Illustration } from "@/components/site/Illustration";
+import { recentSignals } from "@/lib/watch";
 import { pickLang } from "@/components/site/AuthShell";
 import { Icon, cx } from "@/components/site/ui";
 import * as repo from "@/lib/db/repo";
@@ -36,10 +37,10 @@ const C = {
     flowSteps: { searches: ["Searches", "Find companies, people, a person or news"], leads: ["Leads saved", "Keep the people worth a conversation"], revealed: ["Verified emails", "Unlock how to reach them"], requests: ["Requests", "Hand us a whole goal to source"] },
     starters: "Try:", startersSub: "Each opens a ready search you can refine.",
     own: "Describe your own goal", ownSub: "One sentence; we'll take it from there",
-    recentReq: "Your requests", recentLeads: "Your leads", all: "View all",
-    noReq: "No requests yet — describe a goal and we'll find the people.", noLeads: "No leads yet — save people from search.",
-    newReq: "New request", search: "Search",
-    today: "Today", todaySub: "Follow-ups and next steps that are due.", todayNone: "Nothing due today. Set a next step on a lead and it shows up here.", nextStep: "Next step", openLeads: "Open your leads",
+    recentReq: "Your lists", recentLeads: "Your leads", all: "View all",
+    noReq: "No lists yet — describe a goal and we'll find the people.", noLeads: "No leads yet — save people from search.",
+    newReq: "New list", search: "Search",
+    today: "Today", todaySub: "Follow-ups due, news and open jobs at your leads' companies, and next steps.", atCompany: (n: string[]) => n.length > 1 ? `${n[0]} +${n.length - 1}` : n[0], todayNone: "Nothing due today. Set a next step on a lead and it shows up here.", nextStep: "Next step", openLeads: "Open your leads",
   },
   ar: {
     hi: (n: string) => `أهلًا ${n}`,
@@ -62,10 +63,10 @@ const C = {
     flowSteps: { searches: ["البحوث", "شركات، أشخاص، شخص محدد أو أخبار"], leads: ["العملاء المحفوظون", "احتفظ باللي يستاهلون التواصل"], revealed: ["البريد الموثّق", "اعرف كيف توصلهم"], requests: ["الطلبات", "اعطنا هدفًا كاملًا ونجهّزه"] },
     starters: "جرّب:", startersSub: "كل هدف يفتح لك بحثًا جاهزًا تقدر تعدّله.",
     own: "اكتب هدفك الخاص", ownSub: "جملة وحدة، والباقي علينا",
-    recentReq: "طلباتك", recentLeads: "عملاؤك المحتملون", all: "عرض الكل",
-    noReq: "ما عندك طلبات بعد. اكتب هدفك ونلقى لك الأشخاص.", noLeads: "ما عندك عملاء محتملون بعد. احفظهم من البحث.",
-    newReq: "طلب جديد", search: "ابحث",
-    today: "اليوم", todaySub: "متابعات وخطوات حان وقتها", todayNone: "ما عندك شيء اليوم. حدّد خطوة جاية لأي عميل وتطلع لك هنا", nextStep: "الخطوة الجاية", openLeads: "افتح عملاءك",
+    recentReq: "قوائمك", recentLeads: "عملاؤك المحتملون", all: "عرض الكل",
+    noReq: "ما عندك قوائم بعد. اكتب هدفك ونلقى لك الأشخاص.", noLeads: "ما عندك عملاء محتملون بعد. احفظهم من البحث.",
+    newReq: "قائمة جديدة", search: "ابحث",
+    today: "اليوم", todaySub: "متابعات حان وقتها، وأخبار ووظائف جديدة في شركات عملائك، وخطواتك الجاية", atCompany: (n: string[]) => n.length > 1 ? `${n[0]} +${n.length - 1}` : n[0], todayNone: "ما عندك شيء اليوم. حدّد خطوة جاية لأي عميل وتطلع لك هنا", nextStep: "الخطوة الجاية", openLeads: "افتح عملاءك",
   },
 };
 
@@ -92,10 +93,28 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   // Today: follow-ups due, then next steps dated today or earlier (Riyadh day).
   const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(d);
   const todayKey = day(new Date());
-  const today = [
-    ...due.map((lead) => ({ kind: "follow" as const, lead })),
+  // New at the companies of open leads (refreshed daily by the watch): one item per company.
+  const byCompany = new Map<string, { signal: NonNullable<(typeof recentLeads)[number]["signals"]>[number]; names: string[]; lead: (typeof recentLeads)[number] }>();
+  for (const l of recentLeads) {
+    if (l.stage === "closed") continue;
+    const s = recentSignals(l.signals)[0];
+    if (!s) continue;
+    const k = (l.person.companyDomain || l.person.company).toLowerCase();
+    const cur = byCompany.get(k);
+    if (cur) { cur.names.push(l.person.latin); if (String(s.date) > String(cur.signal.date)) cur.signal = s; }
+    else byCompany.set(k, { signal: s, names: [l.person.latin], lead: l });
+  }
+  type Item = { key: string; icon: "mail" | "clock" | "briefcase" | "newspaper"; hot: boolean; title: string; sub: string; href: string };
+  const today: Item[] = [
+    ...due.map((l): Item => ({ key: `f-${l.id}`, icon: "mail", hot: true, title: t.dueStep(l.followUps), sub: `${l.person.latin} · ${l.person.company}`, href: `/leads/${l.id}?lang=${lang}` })),
+    ...[...byCompany.values()].sort((a, b) => String(b.signal.date).localeCompare(String(a.signal.date))).map(({ signal, names, lead }): Item => ({
+      key: `s-${lead.id}`, icon: signal.kind === "hiring" ? "briefcase" : "newspaper", hot: signal.kind === "hiring", title: signal.title,
+      sub: `${lead.person.company} · ${t.atCompany(names)}`,
+      href: lead.person.companyDomain ? `/company/${lead.person.companyDomain}?lang=${lang}` : `/leads/${lead.id}?lang=${lang}`,
+    })),
     ...recentLeads.filter((l) => l.nextStepAt && l.stage !== "closed" && day(new Date(l.nextStepAt)) <= todayKey && !due.some((d) => d.id === l.id))
-      .sort((a, b) => String(a.nextStepAt).localeCompare(String(b.nextStepAt))).map((lead) => ({ kind: "step" as const, lead })),
+      .sort((a, b) => String(a.nextStepAt).localeCompare(String(b.nextStepAt)))
+      .map((l): Item => ({ key: `n-${l.id}`, icon: "clock", hot: false, title: l.nextStep || t.nextStep, sub: `${l.person.latin} · ${l.person.company}`, href: `/leads/${l.id}?lang=${lang}` })),
   ];
 
   return (
@@ -144,12 +163,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             {today.length > 0 ? (
               <ul className="flex flex-col gap-1.5">
                 {today.slice(0, 8).map((it) => (
-                  <li key={`${it.kind}-${it.lead.id}`}>
-                    <a href={`/leads/${it.lead.id}?lang=${lang}`} className={cx("flex items-center gap-3 rounded-[14px] px-3.5 py-3 hover:bg-surface-3", it.kind === "follow" ? "bg-accent-soft/60" : "bg-surface-2")}>
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white"><Icon name={it.kind === "follow" ? "mail" : "clock"} size={15} className={it.kind === "follow" ? "text-accent-ink" : "text-brand"} /></span>
+                  <li key={it.key}>
+                    <a href={it.href} className={cx("flex items-center gap-3 rounded-[14px] px-3.5 py-3 hover:bg-surface-3", it.hot ? "bg-accent-soft/60" : "bg-surface-2")}>
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white"><Icon name={it.icon} size={15} className={it.hot ? "text-accent-ink" : "text-brand"} /></span>
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate text-[14px] font-medium text-ink" dir="auto">{it.kind === "follow" ? t.dueStep(it.lead.followUps) : it.lead.nextStep || t.nextStep}</span>
-                        <span className="truncate text-[12.5px] text-muted" dir="auto">{it.lead.person.latin} · {it.lead.person.company}</span>
+                        <span className="truncate text-[14px] font-medium text-ink" dir="auto">{it.title}</span>
+                        <span className="truncate text-[12.5px] text-muted" dir="auto">{it.sub}</span>
                       </span>
                       <Icon name="arrow-right" size={14} flip className="shrink-0 text-faint" />
                     </a>

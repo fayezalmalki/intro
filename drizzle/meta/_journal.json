@@ -85,6 +85,13 @@
       "when": 1795807226363,
       "tag": "0011_prefs",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1795902171025,
+      "tag": "0012_watch",
+      "breakpoints": true
     }
   ]
 }
