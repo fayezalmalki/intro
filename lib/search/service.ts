@@ -301,11 +301,17 @@ export async function companyProfile(accountId: string, input: { domain?: string
   const domain = clean(input.domain)?.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/[/?#].*$/, "");
   if (!domain || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) throw new SearchError("bad_query", "a company website");
   const [profile] = (await run<CompanyProfile>(accountId, "company", { domain }, async (s, o) => {
+    // One idempotency key per part: treg replays a repeated key, so a shared
+    // key handed the employee call the enrich call's answer (no people).
+    const part = (name: string, maxCostUsd = o.maxCostUsd) => ({ maxCostUsd, idempotencyKey: `${o.idempotencyKey}:${name}` });
     const [co, sig, ppl] = await Promise.allSettled([
-      s.enrichCompany ? s.enrichCompany(domain, { ...o, maxCostUsd: Math.min(o.maxCostUsd, 0.02) }) : Promise.resolve({ value: null, costMicro: 0 }),
-      s.findCompanySignals ? s.findCompanySignals({ domain, limit: 8 }, o) : s.findSignals({ q: `"${domain}" ${MARKETS[input.market].location} news`, limit: 6 }, o),
-      s.findEmployees ? s.findEmployees({ domain, limit: 25 }, { ...o, maxCostUsd: Math.min(o.maxCostUsd, 0.05) }) : s.searchPeople({ companyDomain: domain, limit: 25 }, o),
+      s.enrichCompany ? s.enrichCompany(domain, part("enrich", Math.min(o.maxCostUsd, 0.02))) : Promise.resolve({ value: null, costMicro: 0 }),
+      s.findCompanySignals ? s.findCompanySignals({ domain, limit: 8 }, part("signals")) : s.findSignals({ q: `"${domain}" ${MARKETS[input.market].location} news`, limit: 6 }, part("signals")),
+      s.findEmployees ? s.findEmployees({ domain, limit: 25 }, part("people", Math.min(o.maxCostUsd, 0.05))) : s.searchPeople({ companyDomain: domain, limit: 25 }, part("people")),
     ]);
+    for (const [name, r] of [["enrich", co], ["signals", sig], ["people", ppl]] as const) {
+      if (r.status === "rejected") console.error(`[company] ${domain} ${name} failed: ${String((r.reason as Error)?.message ?? r.reason).slice(0, 300)}`);
+    }
     const ok = <T,>(r: PromiseSettledResult<Priced<T>>, empty: T) => (r.status === "fulfilled" ? r.value : { value: empty, costMicro: 0 });
     const c = ok(co, null), g = ok(sig, [] as Signal[]), p = ok(ppl, [] as FoundPerson[]);
     if (co.status === "rejected" && sig.status === "rejected" && ppl.status === "rejected") throw co.reason;
@@ -314,6 +320,6 @@ export async function companyProfile(accountId: string, input: { domain?: string
     const people = withSeniority(p.value).sort((a, b) => Number(inMarket(b)) - Number(inMarket(a)) || Number(b.leader) - Number(a.leader));
     return { value: [{ company: c.value, signals: g.value, people }], costMicro: c.costMicro + g.costMicro + p.costMicro };
   }, (v) => { const x = (v as CompanyProfile[])[0]; return x ? (x.company ? 1 : 0) + x.signals.length + x.people.length : 0; },
-  { providerQuery: { domain, v: 2 }, trail })) as CompanyProfile[];
+  { providerQuery: { domain, v: 3 }, trail })) as CompanyProfile[];
   return profile ?? { company: null, signals: [], people: [] };
 }
