@@ -1,11 +1,11 @@
 # intro.sa — handoff (for any agent picking up the work)
 
-Last updated 28 Nov 2026. Read this first; it is the state of the work, not a design doc.
+Last updated 29 Nov 2026. Read this first; it is the state of the work, not a design doc.
 
 ## Stack and commands
 - Next.js on Cloudflare Workers via vinext · D1 (drizzle) · a Durable Object · Workflows · Better Auth (email code + Google) · treg for all external data · Moyasar (live) · ImprovMX SMTP.
 - Work on branches off `claude/request-intake-mvp-jqsa42`; open a PR into it with `gh pr create`, merge, then deploy.
-- Checks: `npx tsc --noEmit` · `npx vitest run` (263 tests) · `node scripts/e2e.mjs` (38 steps; needs `npm run db:local -- --reset --seed` and the dev server on :3000; local sign-in codes are limited to 3/min, so wait 65 s between scripted sign-ins).
+- Checks: `npx tsc --noEmit` · `npx vitest run` (269 tests) · `node scripts/e2e.mjs` (38 steps; needs `npm run db:local -- --reset --seed` and the dev server on :3000; local sign-in codes are limited to 3/min, so wait 65 s between scripted sign-ins).
 - Deploy: `npm run build && npx cf deploy --prebuilt`. Remote migrations: `D1_DATABASE_ID=c3bb8d7d-526f-419e-a3c2-7a000446ea0d npm run db:migrate:remote`.
 - Logs: `npx cf o11y telemetry query --body '{"queryId":"q1","timeframe":{"from":<ms>,"to":<ms>},"view":"events","parameters":{"needle":{"value":"[company]"}}}'`.
 
@@ -18,15 +18,16 @@ Last updated 28 Nov 2026. Read this first; it is the state of the work, not a de
 - Screens are tracked on the pen.dev board `~/Documents/intro.sa.pen` (assets in `~/Documents/intro.sa-assets/captures`). After shipping UI, capture it from the running app and add it to "App screens · shipped" with the PR and date. The live app's design system is the source of truth.
 
 ## What exists (recent)
-- Search (companies, people, a person, news) with "why now?" per person, save-all, CSV.
-- Company page `/company/<domain>`: enrich + news/jobs (`findCompanySignals`) + who works there (`findEmployees`), filters, save/reveal. One credit, cached a day.
-- Full lists (requests) with a structured intake form, background workflow, list-ready email.
-- CRM (leads): board by stage, add by hand, CSV import/export, activity log, next steps with reminders.
-- Settings with PDPL export/delete; privacy and terms pages; admin metrics and sign-ups.
+- Landing (`components/site/Pitch.tsx`, `lib/site/pitch.ts`): search box, sample result, "three ways in" (company from a website → `/start?to=company`, full list, leads), sending safeguards, pricing, FAQ. Every claim must be live.
+- Search (companies, people, a person, news) with "why now?", save-all, CSV; illustrated waiting state.
+- Company page `/company/<domain>`: identity row, signals strip, level/team filters, save/reveal. One credit, free repeat within 24 h.
+- Onboarding: website first; `lib/buyers.ts` (Claude) suggests buyer sectors + deciding role; LinkedIn still works.
+- Full lists (named "Lists / القوائم" in the UI; `requests` in code), structured intake, list-ready email.
+- Leads: board, add/import, activity, next steps. Home "Today" = follow-ups + news/jobs at leads' companies (daily watch, `lib/watch.ts`, 40 companies/day, weekly per company) + next steps.
+- Illustrations: `public/illustrations/*.svg` from the pen.dev board, `<Illustration kind>`.
+- Settings with PDPL export/delete; privacy and terms; admin metrics and sign-ups.
 
-## Next, in order
-1. Full-flow walk-through in Arabic and English (sign-in → onboarding → search → company page → full list → leads → billing) and fix what reads wrong.
-2. Copy: one name for "requests" vs "full list" (sidebar says الطلبات, search and /new say قائمة كاملة) — pick one and apply everywhere.
-3. Icons and spot illustrations: review `components/site/ui.tsx` icons and `components/site/Spot.tsx`; design improvements on the pen.dev board, export SVG, apply without a redesign.
-4. Onboarding "type your website" → suggest who buys from you (reuse the company profile).
-5. Leads "Today" view: nudges from new signals on saved companies.
+## Next
+1. Watch the first daily runs: `[watch]` and `[buyers]` lines in logs; tune `WATCH_DAILY` against treg spend.
+2. Lead page: show the watched signals' freshness (`signals_at`).
+3. English pass over the new screens (most checks so far were in Arabic).
