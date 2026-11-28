@@ -1,3 +1,4 @@
+import { creditsAr } from "./app-copy";
 import { env } from "cloudflare:workers";
 
 /**
@@ -169,7 +170,7 @@ export async function sendActivated(to: string, name: string, locale: "ar" | "en
     layout(
       "rtl",
       `<h1 style="font-size:20px;margin:0 0 8px;color:#141613">أهلًا ${esc(name)}، صار تقدر ترسل.</h1>
-       <p style="color:#575B54;line-height:1.8;margin:0 0 22px">تم توثيق حسابك${credits ? ` وأضفنا لك ${credits} رصيد` : ""}. افتح أي عميل واضغط «أرسلها عبر انترو»، وتطلع باسمك عبر انترو والردود توصل بريدك، بحد 10 رسائل يوميًا. وبريدك الشخصي يشتغل عادي.</p>
+       <p style="color:#575B54;line-height:1.8;margin:0 0 22px">تم توثيق حسابك${credits ? ` وأضفنا لك ${creditsAr(credits)}` : ""}. افتح أي عميل واضغط «أرسلها عبر انترو»، وتطلع باسمك عبر انترو والردود توصل بريدك، بحد 10 رسائل يوميًا. وبريدك الشخصي يشتغل عادي.</p>
        ${button(`${SITE}/leads?lang=ar`, "افتح عملائي")}`,
     ),
     `تقدر الحين ترسل عبر انترو. افتح أي عميل واضغط «أرسلها عبر انترو». ${SITE}/leads`,

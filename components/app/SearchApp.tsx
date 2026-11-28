@@ -1,4 +1,5 @@
 "use client";
+import { creditsAr } from "@/lib/app-copy";
 import { SignalList } from "./SignalList";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -132,13 +133,13 @@ const C = {
     peopleAt: (c: string) => `أصحاب القرار في ${c}`,
     newsAt: (c: string) => `آخر أخبار ${c}`,
     roles: "مناصب سريعة",
-    credits: (n: number) => `باقي ${n} رصيد`,
+    credits: (n: number) => `باقي ${creditsAr(n)}`,
     cost: "رصيد واحد لكل بحث، ويُسترجع إذا ما لقينا شيئًا، والبحث المكرر مجاني", topUp: "اشحن رصيدك",
     outcome: {
       charged: (n: number) => `خُصم رصيد واحد · باقي ${n}`,
       refunded: (n: number) => `ما لقينا شيئًا، واسترجعنا رصيدك · باقي ${n}`,
       free: (n: number) => `سويت نفس البحث قبل شوي، فما خصمنا شيئًا · باقي ${n}`,
-      internal: (n: number) => `باقي ${n} رصيد`,
+      internal: (n: number) => `باقي ${creditsAr(n)}`,
     } as Record<string, (n: number) => string>,
     cachedNote: "من نتائج حديثة",
     oneCredit: "رصيد واحد",
