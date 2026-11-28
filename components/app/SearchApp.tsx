@@ -1,4 +1,5 @@
 "use client";
+import { SignalList } from "./SignalList";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Icon, cx, type IconKey } from "@/components/site/ui";
@@ -9,7 +10,7 @@ import type { SearchMode } from "@/lib/search/presets";
 type Lang = "ar" | "en";
 type Company = { name: string; domain: string; industry?: string; size?: string; linkedinUrl?: string };
 type Person = { name: string; title: string; company: string; companyDomain: string; profileUrl?: string; location?: string; servedBy: string; seniority: string; leader: boolean };
-type Signal = { url: string; title: string; source: string; date?: string };
+type Signal = { url: string; title: string; source: string; date?: string; kind?: "news" | "hiring"; snippet?: string };
 type Outcome = { billing: string; cached: boolean; balance: number };
 type LeadState = { leadId?: string; saving?: boolean; revealing?: boolean; email?: string | null; status?: string; error?: string };
 
@@ -261,7 +262,7 @@ export function SearchApp({ lang, defaults, initialCredits, saved: initialSaved 
     setDetail((x) => ({ ...x, [key]: { ...x[key], newsBusy: true, newsError: undefined } }));
     try {
       const terms = starter?.signals.find((x) => x.id === signal)?.terms;
-      const r = await api<{ results: Signal[] } & Partial<Outcome>>("/api/search", { kind: "news", market, company: terms ? `${c.name} ${terms}` : c.name });
+      const r = await api<{ results: Signal[] } & Partial<Outcome>>("/api/search", { kind: "news", market, company: terms ? `${c.name} ${terms}` : c.name, domain: terms ? undefined : c.domain });
       if (typeof r.balance === "number") setCredits(r.balance);
       setDetail((x) => ({ ...x, [key]: { ...x[key], newsBusy: false, news: r.results } }));
     } catch (e) {
@@ -276,7 +277,7 @@ export function SearchApp({ lang, defaults, initialCredits, saved: initialSaved 
     if (!key || whyNow[key]?.busy || whyNow[key]?.items) return;
     setWhyNow((x) => ({ ...x, [key]: { busy: true } }));
     try {
-      const r = await api<{ results: Signal[] } & Partial<Outcome>>("/api/search", { kind: "news", market, company: p.company });
+      const r = await api<{ results: Signal[] } & Partial<Outcome>>("/api/search", { kind: "news", market, company: p.company, domain: p.companyDomain || undefined });
       if (typeof r.balance === "number") setCredits(r.balance);
       setWhyNow((x) => ({ ...x, [key]: { items: r.results.slice(0, 2) } }));
     } catch (e) {
@@ -576,7 +577,7 @@ export function SearchApp({ lang, defaults, initialCredits, saved: initialSaved 
         <ul className="flex flex-col gap-2">{people.map((p) => <PersonRow key={personKey(p)} p={p} t={t} state={leads[personKey(p)]} onSave={() => void save(p)} onReveal={() => void reveal(p)} lang={lang} why={whyNow[p.company.toLowerCase()]} onWhy={() => void findWhyNow(p)} />)}</ul>
       )}
 
-      {!busy && news && news.length > 0 && <NewsList items={news} />}
+      {!busy && news && news.length > 0 && <NewsList items={news} lang={lang} />}
     </div>
   );
 }
@@ -632,7 +633,7 @@ function CompanyDetail({ c, d, t, lang, leads, personKey, onFind, onNews, onSave
           {!d?.news && <button type="button" disabled={d?.newsBusy} onClick={onNews} className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-surface px-3 text-[12.5px] font-medium text-ink hover:bg-hover disabled:opacity-60"><Icon name="file-text" size={13} />{d?.newsBusy ? t.searching : t.ws.happeningBtn}<span className="rounded-full bg-white px-1.5 text-[10.5px] text-subtle">{t.oneCredit}</span></button>}
         </div>
         {d?.newsError && <p className="text-[13.5px] text-accent-ink">{d.newsError}</p>}
-        {d?.news && (d.news.length ? <NewsList items={d.news} /> : <p className="text-[13.5px] text-muted">{t.ws.noNews}</p>)}
+        {d?.news && (d.news.length ? <NewsList items={d.news} lang={lang} /> : <p className="text-[13.5px] text-muted">{t.ws.noNews}</p>)}
       </div>
     </section>
   );
@@ -753,7 +754,7 @@ function PersonRow({ p, t, state, onSave, onReveal, lang, why, onWhy }: {
           why?.items ? (
             <span className="mt-2 flex flex-col gap-1.5" data-testid="why-now">
               <span className="text-[12px] font-semibold text-subtle">{t.why.ask}</span>
-              {why.items.length ? <NewsList items={why.items} /> : <span className="text-[12.5px] text-subtle">{t.why.none}</span>}
+              {why.items.length ? <NewsList items={why.items} lang={lang} /> : <span className="text-[12.5px] text-subtle">{t.why.none}</span>}
             </span>
           ) : (
             <span className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -780,18 +781,6 @@ function PersonRow({ p, t, state, onSave, onReveal, lang, why, onWhy }: {
   );
 }
 
-function NewsList({ items }: { items: Signal[] }) {
-  return (
-    <ul className="flex flex-col gap-1.5">
-      {items.map((n) => (
-        <li key={n.url}>
-          <a href={n.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-[12px] bg-white px-3.5 py-3 outline outline-1 -outline-offset-1 outline-line hover:bg-surface-2">
-            <Icon name="file-text" size={14} className="text-brand" />
-            <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink" dir="auto">{n.title}</span>
-            <span className="shrink-0 font-latin text-[12px] text-subtle" dir="ltr">{n.source}{n.date ? ` · ${n.date}` : ""}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
+function NewsList({ items, lang }: { items: Signal[]; lang: Lang }) {
+  return <SignalList items={items} lang={lang} />;
 }

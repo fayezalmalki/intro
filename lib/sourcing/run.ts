@@ -149,13 +149,17 @@ export async function runSourcing(
     const relevant = people.filter(fits).slice(0, PEOPLE_PER_COMPANY);
     if (relevant.length === 0) continue;
 
-    const signals = await stage(`signals-${company.domain}`, [] as Signal[], () =>
-      deps.provider.findSignals(
+    // The company's own news and open jobs when we know its website; web
+    // search (filtered to items about the company) otherwise.
+    const own = Boolean(deps.provider.findCompanySignals && company.domain);
+    const signals = await stage(`signals-${company.domain}`, [] as Signal[], () => own
+      ? deps.provider.findCompanySignals!({ domain: company.domain, limit: 6 }, options(`signals-${company.domain}`))
+      : deps.provider.findSignals(
         { q: `"${company.name}" Saudi announcement ${new Date().getUTCFullYear()}`, limit: 6 },
         options(`signals-${company.domain}`),
       ));
     const recent = signals
-      .filter((s) => aboutCompany(s, company))
+      .filter((s) => own || aboutCompany(s, company))
       .filter((s) => !s.date || Date.now() - new Date(s.date).getTime() < 365 * 86_400_000)
       .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
       .slice(0, 3);

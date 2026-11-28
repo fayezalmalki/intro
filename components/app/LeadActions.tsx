@@ -3,9 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon, cx } from "@/components/site/ui";
+import { SignalList, type SignalItem } from "./SignalList";
 
 type Lang = "ar" | "en";
-type Signal = { url: string; title: string; source: string; date?: string };
+type Signal = SignalItem;
 
 const C = {
   en: {
@@ -180,17 +181,7 @@ export function LeadActions({
           </button>
         </div>
         {signals && (signals.length ? (
-          <ul className="flex flex-col gap-1.5">
-            {signals.map((n) => (
-              <li key={n.url}>
-                <a href={n.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-[12px] bg-surface-2 px-3.5 py-2.5 hover:bg-surface">
-                  <Icon name="file-text" size={14} className="text-brand" />
-                  <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink" dir="auto">{n.title}</span>
-                  <span className="shrink-0 font-latin text-[12px] text-subtle" dir="ltr">{n.source}{n.date ? ` · ${n.date}` : ""}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <SignalList items={signals} lang={lang} />
         ) : <p className="text-[13.5px] text-muted">{t.noNews}</p>)}
       </section>
 

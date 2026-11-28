@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app/AppShell";
 import { pickLang } from "@/components/site/AuthShell";
+import { Spot } from "@/components/site/Spot";
 import { Icon, cx } from "@/components/site/ui";
 import { AutoSubmitSelect } from "@/components/app/AutoSubmitSelect";
 import { updateLeadAction } from "@/lib/actions";
@@ -84,7 +85,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
 
         {all.length === 0 ? (
           <div className="flex flex-col items-start gap-3 rounded-[20px] bg-white p-8 outline outline-1 -outline-offset-1 outline-line">
-            <span className="flex size-11 items-center justify-center rounded-[12px] bg-mint text-brand"><Icon name="users" size={18} /></span>
+            <Spot kind="people" />
             <strong className="text-[17px] text-ink">{t.empty}</strong>
             <span className="text-[14.5px] text-muted">{t.emptySub}</span>
             <span className="text-[14.5px] text-muted">{t.emptyCrm}</span>

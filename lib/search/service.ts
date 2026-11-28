@@ -33,6 +33,7 @@ export interface Searcher {
   findCompanies(q: { industry?: string; q?: string; name?: string; country: string; limit: number }, o: Opts): Promise<Priced<Company[]>>;
   searchPeople(q: { companyDomain?: string; title?: string; q?: string; fullName?: string; keywords?: string[]; country?: string; location?: string; limit: number }, o: Opts): Promise<Priced<FoundPerson[]>>;
   findSignals(q: { q: string; limit: number }, o: Opts): Promise<Priced<Signal[]>>;
+  findCompanySignals?(q: { domain: string; limit: number }, o: Opts): Promise<Priced<Signal[]>>;
   findEmail(q: { fullName: string; domain?: string; linkedinUrl?: string }, o: Opts): Promise<Priced<{ email: string | null; verdict: EmailVerdict; servedBy: string }>>;
 }
 type Opts = { maxCostUsd: number; idempotencyKey: string };
@@ -254,10 +255,21 @@ export async function findPerson(accountId: string, input: { fullName: string; c
     Number(!!wanted && (a.company.toLowerCase().includes(wanted) || a.companyDomain.includes(wanted))));
 }
 
-export async function searchNews(accountId: string, input: { company?: string; topic?: string; market: Market }, trail?: Outcome[]) {
+export async function searchNews(accountId: string, input: { company?: string; domain?: string; topic?: string; market: Market }, trail?: Outcome[]) {
   const company = clean(input.company);
   const topic = clean(input.topic);
-  if (!company && !topic) throw new SearchError("bad_query", "a company or a topic");
+  const domain = clean(input.domain)?.replace(/^https?:\/\//, "").replace(/\/.*$/, "").toLowerCase();
+  if (!company && !topic && !domain) throw new SearchError("bad_query", "a company or a topic");
+  // A known website: the company's own dated news and open jobs (tested on
+  // Saudi companies, sharper than web search). Falls back to web search.
+  if (domain && /\.[a-z]{2,}$/.test(domain)) {
+    const signals = (await run<Signal>(accountId, "news", { ...input }, (s, o) => s.findCompanySignals
+      ? s.findCompanySignals({ domain, limit: 10 }, o)
+      : s.findSignals({ q: `"${company ?? domain}" ${MARKETS[input.market].location} news ${new Date().getUTCFullYear()}`, limit: 10 }, o),
+    (v) => (v as Signal[]).length, { providerQuery: { domain, limit: 10 }, trail })) as Signal[];
+    if (signals.length) return signals.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+    if (!company) return signals;
+  }
   const year = new Date().getUTCFullYear();
   const q = company ? `"${company}" ${MARKETS[input.market].location} news ${year}` : `${topic} ${MARKETS[input.market].location} ${year}`;
   const signals = (await run<Signal>(accountId, "news", { ...input }, (s, o) => s.findSignals({ q, limit: 10 }, o), (v) => (v as Signal[]).length, { providerQuery: { q, limit: 10 }, trail })) as Signal[];
