@@ -20,11 +20,13 @@ export default {
     }
     return vinext.fetch!(request, env, ctx);
   },
-  /** Daily at 06:00 UTC (09:00 Riyadh): follow-up reminders to users, and an alert to admins if anything failed. */
+  /** Daily at 06:00 UTC (09:00 Riyadh): follow-up reminders, the company watch (news and jobs for saved leads), and an admin alert if anything failed. */
   async scheduled(_controller, _env, ctx) {
     const { sendDueReminders } = await import("../lib/reminders");
     const { sendAdminAlerts } = await import("../lib/alerts");
+    const { refreshWatched } = await import("../lib/watch");
     ctx.waitUntil(Promise.allSettled([
+      refreshWatched().then((r) => console.log(`[watch] refreshed ${r.companies} companies, ${r.failed} failed`)),
       sendDueReminders().then((r) => console.log(`[reminders] ${r.leads} follow-ups across ${r.accounts} accounts`)),
       sendAdminAlerts().then((sent) => console.log(`[alerts] ${sent ? "sent" : "nothing to report"}`)),
     ]));

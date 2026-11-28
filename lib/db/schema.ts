@@ -336,7 +336,9 @@ export const leads = sqliteTable("leads", {
   email: text("email"),
   emailStatus: text("email_status").$type<"valid" | "risky" | "invalid" | "not_found">(),
   revealedAt: text("revealed_at"),
-  signals: text("signals", { mode: "json" }).$type<{ url: string; title: string; source: string; date?: string }[]>(),
+  signals: text("signals", { mode: "json" }).$type<{ url: string; title: string; source: string; date?: string; kind?: "news" | "hiring" }[]>(),
+  // When signals were last refreshed (by hand on the lead, or the daily watch).
+  signalsAt: text("signals_at"),
   note: text("note"),
   // The CRM: where this conversation stands, and when to follow up. Sending
   // happens from the person's own email app; they mark it sent here.

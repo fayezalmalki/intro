@@ -13,11 +13,11 @@ import { USE_CASES } from "@/lib/site/use-cases";
 import type { Db } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Requests · intro" };
+export const metadata: Metadata = { title: "Lists · intro" };
 
 const C = {
   en: {
-    title: "Your requests", sub: "Every goal you've described, and where it stands.", newReq: "New request",
+    title: "Your full lists", sub: "Every goal you've handed us, and where it stands.", newReq: "New list",
     open: "Open", people: (n: number) => `${n} people`, sent: (n: number) => `${n} contacted`,
     kpis: { open: "Open", matched: "People found", sent: "Contacted", replies: "Reply rate" },
     empty: "No requests yet", emptySub: "Describe a goal in one sentence — we'll find the people, explain why each matters now, and draft the first message.",
@@ -26,13 +26,13 @@ const C = {
     observerSub: "You can still create requests, see matches, and reveal verified emails.", activate: "Activate sending",
   },
   ar: {
-    title: "طلباتك", sub: "كل هدف كتبته، ووين وصل.", newReq: "طلب جديد",
+    title: "قوائمك الكاملة", sub: "كل هدف عطيتنا إياه، ووين وصل.", newReq: "قائمة جديدة",
     open: "افتح", people: (n: number) => `${n} أشخاص`, sent: (n: number) => `تواصلت مع ${n}`,
     kpis: { open: "مفتوحة", matched: "أشخاص مرشّحون", sent: "تم التواصل", replies: "نسبة الرد" },
     empty: "ما عندك طلبات بعد", emptySub: "اكتب هدفك في جملة، ونلقى لك الأشخاص، ونوضح ليش كل واحد مهم الحين، ونكتب أول رسالة.",
     write: "اكتب هدفًا", orStart: "أو ابدأ من واحد من هذي",
     observer: "فعّل الإرسال عشان تتواصل باسمك.", observerPending: "طلب التفعيل قيد المراجعة، ونراسلك أول ما يتفعّل.",
-    observerSub: "تقدر من الحين تنشئ الطلبات وتشوف المطابقات وتكشف البريد الموثّق.", activate: "فعّل الإرسال",
+    observerSub: "تقدر من الحين تنشئ القوائم وتشوف المطابقات وتكشف البريد الموثّق.", activate: "فعّل الإرسال",
   },
 };
 

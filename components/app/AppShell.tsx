@@ -37,7 +37,7 @@ export function AppShell({
           <a href={`/search?${q}`} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand text-[13.5px] font-medium text-white hover:bg-brand-2">
             <Icon name="search" size={14} />{L("Search", "ابحث")}
           </a>
-          <a href={`/new?${q}`} title={L("New request", "طلب جديد")} aria-label={L("New request", "طلب جديد")} className="flex size-10 items-center justify-center rounded-full text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface">
+          <a href={`/new?${q}`} title={L("New list", "قائمة جديدة")} aria-label={L("New list", "قائمة جديدة")} className="flex size-10 items-center justify-center rounded-full text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface">
             <Icon name="plus" size={15} />
           </a>
         </div>
