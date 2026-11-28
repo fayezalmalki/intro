@@ -87,7 +87,7 @@ function layout(dir: "rtl" | "ltr", body: string): string {
   return `<div dir="${dir}" style="font-family:-apple-system,'Segoe UI','IBM Plex Sans Arabic',Tahoma,sans-serif;background:#F4F4F1;padding:32px 16px">
   <div style="max-width:480px;margin:0 auto;background:#fff;border:1px solid #E5E6E0;border-radius:16px;padding:28px">
     <div dir="ltr" style="font-size:20px;font-weight:600;letter-spacing:-0.03em;color:#1D3D33;margin-bottom:22px">
-      <span style="color:#C8432B">&#10077;</span><span style="color:#1D3D33">&#10078;</span> intro.sa
+      <span style="color:#C8432B">&#10077;</span><span style="color:#1D3D33">&#10078;</span> Intro
     </div>
     ${body}
   </div>
@@ -103,7 +103,7 @@ export async function sendOtpEmail(to: string, code: string): Promise<void> {
   await send(
     "otp",
     to,
-    `${code} — رمز الدخول إلى intro.sa · your sign-in code`,
+    `${code} — رمز الدخول إلى انترو · your Intro sign-in code`,
     layout(
       "rtl",
       `<h1 style="font-size:20px;margin:0 0 8px;color:#141613">رمز الدخول</h1>
@@ -112,7 +112,7 @@ export async function sendOtpEmail(to: string, code: string): Promise<void> {
        <p dir="ltr" style="color:#575B54;line-height:1.6;text-align:left;margin:0">Enter this code to finish signing in. It expires in 10 minutes.</p>
        <p style="color:#8A8D86;font-size:13px;margin:18px 0 0">إذا ما طلبت هذا الرمز، تجاهل الرسالة. · If you didn't ask for it, ignore this email.</p>`,
     ),
-    `رمز الدخول إلى intro.sa: ${code} (صالح ١٠ دقائق)\nYour intro.sa sign-in code: ${code} (expires in 10 minutes)`,
+    `رمز الدخول إلى انترو: ${code} (صالح ١٠ دقائق)\nYour Intro sign-in code: ${code} (expires in 10 minutes)`,
   );
 }
 
@@ -152,14 +152,14 @@ export async function sendActivated(to: string, name: string, locale: "ar" | "en
     await send(
     "activated",
       to,
-      "You can send through intro.sa",
+      "You can send through Intro",
       layout(
         "ltr",
         `<h1 style="font-size:20px;margin:0 0 8px;color:#141613">You're cleared to send, ${esc(name)}.</h1>
-         <p style="color:#575B54;line-height:1.7;margin:0 0 22px">Your account is verified${credits ? ` and ${credits} credits are on it` : ""}. Open any lead and press "Send through intro" — it goes out as "you via intro", replies come to your inbox, up to 10 a day. Your own email keeps working too.</p>
+         <p style="color:#575B54;line-height:1.7;margin:0 0 22px">Your account is verified${credits ? ` and ${credits} credits are on it` : ""}. Open any lead and press "Send through Intro" — it goes out as "you via Intro", replies come to your inbox, up to 10 a day. Your own email keeps working too.</p>
          ${button(`${SITE}/leads?lang=en`, "Open my leads")}`,
       ),
-      `You can now send through intro.sa. Open any lead and press "Send through intro". ${SITE}/leads`,
+      `You can now send through Intro. Open any lead and press "Send through Intro". ${SITE}/leads`,
     );
     return;
   }
@@ -229,7 +229,7 @@ export async function sendFollowUpDigest(
  * from the sign-ups page, once. Both languages: we don't know which they read.
  */
 export async function sendInviteBack(to: string): Promise<void> {
-  const subject = "رمز الدخول جاهز الحين · Your intro.sa sign-in code works now";
+  const subject = "رمز الدخول جاهز الحين · Your Intro sign-in code works now";
   await send(
     "invite_back",
     to,
@@ -238,19 +238,19 @@ export async function sendInviteBack(to: string): Promise<void> {
        <p style="color:#575B54;line-height:1.8;margin:0 0 18px">حاولت تدخل انترو وما وصلك رمز الدخول. كان عندنا خلل في إرسال الرموز وانحلّ الحين. ادخل مرة ثانية ويوصلك رمز جديد خلال ثواني. نعتذر عن الإزعاج.</p>
        ${button(`${SITE}/login?lang=ar`, "ادخل انترو")}
        <div dir="ltr" style="border-top:1px solid #EEEEEA;margin-top:24px;padding-top:18px;text-align:left">
-         <p style="color:#575B54;line-height:1.7;margin:0 0 14px">You tried to sign in to intro.sa and your code never arrived. We had a problem sending codes — it's fixed now. Sign in again and a new code arrives within seconds. Sorry about that.</p>
-         ${button(`${SITE}/login?lang=en`, "Sign in to intro.sa")}
+         <p style="color:#575B54;line-height:1.7;margin:0 0 14px">You tried to sign in to Intro and your code never arrived. We had a problem sending codes — it's fixed now. Sign in again and a new code arrives within seconds. Sorry about that.</p>
+         ${button(`${SITE}/login?lang=en`, "Sign in to Intro")}
        </div>
-       <p style="color:#8A8D86;font-size:13px;margin:22px 0 0">فريق انترو · The intro.sa team — رد على هالإيميل إذا احتجت شي · just reply if you need anything.</p>`),
+       <p style="color:#8A8D86;font-size:13px;margin:22px 0 0">فريق انترو · The Intro team — رد على هالإيميل إذا احتجت شي · just reply if you need anything.</p>`),
     `رمز الدخول ما وصلك؟ انحلّت المشكلة. ادخل مرة ثانية: ${SITE}/login?lang=ar\n\nYour sign-in code never arrived — it's fixed now. Sign in again: ${SITE}/login?lang=en\n\nThe intro.sa team`,
     REPLY_TO,
   );
 }
 
 /**
- * Outreach a user sends through intro. A separate sending domain
+ * Outreach a user sends through Intro. A separate sending domain
  * (reach.intro.sa) and login, so outreach reputation can never touch sign-in
- * mail on intro.sa. "<Name> via intro" as the sender, replies to the user's
+ * mail on intro.sa. "<Name> via Intro" as the sender, replies to the user's
  * own address, a one-click opt-out (RFC 8058) and an honest footer.
  */
 export function outreachConfigured(): boolean {
@@ -266,7 +266,7 @@ export async function sendOutreach(input: {
   const who = input.senderCompany ? `${input.senderName} (${input.senderCompany})` : input.senderName;
   const footerText = input.lang === "ar"
     ? `أرسلها ${who} عبر intro.sa. ما تبي رسائل منه؟ ${input.optOutUrl}`
-    : `Sent by ${who} via intro.sa. Don't want messages like this? ${input.optOutUrl}`;
+    : `Sent by ${who} via Intro. Don't want messages like this? ${input.optOutUrl}`;
   const body = esc(input.body).replace(/\n/g, "<br>");
   const html = `<div dir="${input.lang === "ar" ? "rtl" : "ltr"}" style="font-family:-apple-system,'Segoe UI','IBM Plex Sans Arabic',Tahoma,sans-serif;font-size:15px;line-height:1.7;color:#141613">${body}
     <p style="margin-top:28px;color:#8A8D86;font-size:12px">${esc(footerText.replace(input.optOutUrl, "")).trim()} <a href="${input.optOutUrl}" style="color:#8A8D86">${input.lang === "ar" ? "إلغاء الاشتراك" : "Opt out"}</a></p></div>`;
@@ -275,7 +275,7 @@ export async function sendOutreach(input: {
     await WorkerMailer.send(
       { host: "smtp.improvmx.com", port: 465, secure: true, credentials: { username: e.OUTREACH_SMTP_USER, password: e.OUTREACH_SMTP_PASSWORD }, authType: ["plain", "login"] },
       {
-        from: { name: `${input.senderName} via intro`, email: e.OUTREACH_SMTP_USER },
+        from: { name: `${input.senderName} via Intro`, email: e.OUTREACH_SMTP_USER },
         to: input.to,
         reply: input.replyTo,
         subject: input.subject,
@@ -301,7 +301,7 @@ export async function sendAdminAlert(admins: string[], lines: string[], details:
   await send(
     "admin_alert",
     admins,
-    `intro.sa needs a look: ${lines[0]}`,
+    `Intro needs a look: ${lines[0]}`,
     layout("ltr", `<h1 style="font-size:19px;margin:0 0 10px;color:#141613">In the last 24 hours</h1><ul style="padding-left:18px;color:#141613;line-height:1.6">${list}</ul>${more}
       <div style="margin-top:18px">${button(`${SITE}/am/metrics`, "Open the dashboard")}</div>`),
     `In the last 24 hours:\n- ${lines.join("\n- ")}\n\n${details.join("\n")}\n\n${SITE}/am/metrics`,

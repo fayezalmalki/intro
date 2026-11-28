@@ -5,7 +5,7 @@ import { currentAccount } from "@/lib/session";
 import { Onboarding } from "./Onboarding";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Welcome · intro.sa" };
+export const metadata: Metadata = { title: "Welcome · Intro" };
 
 /** Pulls a value carried inside `next` (the landing's ?company= survives sign-in there). */
 function fromNext(next: string, key: string): string | undefined {

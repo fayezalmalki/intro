@@ -9,7 +9,7 @@ import { pageAccount } from "@/lib/session";
 import type { UseCaseId } from "@/lib/site/types";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Search · intro" };
+export const metadata: Metadata = { title: "Search · Intro" };
 
 const MODES = new Set<SearchMode>(["companies", "people", "person", "news"]);
 

@@ -13,7 +13,7 @@ import { canReadRequest, pageAccount } from "@/lib/session";
 import { USE_CASES } from "@/lib/site/use-cases";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "New list · intro" };
+export const metadata: Metadata = { title: "New list · Intro" };
 
 const C = {
   en: {

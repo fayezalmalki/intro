@@ -8,7 +8,7 @@ import type { LeadRow } from "@/lib/db/repo";
 type Lang = "ar" | "en";
 const T = {
   en: { track: "Track", stage: "Stage", next: "Next step", nextPh: "e.g. Send the proposal", on: "On", tags: "Tags", tagsPh: "event, warm", phone: "Phone", value: "Deal value (SAR)", email: "Email", save: "Save", saving: "Saving…",
-    activity: "Activity", log: "Log", logPh: "What happened? A call, a meeting, a message on LinkedIn…", empty: "Nothing logged yet. Log calls, meetings and messages — even ones you didn't send from intro." },
+    activity: "Activity", log: "Log", logPh: "What happened? A call, a meeting, a message on LinkedIn…", empty: "Nothing logged yet. Log calls, meetings and messages — even ones you didn't send from Intro." },
   ar: { track: "المتابعة", stage: "المرحلة", next: "الخطوة التالية", nextPh: "مثال: أرسل العرض", on: "بتاريخ", tags: "وسوم", tagsPh: "معرض، دافئ", phone: "الجوال", value: "قيمة الصفقة (ريال)", email: "البريد", save: "احفظ", saving: "نحفظ…",
     activity: "السجل", log: "سجّل", logPh: "وش صار؟ مكالمة، اجتماع، رسالة في لينكدإن…", empty: "ما سجّلت شيء بعد. سجّل المكالمات والاجتماعات والرسائل، حتى اللي ما أرسلتها من انترو." },
 };

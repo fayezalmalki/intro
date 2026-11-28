@@ -13,7 +13,7 @@ import { USE_CASES } from "@/lib/site/use-cases";
 import { REQUEST_STATUS, creditsAr } from "@/lib/app-copy";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Home · intro" };
+export const metadata: Metadata = { title: "Home · Intro" };
 
 const C = {
   en: {

@@ -26,7 +26,7 @@ const latin = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "intro",
+  title: "Intro",
   description: "من ودك تعرف؟",
 };
 

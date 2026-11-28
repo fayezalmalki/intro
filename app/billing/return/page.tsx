@@ -8,7 +8,7 @@ import * as repo from "@/lib/db/repo";
 import { pageAccount } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Payment · intro" };
+export const metadata: Metadata = { title: "Payment · Intro" };
 
 /** Back from Moyasar: confirm the order with Moyasar's API, never the redirect. */
 export default async function BillingReturn({ searchParams }: { searchParams: Promise<{ order?: string; lang?: string }> }) {

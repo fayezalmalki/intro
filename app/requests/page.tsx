@@ -13,7 +13,7 @@ import { USE_CASES } from "@/lib/site/use-cases";
 import type { Db } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Lists · intro" };
+export const metadata: Metadata = { title: "Lists · Intro" };
 
 const C = {
   en: {

@@ -9,11 +9,11 @@ import * as repo from "@/lib/db/repo";
 import { pageAccount } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Add a lead · intro" };
+export const metadata: Metadata = { title: "Add a lead · Intro" };
 
 const C = {
   en: {
-    title: "Add a lead", sub: "Someone you met, were introduced to, or found elsewhere. Track them here — no need to send anything from intro.",
+    title: "Add a lead", sub: "Someone you met, were introduced to, or found elsewhere. Track them here — no need to send anything from Intro.",
     name: "Name", company: "Company", jobTitle: "Role", email: "Email", phone: "Phone", linkedin: "LinkedIn profile",
     tags: "Tags", tagsHint: "Comma-separated — e.g. event, warm, Q1", note: "Note", stage: "Stage", value: "Deal value (SAR)",
     optional: "optional", save: "Save lead", saving: "Saving…", missing: "A name and a company are needed.",

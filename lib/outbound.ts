@@ -1,17 +1,17 @@
 import { NEAR_DUPLICATE_THRESHOLD, similarity } from "./gate";
 
 /**
- * Sending through intro (reach.intro.sa) — the checks that protect the domain.
+ * Sending through Intro (reach.intro.sa) — the checks that protect the domain.
  *
- * Users can always send from their own email; sending through intro is earned
+ * Users can always send from their own email; sending through Intro is earned
  * and bounded. Every check here runs before a message reaches the provider,
  * and every refusal is recorded. Pure: the context is loaded by
  * repo.outboundContext so this is tested without a database.
  */
 
-/** A recipient contacted through intro by anyone is off-limits to others for this long. */
+/** A recipient contacted through Intro by anyone is off-limits to others for this long. */
 export const RECIPIENT_COOLDOWN_DAYS = 90;
-/** All of intro's outreach in one day — the domain's warm-up ceiling. Raise as reputation builds. */
+/** All of Intro's outreach in one day — the domain's warm-up ceiling. Raise as reputation builds. */
 export const PLATFORM_DAILY_CAP = 150;
 /** More links than this reads as marketing, not a note. */
 const MAX_LINKS = 2;
@@ -27,7 +27,7 @@ export interface OutboundContext {
   configured: boolean;
   emailStatus: string | null;
   suppressed: boolean;
-  /** Someone else sent to this address through intro within the cooldown. */
+  /** Someone else sent to this address through Intro within the cooldown. */
   contactedByOthers: boolean;
   /** 0 first message, 1 follow-up, 2 last note; 3+ = the sequence is over. */
   step: number;
@@ -57,15 +57,15 @@ export function checkOutbound(ctx: OutboundContext, body: string): OutboundFailu
 }
 
 export const OUTBOUND_REASON: Record<OutboundFailure, { en: string; ar: string }> = {
-  not_configured: { en: "Sending through intro isn't switched on yet. Use your own email for now.", ar: "الإرسال عبر انترو غير مفعّل بعد. استخدم بريدك حاليًا." },
-  not_eligible: { en: "Verify your account to send through intro — or send from your own email.", ar: "وثّق حسابك عشان ترسل عبر انترو، أو أرسل من بريدك." },
-  paused: { en: "Sending through intro is paused on your account after delivery problems. Your own email still works.", ar: "أوقفنا الإرسال عبر انترو في حسابك مؤقتًا بسبب مشاكل توصيل. بريدك الشخصي يشتغل عادي." },
+  not_configured: { en: "Sending through Intro isn't switched on yet. Use your own email for now.", ar: "الإرسال عبر انترو غير مفعّل بعد. استخدم بريدك حاليًا." },
+  not_eligible: { en: "Verify your account to send through Intro — or send from your own email.", ar: "وثّق حسابك عشان ترسل عبر انترو، أو أرسل من بريدك." },
+  paused: { en: "Sending through Intro is paused on your account after delivery problems. Your own email still works.", ar: "أوقفنا الإرسال عبر انترو في حسابك مؤقتًا بسبب مشاكل توصيل. بريدك الشخصي يشتغل عادي." },
   unverified_email: { en: "We only send to verified addresses. Reveal a verified email first.", ar: "نرسل للبريد الموثّق فقط. اكشف بريدًا موثّقًا أول." },
   suppressed: { en: "This person asked not to be contacted.", ar: "هذا الشخص طلب عدم التواصل معه." },
-  recipient_cooldown: { en: "Someone reached this person through intro recently. Use your own email, or try later.", ar: "أحد تواصل مع هذا الشخص عبر انترو مؤخرًا. استخدم بريدك أو جرّب لاحقًا." },
+  recipient_cooldown: { en: "Someone reached this person through Intro recently. Use your own email, or try later.", ar: "أحد تواصل مع هذا الشخص عبر انترو مؤخرًا. استخدم بريدك أو جرّب لاحقًا." },
   sequence_done: { en: "You've sent the first message and two follow-ups. That's the limit.", ar: "أرسلت الرسالة الأولى ومتابعتين، وهذا الحد." },
-  daily_cap: { en: "You've reached today's limit for sending through intro. More tomorrow.", ar: "وصلت حد اليوم للإرسال عبر انترو. كمّل بكرة." },
-  platform_cap: { en: "intro has reached today's sending limit. Use your own email, or send tomorrow.", ar: "انترو وصل حد الإرسال اليومي. استخدم بريدك أو أرسل بكرة." },
+  daily_cap: { en: "You've reached today's limit for sending through Intro. More tomorrow.", ar: "وصلت حد اليوم للإرسال عبر انترو. كمّل بكرة." },
+  platform_cap: { en: "Intro has reached today's sending limit. Use your own email, or send tomorrow.", ar: "انترو وصل حد الإرسال اليومي. استخدم بريدك أو أرسل بكرة." },
   near_duplicate: { en: "This is too close to a message you already sent. Make it about this person.", ar: "الرسالة قريبة جدًا من رسالة أرسلتها. خلّها تخص هذا الشخص." },
   too_short: { en: "This message is too short to send.", ar: "الرسالة قصيرة جدًا." },
   too_many_links: { en: "Too many links — keep it to two at most.", ar: "روابط كثيرة. خلها رابطين بالكثير." },
@@ -76,7 +76,7 @@ const FREEMAIL = new Set(["gmail.com", "googlemail.com", "hotmail.com", "outlook
 
 /**
  * A work email at the company's own domain vouches for the person: such
- * accounts can send through intro without waiting for review.
+ * accounts can send through Intro without waiting for review.
  */
 export function workEmailMatchesCompany(email: string, website?: string | null): boolean {
   const domain = email.split("@")[1]?.toLowerCase();

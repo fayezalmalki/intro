@@ -8,7 +8,7 @@ import * as repo from "@/lib/db/repo";
 import { pageAccount } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Import leads · intro" };
+export const metadata: Metadata = { title: "Import leads · Intro" };
 
 const SAMPLE = "name,company,title,email,phone,linkedin,tags,stage,note\nNoura Alsaud,Lumen Pay,Head of Partnerships,noura@lumenpay.sa,+966500000000,linkedin.com/in/noura,event;warm,contacted,Met at Money20/20";
 

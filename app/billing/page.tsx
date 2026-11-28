@@ -12,7 +12,7 @@ import * as repo from "@/lib/db/repo";
 import { pageAccount } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Billing · intro" };
+export const metadata: Metadata = { title: "Billing · Intro" };
 
 const REASON: Record<string, { en: string; ar: string }> = {
   purchase: { en: "Credits purchased", ar: "شراء رصيد" },

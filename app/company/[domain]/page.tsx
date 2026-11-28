@@ -7,7 +7,7 @@ import * as repo from "@/lib/db/repo";
 import { pageAccount } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Company · intro" };
+export const metadata: Metadata = { title: "Company · Intro" };
 
 export default async function CompanyPage({ params, searchParams }: { params: Promise<{ domain: string }>; searchParams: Promise<{ lang?: string }> }) {
   const domain = decodeURIComponent((await params).domain).toLowerCase().replace(/^www\./, "");
