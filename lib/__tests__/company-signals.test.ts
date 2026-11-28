@@ -50,3 +50,15 @@ describe("employee finder response shape", () => {
     expect(r.costMicro).toBe(1250);
   });
 });
+
+describe("employee de-duplication", () => {
+  it("keeps one row per person, with the more descriptive title", async () => {
+    const { employeesFrom } = await import("../sourcing/treg");
+    const people = employeesFrom([
+      { full_name: "Abdullah Tahboub", title: "C-D", profile_url: "https://www.linkedin.com/in/abdullah-t" },
+      { full_name: "Abdullah Tahboub", title: "CFO", profile_url: "https://www.linkedin.com/in/abdullah-tahboub" },
+      { full_name: "Badr", title: "Chief Operating Officer" },
+    ], "foodics.com");
+    expect(people.map((p) => `${p.name}|${p.title}`)).toEqual(["Abdullah Tahboub|CFO", "Badr|Chief Operating Officer"]);
+  });
+});
