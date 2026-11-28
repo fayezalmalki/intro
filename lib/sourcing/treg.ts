@@ -41,7 +41,7 @@ export class TregProvider implements SourcingProvider {
   private async call<T>(
     tool: string, body: Record<string, unknown>, options: CallOptions,
     extra: Record<string, string> = {},
-  ): Promise<{ output: T; raw?: unknown; costMicro: number; servedBy: string; verification?: { verdict?: string } }> {
+  ): Promise<{ output: T; raw?: unknown; body: Record<string, unknown>; costMicro: number; servedBy: string; verification?: { verdict?: string } }> {
     const response = await this.fetcher(`${BASE}/${tool}`, {
       method: "POST",
       headers: {
@@ -59,6 +59,8 @@ export class TregProvider implements SourcingProvider {
     return {
       output: (json.output ?? {}) as T,
       raw: json.raw,
+      // A direct catalog tool answers with the provider's own body, unwrapped.
+      body: json as Record<string, unknown>,
       costMicro,
       verification: json._treg?.verification,
       servedBy: json._treg?.served_by ?? response.headers.get("x-treg-served-by") ?? "treg",
@@ -192,7 +194,8 @@ export class TregProvider implements SourcingProvider {
    */
   async findEmployees(query: { domain: string; limit: number }, options: CallOptions): Promise<Priced<FoundPerson[]>> {
     const r = await this.call<{ data?: unknown[] }>("leadmagic.x.employee-finder", { company_domain: query.domain, limit: query.limit }, options);
-    const rows = (r.output as { data?: unknown[] }).data ?? (r.raw as { data?: unknown[] } | undefined)?.data ?? [];
+    // A direct provider tool, not a routed one: its rows are at the top level.
+    const rows = (r.body.data as unknown[] | undefined) ?? (r.output as { data?: unknown[] }).data ?? [];
     return { value: employeesFrom(rows, query.domain), costMicro: r.costMicro };
   }
 
