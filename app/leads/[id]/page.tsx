@@ -41,6 +41,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           <dl className="flex flex-col gap-2.5 border-t border-line pt-4 text-[13.5px]">
             <Row k={lang === "ar" ? "الجهة" : "Company"} v={p.company} />
             {p.companyDomain && <Row k={lang === "ar" ? "الموقع" : "Website"} v={<a href={`https://${p.companyDomain}`} target="_blank" rel="noreferrer" className="font-latin text-brand" dir="ltr">{p.companyDomain}</a>} />}
+            {p.companyDomain && <Row k={lang === "ar" ? "الشركة" : "Company page"} v={<a href={`/company/${p.companyDomain}?lang=${lang}`} className="text-brand">{lang === "ar" ? "مين يشتغل هناك وليش الحين ←" : "Who works there, why now →"}</a>} />}
             {p.geo && <Row k={lang === "ar" ? "الموقع الجغرافي" : "Location"} v={p.geo} />}
             {market && <Row k={lang === "ar" ? "السوق" : "Market"} v={market} />}
             {p.linkedinUrl && <Row k="LinkedIn" v={<a href={p.linkedinUrl} target="_blank" rel="noreferrer" className="text-brand" dir="ltr">{lang === "ar" ? "الملف المهني ↗" : "Profile ↗"}</a>} />}

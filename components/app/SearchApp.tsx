@@ -598,6 +598,7 @@ function CompanyDetail({ c, d, t, lang, leads, personKey, onFind, onNews, onSave
           <h2 className="display font-display text-[26px] leading-[1.15] font-medium tracking-[-0.6px] text-ink" dir="auto">{c.name}</h2>
           <span className="flex flex-wrap gap-x-2 text-[13px] text-muted">
             <a href={`https://${c.domain}`} target="_blank" rel="noreferrer" className="font-latin hover:text-ink" dir="ltr">{c.domain} ↗</a>
+            <a href={`/company/${c.domain}?lang=${lang}`} data-testid="open-company" className="font-medium text-brand hover:underline">· {lang === "ar" ? "ملف الشركة كامل" : "Full company page"}</a>
             {c.industry && <span>· {c.industry}</span>}
             {c.size && <span dir="ltr">· {c.size}</span>}
             {c.linkedinUrl && <a href={c.linkedinUrl} target="_blank" rel="noreferrer" className="font-medium text-brand" dir="ltr">· LinkedIn ↗</a>}
@@ -739,7 +740,9 @@ function PersonRow({ p, t, state, onSave, onReveal, lang, why, onWhy }: {
           {p.leader && <span className="rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success-ink">{t.leader}</span>}
           {p.profileUrl && <a href={p.profileUrl} target="_blank" rel="noreferrer" className="text-[12px] font-medium text-brand hover:underline" dir="ltr">LinkedIn ↗</a>}
         </span>
-        <span className="truncate text-[13px] text-muted" dir="auto">{p.title}{p.company ? ` · ${p.company}` : ""}</span>
+        <span className="truncate text-[13px] text-muted" dir="auto">{p.title}{p.company && p.companyDomain
+          ? <> · <a href={`/company/${p.companyDomain}?lang=${lang}`} className="hover:text-brand hover:underline">{p.company}</a></>
+          : p.company ? ` · ${p.company}` : ""}</span>
         {p.location && <span className="text-[12px] text-subtle" dir="auto">{p.location}</span>}
         {state?.email && (
           <span className="mt-1 flex flex-wrap items-center gap-2">

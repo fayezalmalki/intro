@@ -29,3 +29,15 @@ describe("company signals parsing (shapes from the 28 Nov Saudi sample)", () => 
     expect(r.costMicro).toBe(10000);
   });
 });
+
+describe("who works there (LeadMagic rows from the sample)", () => {
+  it("keeps name, title, level, department, LinkedIn and country", async () => {
+    const { employeesFrom } = await import("../sourcing/treg");
+    const people = employeesFrom([
+      { first_name: "Salehi", last_name: "", full_name: "Salehi", title: "Business Owner", website: "foodics.com", company_name: "Foodics", profile_url: "https://www.linkedin.com/in/mahdi-salehi-126523330", job_level: "C-Team", job_function: "General Business & Management", country_code: "IR" },
+      { first_name: "", last_name: "" },
+    ], "foodics.com");
+    expect(people).toHaveLength(1);
+    expect(people[0]).toMatchObject({ name: "Salehi", companyDomain: "foodics.com", level: "C-Team", department: "General Business & Management", location: "IR", servedBy: "leadmagic" });
+  });
+});

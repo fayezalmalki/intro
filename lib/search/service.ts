@@ -34,6 +34,8 @@ export interface Searcher {
   searchPeople(q: { companyDomain?: string; title?: string; q?: string; fullName?: string; keywords?: string[]; country?: string; location?: string; limit: number }, o: Opts): Promise<Priced<FoundPerson[]>>;
   findSignals(q: { q: string; limit: number }, o: Opts): Promise<Priced<Signal[]>>;
   findCompanySignals?(q: { domain: string; limit: number }, o: Opts): Promise<Priced<Signal[]>>;
+  enrichCompany?(domain: string, o: Opts): Promise<Priced<import("../sourcing/treg").CompanyRead | null>>;
+  findEmployees?(q: { domain: string; limit: number }, o: Opts): Promise<Priced<FoundPerson[]>>;
   findEmail(q: { fullName: string; domain?: string; linkedinUrl?: string }, o: Opts): Promise<Priced<{ email: string | null; verdict: EmailVerdict; servedBy: string }>>;
 }
 type Opts = { maxCostUsd: number; idempotencyKey: string };
@@ -50,7 +52,7 @@ export type Billing = "charged" | "refunded" | "free" | "internal";
 export interface Outcome { billing: Billing; cached: boolean }
 
 /** How long the same question is answered from the cache, by kind. */
-const TTL_HOURS: Record<string, number> = { companies: 168, people: 72, person: 72, news: 6 };
+const TTL_HOURS: Record<string, number> = { companies: 168, people: 72, person: 72, news: 6, company: 24 };
 
 function stable(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
@@ -77,7 +79,7 @@ export async function cacheKey(kind: string, providerQuery: unknown): Promise<st
  */
 async function run<T>(
   accountId: string,
-  kind: "companies" | "people" | "person" | "news" | "email",
+  kind: "companies" | "people" | "person" | "news" | "email" | "company",
   query: Record<string, unknown>,
   call: (s: Searcher, o: Opts) => Promise<Priced<T[]> | Priced<T>>,
   count: (v: T[] | T) => number,
@@ -282,4 +284,36 @@ export async function lookupEmail(accountId: string, input: { fullName: string; 
     accountId, "email", { fullName: input.fullName, domain: input.domain },
     (s, o) => s.findEmail(input, { ...o, maxCostUsd: 0.05 }), (v) => ((v as { email: string | null }).email ? 1 : 0),
   )) as { email: string | null; verdict: EmailVerdict; servedBy: string };
+}
+
+export interface CompanyProfile {
+  company: import("../sourcing/treg").CompanyRead | null;
+  signals: Signal[];
+  people: PersonResult[];
+}
+
+/**
+ * A company page from its website: who they are, what is happening there
+ * (news, open jobs) and who works there — one search, charged once, cached a
+ * day. Each part is best-effort; the page shows what came back.
+ */
+export async function companyProfile(accountId: string, input: { domain?: string; market: Market }, trail?: Outcome[]): Promise<CompanyProfile> {
+  const domain = clean(input.domain)?.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/[/?#].*$/, "");
+  if (!domain || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) throw new SearchError("bad_query", "a company website");
+  const [profile] = (await run<CompanyProfile>(accountId, "company", { domain }, async (s, o) => {
+    const [co, sig, ppl] = await Promise.allSettled([
+      s.enrichCompany ? s.enrichCompany(domain, { ...o, maxCostUsd: Math.min(o.maxCostUsd, 0.02) }) : Promise.resolve({ value: null, costMicro: 0 }),
+      s.findCompanySignals ? s.findCompanySignals({ domain, limit: 8 }, o) : s.findSignals({ q: `"${domain}" ${MARKETS[input.market].location} news`, limit: 6 }, o),
+      s.findEmployees ? s.findEmployees({ domain, limit: 25 }, { ...o, maxCostUsd: Math.min(o.maxCostUsd, 0.05) }) : s.searchPeople({ companyDomain: domain, limit: 25 }, o),
+    ]);
+    const ok = <T,>(r: PromiseSettledResult<Priced<T>>, empty: T) => (r.status === "fulfilled" ? r.value : { value: empty, costMicro: 0 });
+    const c = ok(co, null), g = ok(sig, [] as Signal[]), p = ok(ppl, [] as FoundPerson[]);
+    if (co.status === "rejected" && sig.status === "rejected" && ppl.status === "rejected") throw co.reason;
+    const local = MARKETS[input.market].location.toLowerCase();
+    const inMarket = (x: FoundPerson) => { const l = (x.location ?? "").toLowerCase(); return l === "sa" || l.includes(local) || l.includes("saudi"); };
+    const people = withSeniority(p.value).sort((a, b) => Number(inMarket(b)) - Number(inMarket(a)) || Number(b.leader) - Number(a.leader));
+    return { value: [{ company: c.value, signals: g.value, people }], costMicro: c.costMicro + g.costMicro + p.costMicro };
+  }, (v) => { const x = (v as CompanyProfile[])[0]; return x ? (x.company ? 1 : 0) + x.signals.length + x.people.length : 0; },
+  { providerQuery: { domain, v: 1 }, trail })) as CompanyProfile[];
+  return profile ?? { company: null, signals: [], people: [] };
 }

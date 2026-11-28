@@ -22,6 +22,9 @@ export interface FoundPerson {
   location?: string;
   /** Which upstream provider answered, for provenance (PDPL). */
   servedBy: string;
+  /** From an employee list: seniority band and department, as the provider names them. */
+  level?: string;
+  department?: string;
 }
 
 export interface Signal {
