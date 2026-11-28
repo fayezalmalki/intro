@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { suggestBuyers, type Buyers } from "@/lib/buyers";
 import * as repo from "@/lib/db/repo";
 import { devToolsEnabled } from "@/lib/env";
 import { parseSource } from "@/lib/onboarding";
@@ -12,7 +13,7 @@ const MAX_READS = 3;
 
 export type ReadResult =
   | { kind: "linkedin"; name: string; headline?: string; location?: string; about?: string; company?: string; linkedinUrl: string }
-  | { kind: "website"; name: string; domain: string; description?: string; industry?: string; employees?: number };
+  | { kind: "website"; name: string; domain: string; description?: string; industry?: string; employees?: number; buyers?: Buyers | null };
 
 /**
  * POST { source } → what we could read about the person (a LinkedIn profile)
@@ -32,7 +33,8 @@ export async function POST(request: Request) {
     // Offline development: a believable answer so the flow is walkable.
     return Response.json({ result: source.kind === "linkedin"
       ? { kind: "linkedin", name: "Noura Alshammari", headline: "Senior Product Manager · Payments", location: "Riyadh, Saudi Arabia", company: "Tamara", linkedinUrl: source.url }
-      : { kind: "website", name: "Lumen Pay", domain: source.domain, description: "Claims automation for insurers in Saudi Arabia.", industry: "Insurance", employees: 40 } });
+      : { kind: "website", name: "Lumen Pay", domain: source.domain, description: "Claims automation for insurers in Saudi Arabia.", industry: "Information Technology & Services", employees: 40,
+        buyers: { sectors: ["Insurance", "Banking"], who: "operations", whyAr: "تبيعون أتمتة المطالبات، والمطالبات تُدار في شركات التأمين والبنوك.", whyEn: "You sell claims automation, and claims are run by insurers and banks." } } });
   }
 
   const treg = new TregProvider(token);
@@ -46,7 +48,8 @@ export async function POST(request: Request) {
     }
     const r = await treg.enrichCompany(source.domain, options);
     if (!r.value) return Response.json({ error: "not_found" }, { status: 404 });
-    return Response.json({ result: { kind: "website", ...r.value } satisfies ReadResult });
+    const buyers = await suggestBuyers(r.value);
+    return Response.json({ result: { kind: "website", ...r.value, buyers } satisfies ReadResult });
   } catch (error) {
     console.error("[onboarding] read failed", error);
     return Response.json({ error: "upstream" }, { status: 502 });

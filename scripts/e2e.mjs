@@ -73,6 +73,8 @@ async function onboard(page, who, name) {
   await page.fill("input[name=name]", name);
   await page.fill("input[name=jobTitle]", "Head of Product");
   await page.getByTestId("onboarding-looks-right").click();
+  // Website read → "who buys from you" is suggested (offline dev answer).
+  await page.getByTestId("buyers").waitFor({ timeout: 10000 });
   await page.getByTestId("goal-sell").click();
   await page.getByTestId("sector-Insurance").click();
   await page.getByTestId("who-exec").click();
