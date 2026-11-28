@@ -110,7 +110,10 @@ function Hero({ t }: { t: PitchCopy }) {
             <div className="flex items-center gap-3">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-mint text-[15px] font-semibold text-brand">{p.name[0]}</span>
               <div className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[16px] font-semibold text-ink">{p.name}</span>
+                <span className="flex items-center gap-2">
+                  <span className="text-[16px] font-semibold text-ink">{p.name}</span>
+                  <span data-testid="hero-example" className="rounded-full bg-sand px-2 py-0.5 text-[11px] font-semibold text-ink-2">{t.locale === "ar" ? "مثال" : "Example"}</span>
+                </span>
                 <span className="text-[13.5px] text-muted">{p.role} · {p.company}</span>
               </div>
             </div>
