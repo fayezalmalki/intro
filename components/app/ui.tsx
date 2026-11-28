@@ -1,4 +1,5 @@
 import { Spot, type SpotKind } from "@/components/site/Spot";
+import { Illustration, type IllustrationKind } from "@/components/site/Illustration";
 import type { ReactNode } from "react";
 import { Icon, cx, type IconKey } from "@/components/site/ui";
 
@@ -74,13 +75,15 @@ export function Tip({ icon = "sparkles", title, children, tone = "mint", action 
 }
 
 /** An empty or blocked state that says what to do next, with starters. */
+const ART: Partial<Record<IconKey, IllustrationKind>> = { search: "searching", users: "relationships" };
 const SPOT: Partial<Record<IconKey, SpotKind>> = { search: "search", "file-text": "list", users: "people", clock: "wait" };
 
 export function Empty({ icon, title, body, children }: { icon: IconKey; title: ReactNode; body: ReactNode; children?: ReactNode }) {
   const spot = SPOT[icon];
+  const art = ART[icon];
   return (
     <Card className="flex flex-col items-start gap-4 p-7">
-      {spot ? <Spot kind={spot} /> : <span className="flex size-11 items-center justify-center rounded-[12px] bg-mint text-brand"><Icon name={icon} size={18} /></span>}
+      {art ? <Illustration kind={art} width={240} className="-my-3" /> : spot ? <Spot kind={spot} /> : <span className="flex size-11 items-center justify-center rounded-[12px] bg-mint text-brand"><Icon name={icon} size={18} /></span>}
       <div className="flex flex-col gap-1">
         <strong className="text-[17px] font-semibold text-ink">{title}</strong>
         <span className="max-w-[560px] text-[14.5px] leading-[22px] text-muted rtl:leading-[25px]">{body}</span>

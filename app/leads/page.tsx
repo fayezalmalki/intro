@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app/AppShell";
 import { pickLang } from "@/components/site/AuthShell";
-import { Spot } from "@/components/site/Spot";
+import { Illustration } from "@/components/site/Illustration";
 import { Icon, cx } from "@/components/site/ui";
 import { AutoSubmitSelect } from "@/components/app/AutoSubmitSelect";
 import { updateLeadAction } from "@/lib/actions";
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Leads · intro" };
 const C = {
   en: {
     title: "Your leads", sub: (n: number, v: number) => `${n} saved · ${v} with a verified email`,
-    empty: "No leads yet.", emptySub: "Search for companies or people and save the ones worth a conversation.", start: "Find people",
+    empty: "Your relationships start here", emptySub: "Save anyone from search or a company page, then follow them from saved to meeting, with your notes and the date of your next step.", emptyWays: "Or bring the people you already know:", start: "Find people",
     export: "Export CSV", exportHint: "Your saved leads, for your own CRM or sheet. Exporting is free and contacts no one.",
     search: "Search name, company or title", all: "All", revealed: "Email revealed", locked: "Not revealed",
     none: "No leads match this filter.", clear: "Clear",
@@ -23,12 +23,12 @@ const C = {
     lockedCell: "Not revealed", verified: "Verified", unconfirmed: "Unconfirmed", notFound: "Not found",
     add: "Add a lead", import: "Import", board: "Board", list: "List", tag: "Tag", nextStep: "Next",
     imported: (n: number, k: number) => `Imported ${n} lead${n === 1 ? "" : "s"}${k ? ` · ${k} row(s) skipped (need a name and a company)` : ""}.`,
-    emptyCrm: "Or add people you already know — by hand or from a sheet. The CRM works without sending anything from intro.",
+    emptyCrm: "Your leads work without sending anything from intro.",
     due: "Follow-up due", stages: { saved: "", contacted: "Contacted", replied: "Replied", meeting: "Meeting", closed: "Closed" } as Record<string, string>,
   },
   ar: {
     title: "عملاؤك المحتملون", sub: (n: number, v: number) => `${n} محفوظ · ${v} ببريد موثّق`,
-    empty: "ما عندك عملاء محتملون بعد.", emptySub: "ابحث عن جهات أو أشخاص، واحفظ اللي يستاهل تبدأ معه حديث.", start: "ابحث عن أشخاص",
+    empty: "علاقاتك تبدأ هنا", emptySub: "احفظ أي شخص من البحث أو صفحة شركة، وتابعه من «محفوظ» إلى «اجتماع»، مع ملاحظاتك وموعد خطوتك الجاية.", emptyWays: "أو أضف الأشخاص اللي تعرفهم:", start: "ابحث عن أشخاص",
     export: "تنزيل CSV", exportHint: "عملاؤك المحفوظون لأدواتك أو جدولك. التنزيل مجاني وما نتواصل مع أحد.",
     search: "ابحث بالاسم أو الشركة أو المنصب", all: "الكل", revealed: "بريد مكشوف", locked: "غير مكشوف",
     none: "ما فيه عملاء بهذا الفلتر.", clear: "مسح",
@@ -36,7 +36,7 @@ const C = {
     lockedCell: "لم يُكشف بعد", verified: "موثّق", unconfirmed: "غير مؤكد", notFound: "ما لقيناه",
     add: "أضف عميلًا", import: "استيراد", board: "لوحة", list: "قائمة", tag: "وسم", nextStep: "التالي",
     imported: (n: number, k: number) => `استوردنا ${n} عميل${k ? ` · تخطينا ${k} صف (يلزم الاسم والشركة)` : ""}.`,
-    emptyCrm: "أو أضف أشخاص تعرفهم، يدويًا أو من جدول. إدارة العملاء تشتغل بدون ما ترسل شيء من انترو.",
+    emptyCrm: "قائمة عملائك تشتغل بدون ما ترسل شيئًا من انترو",
     due: "حان موعد المتابعة", stages: { saved: "", contacted: "تواصلت", replied: "ردّ", meeting: "اجتماع", closed: "مغلق" } as Record<string, string>,
   },
 };
@@ -71,7 +71,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
             <h1 className="display font-display text-[30px] leading-[1.1] font-medium tracking-[-1px] text-ink">{t.title}</h1>
             <p className="text-[15px] text-muted">{t.sub(all.length, revealedCount)}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          {all.length > 0 && <div className="flex flex-wrap gap-2">
             {all.length > 0 && (
               <a href="/api/leads/export" title={t.exportHint} className="flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface">
                 <Icon name="file-text" size={14} />{t.export}
@@ -80,15 +80,21 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
             <a href={`/leads/import?lang=${lang}`} className="flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface"><Icon name="inbox" size={14} />{t.import}</a>
             <a href={`/leads/new?lang=${lang}`} data-testid="add-lead" className="flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface"><Icon name="plus" size={14} />{t.add}</a>
             <a href={`/search?lang=${lang}`} className="flex h-10 items-center gap-2 rounded-full bg-brand px-4 text-[14px] font-medium text-white hover:bg-brand-2"><Icon name="search" size={14} />{t.start}</a>
-          </div>
+          </div>}
         </div>
 
         {all.length === 0 ? (
-          <div className="flex flex-col items-start gap-3 rounded-[20px] bg-white p-8 outline outline-1 -outline-offset-1 outline-line">
-            <Spot kind="people" />
-            <strong className="text-[17px] text-ink">{t.empty}</strong>
-            <span className="text-[14.5px] text-muted">{t.emptySub}</span>
-            <span className="text-[14.5px] text-muted">{t.emptyCrm}</span>
+          <div className="flex flex-col items-center gap-3 rounded-[24px] bg-white px-6 py-10 text-center outline outline-1 -outline-offset-1 outline-line" data-testid="leads-empty">
+            <Illustration kind="relationships" width={300} className="-my-3" />
+            <strong className="font-display text-[22px] font-medium text-ink">{t.empty}</strong>
+            <span className="max-w-[520px] text-[14.5px] leading-[24px] text-muted">{t.emptySub}</span>
+            <a href={`/search?lang=${lang}`} className="mt-2 flex h-11 items-center gap-2 rounded-full bg-brand px-5 text-[14.5px] font-medium text-white hover:bg-brand-2"><Icon name="search" size={15} />{t.start}</a>
+            <span className="mt-3 text-[13px] text-subtle">{t.emptyWays}</span>
+            <div className="flex flex-wrap justify-center gap-2">
+              <a href={`/leads/new?lang=${lang}`} data-testid="add-lead" className="flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface"><Icon name="plus" size={14} />{t.add}</a>
+              <a href={`/leads/import?lang=${lang}`} className="flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface"><Icon name="inbox" size={14} />{t.import}</a>
+            </div>
+            <span className="max-w-[460px] text-[12.5px] text-subtle">{t.emptyCrm}</span>
           </div>
         ) : (
           <>

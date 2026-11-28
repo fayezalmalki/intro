@@ -3,6 +3,7 @@ import { creditsAr } from "@/lib/app-copy";
 import { SignalList } from "./SignalList";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Illustration } from "@/components/site/Illustration";
 import { Icon, cx, type IconKey } from "@/components/site/ui";
 import { DICTIONARY, starterById } from "@/lib/search/dictionary";
 import { MARKETS, SECTOR_OPTIONS, SENIORITY_OPTIONS, isMarket, type Market } from "@/lib/search/markets";
@@ -684,7 +685,9 @@ function Progress({ steps, summary }: { steps: string[]; summary: string }) {
     return () => clearTimeout(a);
   }, []);
   return (
-    <ol aria-live="polite" className="flex flex-col divide-y divide-dashed divide-line overflow-hidden rounded-[18px] bg-white outline outline-1 -outline-offset-1 outline-line">
+    <div className="flex flex-col items-center gap-2 rounded-[20px] bg-white px-4 pt-4 pb-2 outline outline-1 -outline-offset-1 outline-line" data-testid="search-progress">
+    <Illustration kind="searching" width={220} className="-mb-2" />
+    <ol aria-live="polite" className="flex w-full flex-col divide-y divide-dashed divide-line overflow-hidden [&>li]:border-x-0">
       {steps.map((s, i) => {
         const state = i < at ? "done" : i === at ? "active" : "pending";
         return (
@@ -701,6 +704,7 @@ function Progress({ steps, summary }: { steps: string[]; summary: string }) {
         );
       })}
     </ol>
+    </div>
   );
 }
 
