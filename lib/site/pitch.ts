@@ -211,9 +211,9 @@ export const pitchAr: Pitch = {
     heading: "ابدأ بـ 20 رصيد مجاني",
     body: "تدفع على قد استخدامك، بدون اشتراك.",
     costs: [
-      { label: "بحث", value: "1 رصيد" },
-      { label: "بريد موثّق", value: "1 رصيد" },
-      { label: "هدف كامل نجهزه لك", value: "5 رصيد" },
+      { label: "بحث", value: "رصيد واحد" },
+      { label: "بريد موثّق", value: "رصيد واحد" },
+      { label: "هدف كامل نجهزه لك", value: "5 أرصدة" },
     ],
     packs: "اشحن لما تحتاج أكثر",
     perCredits: (n) => `${n.toLocaleString("en")} رصيد`,
