@@ -86,7 +86,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     { key: "search", done: stats.searches > 0, href: `/search?lang=${lang}` },
     { key: "lead", done: stats.leads > 0, href: `/search?lang=${lang}` },
     { key: "reveal", done: stats.revealed > 0, href: stats.leads > 0 ? `/leads?lang=${lang}` : `/search?lang=${lang}` },
-    { key: "request", done: stats.requests > 0, href: `/new?lang=${lang}` },
+    { key: "request", done: stats.requests > 0, href: `/search?mode=list&lang=${lang}` },
   ] as const;
   const done = checklist.filter((c) => c.done).length;
   const nextStep = checklist.find((c) => !c.done);
@@ -151,7 +151,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               <Icon name={u.icon} size={13} className="text-brand" />{u.name}
             </a>
           ))}
-          <a href={`/new?lang=${lang}`} className="flex h-8 items-center gap-1.5 rounded-full bg-mint px-3 text-[13px] font-medium text-brand hover:bg-mint/70"><Icon name="sparkles" size={13} />{t.own}</a>
+          <a href={`/search?mode=list&lang=${lang}`} className="flex h-8 items-center gap-1.5 rounded-full bg-mint px-3 text-[13px] font-medium text-brand hover:bg-mint/70"><Icon name="sparkles" size={13} />{t.own}</a>
         </div>
 
         <div className={cx("grid items-start gap-4 [&>*]:min-w-0", done < checklist.length && "lg:grid-cols-[minmax(0,1fr)_340px]")}>

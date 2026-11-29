@@ -4,6 +4,8 @@ import { SignalList } from "./SignalList";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Illustration } from "@/components/site/Illustration";
+import { PreviewList, type PreviewRow } from "./PreviewList";
+import { SearchTop } from "./SearchTop";
 import { Icon, cx, type IconKey } from "@/components/site/ui";
 import { DICTIONARY, starterById } from "@/lib/search/dictionary";
 import { MARKETS, SECTOR_OPTIONS, SENIORITY_OPTIONS, isMarket, type Market } from "@/lib/search/markets";
@@ -71,7 +73,7 @@ const C = {
     newsAt: (c: string) => `Latest at ${c}`,
     roles: "Quick roles",
     credits: (n: number) => `${n} credit${n === 1 ? "" : "s"} left`,
-    cost: "1 credit per search · refunded if nothing is found · repeats are free", topUp: "Top up",
+    cost: "1 credit per search · refunded if nothing is found · repeats are free", costPeople: "A role or a company previews free · a sentence naming a sector uses 1 credit · unlock a person for 1 credit", topUp: "Top up",
     outcome: {
       charged: (n: number) => `1 credit used · ${n} left`,
       refunded: (n: number) => `Nothing found — your credit was refunded · ${n} left`,
@@ -79,7 +81,7 @@ const C = {
       internal: (n: number) => `${n} credits left`,
     } as Record<string, (n: number) => string>,
     cachedNote: "from recent results",
-    oneCredit: "1 credit",
+    oneCredit: "1 credit", free: "Free", previewHead: (n: number, total: number) => (total > n ? `${n} of ${total} people` : `${n} people`),
   },
   ar: {
     full: { title: "تبيهم مرتّبين ومشروحين؟", body: "القائمة الكاملة تختار أنسب الأشخاص لهدفك، ومع كل واحد ليش يناسبك وليش الحين وأول سطر. ٥ أرصدة، وترجع إذا ما لقينا أحد.", cta: "حوّلها لقائمة كاملة" },
@@ -135,7 +137,7 @@ const C = {
     newsAt: (c: string) => `آخر أخبار ${c}`,
     roles: "مناصب سريعة",
     credits: (n: number) => `باقي ${creditsAr(n)}`,
-    cost: "رصيد واحد لكل بحث، ويُسترجع إذا ما لقينا شيئًا، والبحث المكرر مجاني", topUp: "اشحن رصيدك",
+    cost: "رصيد واحد لكل بحث، ويُسترجع إذا ما لقينا شيئًا، والبحث المكرر مجاني", costPeople: "المنصب أو الشركة معاينتهم مجانية · الجملة اللي فيها قطاع برصيد واحد · وكشف الشخص برصيد واحد", topUp: "اشحن رصيدك",
     outcome: {
       charged: (n: number) => `خُصم رصيد واحد · باقي ${n}`,
       refunded: (n: number) => `ما لقينا شيئًا، واسترجعنا رصيدك · باقي ${n}`,
@@ -143,7 +145,7 @@ const C = {
       internal: (n: number) => `باقي ${creditsAr(n)}`,
     } as Record<string, (n: number) => string>,
     cachedNote: "من نتائج حديثة",
-    oneCredit: "رصيد واحد",
+    oneCredit: "رصيد واحد", free: "مجانًا", previewHead: (n: number, total: number) => (total > n ? `${n} من ${total} شخص` : `${n} شخص`),
   },
 };
 
@@ -194,6 +196,7 @@ export function SearchApp({ lang, defaults, initialCredits, saved: initialSaved 
   const [error, setError] = useState<string | null>(null);
   const [companies, setCompanies] = useState<Company[] | null>(null);
   const [people, setPeople] = useState<Person[] | null>(null);
+  const [preview, setPreview] = useState<{ rows: PreviewRow[]; total: number } | null>(null);
   const [news, setNews] = useState<Signal[] | null>(null);
   const [credits, setCredits] = useState(initialCredits);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -210,7 +213,7 @@ export function SearchApp({ lang, defaults, initialCredits, saved: initialSaved 
     event?.preventDefault();
     setBusy(true);
     setError(null);
-    setCompanies(null); setPeople(null); setNews(null); setDetail({}); setSelected(null); setOutcome(null);
+    setCompanies(null); setPeople(null); setPreview(null); setNews(null); setDetail({}); setSelected(null); setOutcome(null);
     const track = (r: { billing?: string; cached?: boolean; balance?: number }) => {
       if (typeof r.balance === "number") { setCredits(r.balance); setOutcome({ billing: r.billing ?? "charged", cached: Boolean(r.cached), balance: r.balance }); }
     };
@@ -219,8 +222,14 @@ export function SearchApp({ lang, defaults, initialCredits, saved: initialSaved 
         const r = await api<{ results: Company[] } & Partial<Outcome>>("/api/search", { kind: "companies", market, sector, keywords: searchKeywords(), name });
         setCompanies(r.results); setSelected(r.results[0]?.domain ?? null); track(r);
       } else if (mode === "people") {
-        const r = await api<{ results: Person[] } & Partial<Outcome>>("/api/search", { kind: "people", market, companyDomain: domain, title: role, keywords, describe });
-        setPeople(r.results); track(r);
+        // Free preview first (a role, or a company); a sector-specific sentence, or a used-up daily preview, goes to the paid search.
+        const pr = keywords.trim() ? null : await api<{ people: PreviewRow[]; total: number }>("/api/preview", { kind: "people", market, domain, role, describe })
+          .catch((e: Error) => { if (["needs_search", "bad_query", "preview_cap"].includes(e.message)) return null; throw e; });
+        if (pr) setPreview({ rows: pr.people, total: pr.total });
+        else {
+          const r = await api<{ results: Person[] } & Partial<Outcome>>("/api/search", { kind: "people", market, companyDomain: domain, title: role, keywords, describe });
+          setPeople(r.results); track(r);
+        }
       } else if (mode === "person") {
         const r = await api<{ results: Person[] } & Partial<Outcome>>("/api/search", { kind: "person", market, fullName, company });
         setPeople(r.results); track(r);
@@ -251,9 +260,8 @@ export function SearchApp({ lang, defaults, initialCredits, saved: initialSaved 
     setDetail((x) => ({ ...x, [key]: { ...x[key], who, peopleBusy: true, peopleError: undefined } }));
     try {
       const title = who === "decision" ? role || ROLE_TITLE.decision : ROLE_TITLE[who];
-      const r = await api<{ results: Person[] } & Partial<Outcome>>("/api/search", { kind: "people", market, companyDomain: c.domain, title });
-      if (typeof r.balance === "number") setCredits(r.balance);
-      setDetail((x) => ({ ...x, [key]: { ...x[key], peopleBusy: false, people: r.results, peopleNote: typeof r.balance === "number" ? note({ billing: r.billing ?? "charged", cached: Boolean(r.cached), balance: r.balance }) : undefined } }));
+      const r = await api<{ people: PreviewRow[] }>("/api/preview", { kind: "people", market, domain: c.domain, role: title });
+      setDetail((x) => ({ ...x, [key]: { ...x[key], peopleBusy: false, preview: r.people, people: undefined } }));
     } catch (e) {
       setDetail((x) => ({ ...x, [key]: { ...x[key], peopleBusy: false, peopleError: say((e as Error).message) } }));
     }
@@ -356,13 +364,7 @@ export function SearchApp({ lang, defaults, initialCredits, saved: initialSaved 
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1.5">
-          <h1 className="display font-display text-[30px] leading-[1.1] font-medium tracking-[-1px] text-ink">{t.title}</h1>
-          <p className="max-w-[640px] text-[15px] text-muted rtl:leading-[26px]">{t.sub}</p>
-          <p className="text-[13px] text-subtle">{t.twoModes} <a href={`/new?lang=${lang}`} className="font-medium text-brand">{t.full.cta} ←</a></p>
-        </div>
-      </div>
+      <SearchTop lang={lang} active={mode} onMode={(m) => { setMode(m); setError(null); setEditing(true); }} />
 
       {results && !editing && !busy ? (
         <div className="flex flex-wrap items-center gap-3 rounded-[16px] bg-white px-4 py-3 outline outline-1 -outline-offset-1 outline-line">
@@ -374,22 +376,6 @@ export function SearchApp({ lang, defaults, initialCredits, saved: initialSaved 
         </div>
       ) : (
       <form onSubmit={runSearch} className="flex flex-col gap-5 rounded-[22px] bg-white p-5 shadow-[0_18px_48px_-30px_#14161340] outline outline-1 -outline-offset-1 outline-line sm:p-6">
-        <div role="tablist" className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          {(Object.keys(t.modes) as SearchMode[]).map((m) => (
-            <button
-              key={m} type="button" role="tab" aria-selected={mode === m}
-              onClick={() => { setMode(m); setError(null); }}
-              className={cx("flex cursor-pointer items-start gap-2.5 rounded-[14px] p-3 text-start transition-colors", mode === m ? "bg-mint outline outline-2 -outline-offset-2 outline-brand" : "bg-surface-3 outline outline-1 -outline-offset-1 outline-line hover:bg-surface")}
-            >
-              <span className={cx("flex size-8 shrink-0 items-center justify-center rounded-[9px]", mode === m ? "bg-white text-brand" : "bg-white text-muted")}><Icon name={MODE_ICON[m]} size={15} /></span>
-              <span className="flex flex-col gap-0.5">
-                <span className="text-[14px] font-semibold text-ink">{t.modes[m]}</span>
-                <span className="text-[12px] leading-4 text-subtle rtl:leading-[18px]">{t.modeHint[m]}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-
         <div className="flex flex-col gap-2">
           <span className={label}>{t.market}</span>
           <div className="flex flex-wrap gap-1.5">
@@ -497,7 +483,7 @@ export function SearchApp({ lang, defaults, initialCredits, saved: initialSaved 
         <div className="flex items-center justify-between gap-3">
           <span className="flex flex-col text-[13px] text-subtle">
             <span>{busy ? t.searching : results ? t.found(results.length) : t.start}</span>
-            <span className="text-[12px] text-faint">{t.cost}</span>
+            <span className="text-[12px] text-faint">{mode === "people" ? t.costPeople : t.cost}</span>
           </span>
           <button type="submit" disabled={busy} className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-brand px-6 text-[15px] font-medium text-white hover:bg-brand-2 disabled:opacity-60">
             <Icon name="search" size={15} />
@@ -543,7 +529,7 @@ export function SearchApp({ lang, defaults, initialCredits, saved: initialSaved 
                     </button>
                     {on && (
                       <div className="mt-1.5 lg:hidden">
-                        <CompanyDetail c={c} d={d} t={t} lang={lang} leads={leads} personKey={personKey} onFind={(who) => void findPeople(c, who)} onNews={() => void findNews(c)} onSave={(p) => void save(p)} onReveal={(p) => void reveal(p)} />
+                        <CompanyDetail c={c} d={d} t={t} lang={lang} leads={leads} personKey={personKey} onFind={(who) => void findPeople(c, who)} onNews={() => void findNews(c)} onSave={(p) => void save(p)} onReveal={(p) => void reveal(p)} market={market} credits={credits} />
                       </div>
                     )}
                   </li>
@@ -555,23 +541,32 @@ export function SearchApp({ lang, defaults, initialCredits, saved: initialSaved 
             {(() => {
               const c = companies.find((x) => x.domain === selected);
               return c
-                ? <CompanyDetail c={c} d={detail[c.domain]} t={t} lang={lang} leads={leads} personKey={personKey} onFind={(who) => void findPeople(c, who)} onNews={() => void findNews(c)} onSave={(p) => void save(p)} onReveal={(p) => void reveal(p)} />
+                ? <CompanyDetail c={c} d={detail[c.domain]} t={t} lang={lang} leads={leads} personKey={personKey} onFind={(who) => void findPeople(c, who)} onNews={() => void findNews(c)} onSave={(p) => void save(p)} onReveal={(p) => void reveal(p)} market={market} credits={credits} />
                 : <p className="rounded-[18px] bg-white px-5 py-10 text-center text-[14.5px] text-muted outline outline-1 -outline-offset-1 outline-line">{t.ws.pick}</p>;
             })()}
           </div>
         </div>
       )}
 
+      {!busy && preview && (
+        <section className="flex flex-col gap-3" data-testid="people-preview">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-[16px] font-semibold text-ink">{t.previewHead(preview.rows.length, preview.total)}</h2>
+            <span className="rounded-full bg-mint px-2 py-0.5 text-[11.5px] font-medium text-brand">{t.free}</span>
+          </div>
+          {preview.rows.length ? <PreviewList lang={lang} rows={preview.rows} market={market} credits={credits} /> : <p className="text-[14px] text-muted">{t.ws.noPeople}</p>}
+        </section>
+      )}
       {!busy && people && people.length > 0 && (
         <BulkBar t={t} people={people} leads={leads} personKey={personKey} save={save} />
       )}
-      {!busy && people && people.length > 0 && (
+      {!busy && ((people && people.length > 0) || (preview && preview.rows.length > 0)) && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] bg-mint px-4 py-3.5" data-testid="full-list-cta">
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <strong className="text-[14.5px] text-ink">{t.full.title}</strong>
             <span className="text-[13px] text-ink-2">{t.full.body}</span>
           </span>
-          <a href={`/new?lang=${lang}&q=${encodeURIComponent([describe, role, starter ? (lang === "ar" ? starter.ar : starter.en) : ""].filter(Boolean).join(" — "))}`}
+          <a href={`/search?mode=list&lang=${lang}&q=${encodeURIComponent([describe, role, starter ? (lang === "ar" ? starter.ar : starter.en) : ""].filter(Boolean).join(" — "))}`}
             className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13.5px] font-medium text-white hover:bg-brand-2">{t.full.cta}<Icon name="arrow-right" size={14} flip /></a>
         </div>
       )}
@@ -584,11 +579,11 @@ export function SearchApp({ lang, defaults, initialCredits, saved: initialSaved 
   );
 }
 
-type Detail = { who?: string; people?: Person[]; peopleBusy?: boolean; peopleError?: string; peopleNote?: string; news?: Signal[]; newsBusy?: boolean; newsError?: string };
+type Detail = { who?: string; preview?: PreviewRow[]; people?: Person[]; peopleBusy?: boolean; peopleError?: string; peopleNote?: string; news?: Signal[]; newsBusy?: boolean; newsError?: string };
 
 /** One company, opened: who decides there (by role), with emails to reveal, and what's happening. */
-function CompanyDetail({ c, d, t, lang, leads, personKey, onFind, onNews, onSave, onReveal }: {
-  c: Company; d?: Detail; t: (typeof C)["en"]; lang: Lang; leads: Record<string, LeadState>; personKey: (p: Person) => string;
+function CompanyDetail({ c, d, t, lang, leads, personKey, onFind, onNews, onSave, onReveal, market, credits }: {
+  c: Company; d?: Detail; t: (typeof C)["en"]; lang: Lang; leads: Record<string, LeadState>; personKey: (p: Person) => string; market: Market; credits: number;
   onFind: (who: string) => void; onNews: () => void; onSave: (p: Person) => void; onReveal: (p: Person) => void;
 }) {
   const [who, setWho] = useState(d?.who ?? "decision");
@@ -613,7 +608,7 @@ function CompanyDetail({ c, d, t, lang, leads, personKey, onFind, onNews, onSave
           <span className="text-[13px] text-subtle">{t.ws.to}</span>
           <span className="min-w-0 flex-1 text-[14.5px] text-ink">{t.ws.find(c.name)}</span>
           <button type="button" disabled={d?.peopleBusy} onClick={() => onFind(who)} className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-accent px-4 text-[13.5px] font-medium text-white hover:opacity-90 disabled:opacity-60">
-            <Icon name="search" size={13} />{d?.peopleBusy ? t.searching : t.ws.findBtn}<span className="rounded-full bg-white/20 px-1.5 text-[10.5px]">{t.oneCredit}</span>
+            <Icon name="search" size={13} />{d?.peopleBusy ? t.searching : t.ws.findBtn}<span className="rounded-full bg-white/20 px-1.5 text-[10.5px]">{t.free}</span>
           </button>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -625,6 +620,7 @@ function CompanyDetail({ c, d, t, lang, leads, personKey, onFind, onNews, onSave
         {d?.peopleBusy && <div className="h-14 animate-pulse rounded-xl bg-surface-3" />}
         {d?.peopleError && <p className="text-[13.5px] text-accent-ink">{d.peopleError}</p>}
         {d?.peopleNote && <p data-testid="charge-note" className="flex items-center gap-1.5 text-[12.5px] text-subtle"><Icon name="sparkles" size={11} className="text-accent" />{d.peopleNote}</p>}
+        {d?.preview && !d.peopleBusy && (d.preview.length ? <PreviewList lang={lang} rows={d.preview} market={market} credits={credits} /> : <p className="text-[13.5px] text-muted">{t.ws.noPeople}</p>)}
         {d?.people && !d.peopleBusy && (d.people.length ? (
           <ul className="flex flex-col gap-2">{d.people.map((p) => <PersonRow key={personKey(p)} p={p} t={t} state={leads[personKey(p)]} onSave={() => onSave(p)} onReveal={() => onReveal(p)} lang={lang} />)}</ul>
         ) : <p className="text-[13.5px] text-muted">{t.ws.noPeople}</p>)}

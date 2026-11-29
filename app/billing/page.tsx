@@ -33,7 +33,7 @@ const C = {
   en: {
     title: "Credits & billing", sub: "One balance for everything: searches, verified emails and first messages.",
     balance: "Your balance", credits: "credits",
-    costs: [["search", "Search", "1 credit — refunded if nothing is found; repeating a search you just ran is free"], ["target", "Full list", "5 credits — the best-fit people for your goal; refunded if we find no one"], ["mail", "Verified email", "1 credit — refunded if we can't find one; once per person"], ["send", "First email", "1 credit — refunded if it bounces"]],
+    costs: [["users", "Preview & unlock", "Previews are free; unlocking a person is 1 credit — refunded if we can't find them"], ["search", "Search", "1 credit — refunded if nothing is found; repeating a search you just ran is free"], ["target", "Full list", "5 credits — the best-fit people for your goal; refunded if we find no one"], ["mail", "Verified email", "1 credit — refunded if we can't find one; once per person"], ["send", "First email", "1 credit — refunded if it bounces"]],
     month: "This month", used: { searches: "Searches", reveals: "Verified emails", requests: "Full lists", sends: "First emails" },
     refundedN: (n: number) => `${n} refunded`, freeN: (n: number) => `${n} free ${n === 1 ? "repeat" : "repeats"}`, addedN: (n: number) => `${n} added`,
     need: "You need 5 credits to run a request. Top up, then confirm your brief again.",
@@ -48,7 +48,7 @@ const C = {
   ar: {
     title: "الرصيد والفواتير", sub: "رصيد واحد لكل شيء: البحث، والبريد الموثّق، والرسائل الأولى.",
     balance: "رصيدك", credits: "رصيد",
-    costs: [["search", "البحث", "رصيد واحد، ويُسترجع إذا ما لقينا شيئًا، وتكرار بحث سويته قبل شوي مجاني"], ["target", "القائمة الكاملة", "٥ أرصدة: أنسب الأشخاص لهدفك، وتُسترجع إذا ما لقينا أحدًا"], ["mail", "البريد الموثّق", "رصيد واحد، ويُسترجع إذا ما لقيناه، ومرة وحدة لكل شخص"], ["send", "الرسالة الأولى", "رصيد واحد، ويُسترجع إذا ارتدّت"]],
+    costs: [["users", "المعاينة والكشف", "المعاينة مجانية، وكشف الشخص برصيد واحد ويرجع إذا ما لقيناه"], ["search", "البحث", "رصيد واحد، ويُسترجع إذا ما لقينا شيئًا، وتكرار بحث سويته قبل شوي مجاني"], ["target", "القائمة الكاملة", "٥ أرصدة: أنسب الأشخاص لهدفك، وتُسترجع إذا ما لقينا أحدًا"], ["mail", "البريد الموثّق", "رصيد واحد، ويُسترجع إذا ما لقيناه، ومرة وحدة لكل شخص"], ["send", "الرسالة الأولى", "رصيد واحد، ويُسترجع إذا ارتدّت"]],
     month: "هذا الشهر", used: { searches: "عمليات البحث", reveals: "البريد الموثّق", requests: "القوائم الكاملة", sends: "الرسائل الأولى" },
     refundedN: (n: number) => `${n} مسترجع`, freeN: (n: number) => `${n} تكرار مجاني`, addedN: (n: number) => `أُضيف ${n}`,
     need: "تحتاج ٥ أرصدة لتشغيل الطلب. اشحن رصيدك، ثم أكّد الملخص مرة ثانية.",
@@ -85,7 +85,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             <span className="font-display text-[56px] leading-none font-medium tracking-[-2px]"><span data-credits>{credits}</span> <span className="text-[18px] tracking-normal text-white/70">{t.credits}</span></span>
             <span className="text-[12.5px] text-white/60">{t.vat}</span>
           </div>
-          <Card className="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-4">
+          <Card className="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3">
             {t.costs.map(([icon, k, v]) => (
               <div key={k} className="flex flex-col gap-2 rounded-[14px] bg-surface-3 p-4">
                 <span className="flex size-8 items-center justify-center rounded-[9px] bg-mint text-brand"><Icon name={icon as "search"} size={15} /></span>

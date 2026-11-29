@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app/AppShell";
+import { ListPanel } from "@/components/app/ListPanel";
+import { SearchTop } from "@/components/app/SearchTop";
+import { routeQuery } from "@/lib/preview";
 import { SearchApp, type SearchDefaults } from "@/components/app/SearchApp";
 import { pickLang } from "@/components/site/AuthShell";
 import * as repo from "@/lib/db/repo";
@@ -24,6 +28,23 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const account = await pageAccount(`/search${qs ? `?${qs}` : ""}`);
   const lang = pickLang(p.lang, undefined, account.locale ?? "ar");
   const preset = p.preset && p.preset in PRESETS ? PRESETS[p.preset as UseCaseId] : undefined;
+
+  // A website typed into any search box opens that company.
+  const routed = p.q ? routeQuery(p.q) : null;
+  if (routed?.kind === "company") redirect(`/company/${routed.domain}?lang=${lang}`);
+
+  // Full list: the goal form, as the fifth tab (it used to be /new).
+  if (p.mode === "list") {
+    const credits = await repo.creditBalance(account.id);
+    return (
+      <AppShell account={account} lang={lang} on="search" mode="list" credits={credits}>
+        <div className="flex flex-col gap-6">
+          <SearchTop lang={lang} active="list" heading={false} />
+          <ListPanel account={account} lang={lang} params={{ q: p.q, edit: p.edit, need: p.need }} />
+        </div>
+      </AppShell>
+    );
+  }
 
   const defaults: SearchDefaults = {
     mode: MODES.has(p.mode as SearchMode) ? (p.mode as SearchMode) : preset?.mode ?? (p.q ? "people" : "companies"),

@@ -49,12 +49,12 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
   return (
     <AppShell account={account} lang={lang} on="requests" credits={credits}>
       <div className="flex flex-col gap-6">
-        <PageHeader title={t.title} sub={t.sub} actions={<Btn href={`/new?lang=${lang}`} icon="plus">{t.newReq}</Btn>} />
+        <PageHeader title={t.title} sub={t.sub} actions={<Btn href={`/search?mode=list&lang=${lang}`} icon="plus">{t.newReq}</Btn>} />
 
 
         {rows.length === 0 ? (
           <Empty icon="file-text" title={t.empty} body={t.emptySub}>
-            <Btn href={`/new?lang=${lang}`} icon="sparkles">{t.write}</Btn>
+            <Btn href={`/search?mode=list&lang=${lang}`} icon="sparkles">{t.write}</Btn>
             <span className="pt-2 text-[13px] font-medium text-subtle">{t.orStart}</span>
             <ul className="grid w-full gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {USE_CASES[lang].map((u, i) => <li key={u.id}><Starter href={presetHref(u.id, lang)} icon={u.icon} title={u.name} body={u.example} tone={i} /></li>)}

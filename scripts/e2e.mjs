@@ -228,10 +228,11 @@ await shot("14-search-companies");
 
 // The first company opens in the detail pane; "Find" lists who decides there.
 await page.getByRole("button", { name: /^Find/ }).first().click();
-const revealBtn = page.getByRole("button", { name: "Reveal email" }).first();
-await revealBtn.waitFor();
-step("decision makers listed", String(await page.getByRole("button", { name: "Reveal email" }).count()));
-await revealBtn.click();
+// Free preview (masked names); Unlock is the paid step.
+const unlockBtn = page.locator("[data-testid=unlock]:visible").first();
+await unlockBtn.waitFor();
+step("decision makers previewed (free)", String(await page.locator("[data-testid=preview-row]:visible").count()));
+await unlockBtn.click();
 const revealed = page.locator("main li span.font-latin:visible").filter({ hasText: "@" }).first();
 await revealed.waitFor();
 step("email revealed", await revealed.innerText());

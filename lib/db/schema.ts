@@ -135,9 +135,12 @@ export const people = sqliteTable("people", {
   source: text("source").$type<"seed" | "ai" | "am" | "import" | "provider">().notNull(),
   // Which data provider answered (treg `_treg.served_by`), for provenance.
   servedBy: text("served_by"),
+  // The provider's own id (an Apollo person id), so a free preview can be unlocked later.
+  externalId: text("external_id"),
   updatedAt: isoNow("updated_at"),
 }, (t) => [
   uniqueIndex("people_linkedin_idx").on(t.linkedinUrl),
+  uniqueIndex("people_external_idx").on(t.externalId),
   index("people_email_idx").on(t.email),
   index("people_company_domain_idx").on(t.companyDomain),
 ]);
@@ -495,3 +498,14 @@ export const auditEvents = sqliteTable("audit_events", {
   action: text("action").notNull(),
   detail: text("detail").notNull().default(""),
 }, (t) => [index("audit_entity_idx").on(t.entity)]);
+
+/**
+ * Free previews, counted to cap them: `scope` is "acct:<id>", "ip:<hash>" or
+ * "anon" (all logged-out visitors). No query text is kept.
+ */
+export const previewLog = sqliteTable("preview_log", {
+  id: id(),
+  scope: text("scope").notNull(),
+  kind: text("kind").$type<"people" | "company" | "landing">().notNull(),
+  at: isoNow("at"),
+}, (t) => [index("preview_log_scope_idx").on(t.scope, t.at)]);

@@ -7,6 +7,7 @@ import { AutoSubmitSelect } from "@/components/app/AutoSubmitSelect";
 import { updateLeadAction } from "@/lib/actions";
 import { STAGES, STAGE_LABEL } from "@/lib/crm";
 import * as repo from "@/lib/db/repo";
+import { loadMyRequests } from "@/lib/db/loaders";
 import { pageAccount } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ const C = {
     none: "No leads match this filter.", clear: "Clear",
     head: { person: "Person", company: "Company", email: "Email", saved: "Saved" },
     lockedCell: "Not revealed", verified: "Verified", unconfirmed: "Unconfirmed", notFound: "Not found",
+    suggestTitle: "Find more people like these", suggestBody: "A full list picks the best-fit people for your goal, with why now and a first line. 5 credits, refunded if we find no one.", suggestCta: "Start a full list",
     add: "Add a lead", import: "Import", board: "Board", list: "List", tag: "Tag", nextStep: "Next",
     imported: (n: number, k: number) => `Imported ${n} lead${n === 1 ? "" : "s"}${k ? ` · ${k} row(s) skipped (need a name and a company)` : ""}.`,
     emptyCrm: "Your leads work without sending anything from Intro.",
@@ -34,6 +36,7 @@ const C = {
     none: "ما فيه عملاء بهذا الفلتر.", clear: "مسح",
     head: { person: "الشخص", company: "الشركة", email: "البريد", saved: "تاريخ الحفظ" },
     lockedCell: "لم يُكشف بعد", verified: "موثّق", unconfirmed: "غير مؤكد", notFound: "ما لقيناه",
+    suggestTitle: "تبي ناس زي هؤلاء؟", suggestBody: "القائمة الكاملة تختار أنسب الأشخاص لهدفك، ومع كل واحد ليش الحين وأول سطر. ٥ أرصدة، وترجع إذا ما لقينا أحد.", suggestCta: "ابدأ قائمة كاملة",
     add: "أضف عميلًا", import: "استيراد", board: "لوحة", list: "قائمة", tag: "وسم", nextStep: "التالي",
     imported: (n: number, k: number) => `استوردنا ${n} عميل${k ? ` · تخطينا ${k} صف (يلزم الاسم والشركة)` : ""}.`,
     emptyCrm: "قائمة عملائك تشتغل بدون ما ترسل شيئًا من انترو",
@@ -48,7 +51,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const account = await pageAccount("/leads");
   const lang = pickLang(l, undefined, account.locale ?? "ar");
   const t = C[lang];
-  const [all, credits] = await Promise.all([repo.listLeads(account.id), repo.creditBalance(account.id)]);
+  const [all, credits, mine] = await Promise.all([repo.listLeads(account.id), repo.creditBalance(account.id), loadMyRequests(account.id)]);
+  const suggestList = all.length >= 5 && mine.requests.length === 0;
 
   const show: Show = rawShow === "revealed" || rawShow === "locked" ? rawShow : "all";
   const q = (rawQ ?? "").trim().toLowerCase().slice(0, 80);
@@ -98,6 +102,13 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           </div>
         ) : (
           <>
+            {suggestList && (
+              <a href={`/search?mode=list&lang=${lang}`} data-testid="suggest-list" className="flex flex-wrap items-center gap-3 rounded-[16px] bg-mint px-4 py-3.5 hover:bg-mint/80">
+                <Icon name="file-text" size={16} className="text-brand" />
+                <span className="flex min-w-0 flex-1 flex-col"><strong className="text-[14.5px] text-ink">{t.suggestTitle}</strong><span className="text-[13px] text-ink-2">{t.suggestBody}</span></span>
+                <span className="text-[13.5px] font-medium text-brand">{t.suggestCta}</span>
+              </a>
+            )}
             {imported && <p role="status" className="rounded-[12px] bg-success-soft px-4 py-3 text-[14px] text-success-ink">{t.imported(Number(imported), Number(skipped ?? 0))}</p>}
             <div className="flex flex-wrap items-center gap-2">
               <nav aria-label={t.board} className="flex gap-0.5 rounded-[12px] bg-surface p-1">

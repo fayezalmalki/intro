@@ -51,7 +51,7 @@ export function pathForStart(params: URLSearchParams): string {
     if (q) url.set("q", q);
     return `/new?${url}`;
   }
-  if (params.get("to") === "company") {
+  if (params.get("to") === "company" || params.get("mode") === "company") {
     const domain = cleanDomain(params.get("domain") ?? q);
     return domain ? `/company/${domain}?lang=${lang}` : `/home?lang=${lang}`;
   }
