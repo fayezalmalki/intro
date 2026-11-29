@@ -1,6 +1,6 @@
 import * as repo from "@/lib/db/repo";
 import { isWorkEmail, sameLevel } from "@/lib/goal";
-import { rankPreview } from "@/lib/preview";
+import { likelyOwner, rankPreview } from "@/lib/preview";
 import { previewGate } from "@/lib/preview-gate";
 import { apiAccount } from "@/lib/search/http";
 import type { EmailPerson, PreviewPerson } from "@/lib/sourcing/treg";
@@ -43,7 +43,20 @@ export async function POST(request: Request) {
     }
   }
   await repo.recordPreview([gate.scope], "people");
-  if (!person) return Response.json({ person: null, teammates: [], total: 0 });
+  if (!person) {
+    // No record of this address: still show the company's people (free) and
+    // who the address most likely belongs to, so the page leads somewhere.
+    const domain = e.split("@")[1];
+    let people: PreviewPerson[] = [];
+    let all = 0;
+    if (gate.treg) {
+      const r = await gate.treg.previewPeople({ domains: [domain], perPage: 50 }, { maxCostUsd: 0.01, idempotencyKey: `people-at:${gate.key}:${domain}` }).catch(() => null);
+      people = r?.value ?? []; all = r?.total ?? 0;
+    }
+    const ranked = rankPreview(people);
+    const likely = likelyOwner(e, ranked);
+    return Response.json({ person: null, domain, likely, people: ranked.filter((p) => p !== likely).slice(0, 12), total: all });
+  }
   const ranked = rankPreview(rows);
   const self = ranked.find((p) => p.firstName.toLowerCase() === person!.firstName.toLowerCase() && (!p.title || !person!.title || p.title.toLowerCase().includes(person!.title.toLowerCase().split(" ")[0])));
   return Response.json({ person, self: self ?? null, teammates: ranked.filter((p) => p !== self), total });

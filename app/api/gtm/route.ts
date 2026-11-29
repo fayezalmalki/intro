@@ -12,7 +12,7 @@ import { TregProvider } from "@/lib/sourcing/treg";
 export const dynamic = "force-dynamic";
 
 const TTL_HOURS = 24 * 7;
-const gtmKey = (domain: string, market: string) => `gtm:v2:${domain}:${market}`;
+const gtmKey = (domain: string, market: string) => `gtm:v3:${domain}:${market}`;
 
 /**
  * POST { domain, market } → { plan }. Public. A plan already built is served
@@ -46,7 +46,8 @@ export async function POST(request: Request) {
     plan = await buildPlan(new TregProvider(token), domain, market);
   }
   await repo.recordPreview(scopes, account ? "company" : "landing");
-  if (plan.company) await repo.putCached(gtmKey(domain, market), "gtm", [plan], 0, TTL_HOURS);
+  // A plan without segments is rebuilt sooner, so it fills in once Claude answers.
+  if (plan.company) await repo.putCached(gtmKey(domain, market), "gtm", [plan], 0, plan.segments.length ? TTL_HOURS : 12);
   return Response.json({ plan, cached: false });
 }
 
@@ -57,10 +58,12 @@ function samplePlan(domain: string, market: string): GtmPlan {
     domain, market, builtAt: new Date().toISOString(), notes: [],
     company: { name: domain.split(".")[0].replace(/^\w/, (c) => c.toUpperCase()), domain, description: "Restaurant point of sale and payments for the region.", industry: "Software", size: "501-1000", founded: 2014 },
     competitors: [co("Marn", "marn.com", ["restaurant POS"]), co("Hozma", "hozma.tech", ["cloud POS"]), co("LazyWait", "lazywait.com", ["retail POS"])], competitorTotal: 582,
-    segments: [
+    // Any site but foodics.com walks the no-segments fallback.
+    segments: domain !== "foodics.com" ? [] : [
       { name: "Cloud kitchens and QSR chains", why: "Order errors across branches cost them sales at peak hours.", nameAr: "المطابخ السحابية وسلاسل الوجبات السريعة", whyAr: "أخطاء الطلبات بين الفروع تخسّرهم مبيعات وقت الذروة", roles: ["CTO", "Head of Operations"], exampleDomains: ["kudu.com.sa"], targets: [co("Kudu", "kudu.com.sa", ["fast food", "restaurants"]), co("Herfy", "herfy.com", ["quick service"]), co("Albaik", "albaik.com", ["restaurants"])], total: 1400 },
       { name: "Cafés and specialty coffee", why: "Long queues at peak hours lose them walk-in customers.", nameAr: "المقاهي والقهوة المختصة", whyAr: "الطوابير الطويلة وقت الذروة تطفّش الزبائن", roles: ["Founder", "Operations Manager"], exampleDomains: ["barns.com.sa"], targets: [co("Barn's", "barns.com.sa", ["coffee"]), co("Half Million", "halfmillion.com", ["coffee"])], total: 1100 },
     ],
+    teamAt: [{ firstName: "Hosam", lastMasked: "Al***e", title: "CEO", company: "Foodics", companyDomain: domain, leader: true }], teamTotal: 716,
     people: [{ firstName: "Abdullah", lastMasked: "Al***i", title: "CTO", company: "Kudu", companyDomain: "kudu.com.sa", leader: true }, { firstName: "Saud", lastMasked: "Al***n", title: "COO", company: "Herfy", companyDomain: "herfy.com", leader: true }, { firstName: "Rami", lastMasked: "Kh***l", title: "Head of Operations", company: "Albaik", companyDomain: "albaik.com", leader: true }],
   };
 }
