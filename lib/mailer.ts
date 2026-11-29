@@ -9,7 +9,7 @@ import { env } from "cloudflare:workers";
  *
  * Sent through Cloudflare Email Service (the EMAIL send_email binding).
  */
-const FROM = { name: "intro.sa", email: "noreply@intro.sa" };
+const FROM = { name: "Intro", email: "noreply@intro.sa" };
 const SITE = "https://intro.sa";
 
 interface MailEnv { EMAIL?: SendEmail; IMPROVMX_SMTP_USER?: string; IMPROVMX_SMTP_PASSWORD?: string; OUTREACH_SMTP_USER?: string; OUTREACH_SMTP_PASSWORD?: string }
@@ -29,7 +29,7 @@ export function transportFor(e: MailEnv): "smtp" | "binding" | "log" {
 type Kind = "otp" | "activation_requested" | "activated" | "credit_request" | "follow_up_digest" | "invite_back" | "outreach" | "admin_alert" | "list_ready";
 
 /** Where replies to app mail land: the intro.sa catch-all forwards to the team. */
-const REPLY_TO = { name: "intro.sa", email: "hello@intro.sa" };
+const REPLY_TO = { name: "Intro", email: "hello@intro.sa" };
 
 /** Records each attempt for the monitoring page; never lets logging break sending. */
 async function record(kind: Kind, to: string, transport: "smtp" | "binding" | "log", error?: unknown): Promise<void> {
@@ -82,21 +82,34 @@ async function deliver(to: string, subject: string, html: string, text: string, 
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-/** The brand frame: the red/green mark, the green wordmark, a white card. */
-function layout(dir: "rtl" | "ltr", body: string): string {
-  return `<div dir="${dir}" style="font-family:-apple-system,'Segoe UI','IBM Plex Sans Arabic',Tahoma,sans-serif;background:#F4F4F1;padding:32px 16px">
-  <div style="max-width:480px;margin:0 auto;background:#fff;border:1px solid #E5E6E0;border-radius:16px;padding:28px">
-    <div dir="ltr" style="font-size:20px;font-weight:600;letter-spacing:-0.03em;color:#1D3D33;margin-bottom:22px">
-      <span style="color:#C8432B">&#10077;</span><span style="color:#1D3D33">&#10078;</span> Intro
-    </div>
-    ${body}
-  </div>
-  <p style="text-align:center;color:#8A8D86;font-size:12px;margin-top:16px">intro.sa · Riyadh</p>
+/**
+ * The brand frame, as designed on the pen.dev board (Brand · Email system):
+ * off-white canvas, the real wordmark (PNG — mail clients don't render SVG),
+ * a white card with a 1px border, a short footer. Tables, not flex/grid, so
+ * Outlook and Gmail lay it out the same.
+ */
+const FONT = "-apple-system,'Segoe UI','IBM Plex Sans Arabic',Tahoma,Arial,sans-serif";
+function layout(dir: "rtl" | "ltr", body: string, footer?: string): string {
+  const ar = dir === "rtl";
+  const mark = ar ? { src: `${SITE}/brand/wordmark-ar.png`, w: 78 } : { src: `${SITE}/brand/wordmark-en.png`, w: 96 };
+  const foot = footer ?? (ar ? "انترو · intro.sa · الرياض" : "Intro · intro.sa · Riyadh");
+  return `<div dir="${dir}" style="margin:0;padding:0;background:#F6F6F2">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F6F6F2;font-family:${FONT}">
+  <tr><td align="center" style="padding:32px 16px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px">
+      <tr><td align="center" style="padding:0 0 20px"><img src="${mark.src}" width="${mark.w}" height="32" alt="${ar ? "انترو" : "Intro"}" style="display:block;border:0;height:32px;width:${mark.w}px"></td></tr>
+      <tr><td dir="${dir}" style="background:#FFFFFF;border:1px solid #E3E4DE;border-radius:16px;padding:32px;text-align:${ar ? "right" : "left"};color:#141613;font-size:15px;line-height:1.7">
+        ${body}
+      </td></tr>
+      <tr><td align="center" style="padding:18px 8px 0;color:#6B6F67;font-size:12px;line-height:1.6">${foot}</td></tr>
+    </table>
+  </td></tr>
+</table>
 </div>`;
 }
 
 const button = (href: string, label: string) =>
-  `<a href="${href}" style="display:inline-block;background:#1D3D33;color:#fff;text-decoration:none;border-radius:999px;padding:12px 22px;font-weight:500">${label}</a>`;
+  `<a href="${href}" style="display:inline-block;background:#1D3D33;color:#FFFFFF;text-decoration:none;border-radius:999px;padding:12px 22px;font-weight:600;font-size:15px">${label}</a>`;
 
 /** Sign-in code. Better Auth hands us only the address, so it carries both languages. */
 export async function sendOtpEmail(to: string, code: string): Promise<void> {
@@ -106,11 +119,13 @@ export async function sendOtpEmail(to: string, code: string): Promise<void> {
     `${code} — رمز الدخول إلى انترو · your Intro sign-in code`,
     layout(
       "rtl",
-      `<h1 style="font-size:20px;margin:0 0 8px;color:#141613">رمز الدخول</h1>
-       <p style="color:#575B54;line-height:1.8;margin:0">أدخل الرمز لإكمال تسجيل الدخول. صالح لمدة ١٠ دقائق.</p>
-       <div dir="ltr" style="font-size:32px;font-weight:600;letter-spacing:8px;text-align:center;background:#F4F4F1;border-radius:12px;padding:18px;margin:22px 0;color:#141613">${code}</div>
-       <p dir="ltr" style="color:#575B54;line-height:1.6;text-align:left;margin:0">Enter this code to finish signing in. It expires in 10 minutes.</p>
-       <p style="color:#8A8D86;font-size:13px;margin:18px 0 0">إذا ما طلبت هذا الرمز، تجاهل الرسالة. · If you didn't ask for it, ignore this email.</p>`,
+      `<h1 style="font-size:22px;margin:0 0 8px;color:#141613">رمز الدخول</h1>
+       <p style="color:#3A3D37;line-height:1.8;margin:0">أدخل الرمز لإكمال تسجيل الدخول. صالح لمدة ١٠ دقائق.</p>
+       <div dir="ltr" style="font-size:34px;font-weight:600;letter-spacing:8px;text-align:center;background:#E4EFE8;border-radius:14px;padding:18px;margin:22px 0;color:#1D3D33;font-family:'SFMono-Regular',Menlo,Consolas,monospace">${code}</div>
+       <p dir="ltr" style="color:#3A3D37;line-height:1.6;text-align:left;margin:0">Enter this code to finish signing in. It expires in 10 minutes.</p>
+       <p style="color:#6B6F67;font-size:13px;margin:18px 0 0">ما طلبت هذا الرمز؟ تجاهل الرسالة، وحسابك بأمان.</p>
+       <p dir="ltr" style="color:#6B6F67;font-size:13px;margin:4px 0 0;text-align:left">Didn't ask for it? Ignore this email — your account is safe.</p>`,
+      "وصلتك لأنك طلبت الدخول إلى انترو · You got this because you asked to sign in to Intro",
     ),
     `رمز الدخول إلى انترو: ${code} (صالح ١٠ دقائق)\nYour Intro sign-in code: ${code} (expires in 10 minutes)`,
   );
@@ -133,12 +148,12 @@ export async function sendActivationRequested(
   await send(
     "activation_requested",
     admins,
-    `طلب تفعيل إرسال: ${account.displayName}`,
+    `Intro · طلب تفعيل إرسال: ${account.displayName}`,
     layout(
       "rtl",
-      `<h1 style="font-size:20px;margin:0 0 14px;color:#141613">طلب تفعيل إرسال جديد</h1>
+      `<h1 style="font-size:22px;margin:0 0 14px;color:#141613">طلب تفعيل إرسال جديد</h1>
        <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:22px">
-         ${rows.map(([k, v]) => `<tr><td style="color:#8A8D86;padding:6px 0;width:90px">${k}</td><td style="color:#141613;padding:6px 0" dir="auto">${esc(v!)}</td></tr>`).join("")}
+         ${rows.map(([k, v]) => `<tr><td style="color:#6B6F67;padding:6px 0;width:90px">${k}</td><td style="color:#141613;padding:6px 0" dir="auto">${esc(v!)}</td></tr>`).join("")}
        </table>
        ${button(`${SITE}/am/team`, "راجع الطلب")}`,
     ),
@@ -155,8 +170,8 @@ export async function sendActivated(to: string, name: string, locale: "ar" | "en
       "You can send through Intro",
       layout(
         "ltr",
-        `<h1 style="font-size:20px;margin:0 0 8px;color:#141613">You're cleared to send, ${esc(name)}.</h1>
-         <p style="color:#575B54;line-height:1.7;margin:0 0 22px">Your account is verified${credits ? ` and ${credits} credits are on it` : ""}. Open any lead and press "Send through Intro" — it goes out as "you via Intro", replies come to your inbox, up to 10 a day. Your own email keeps working too.</p>
+        `<h1 style="font-size:22px;margin:0 0 8px;color:#141613">You're cleared to send, ${esc(name)}.</h1>
+         <p style="color:#3A3D37;line-height:1.7;margin:0 0 22px">Your account is verified${credits ? ` and ${credits} credits are on it` : ""}. Open any lead and press "Send through Intro" — it goes out as "you via Intro", replies come to your inbox, up to 10 a day. Your own email keeps working too.</p>
          ${button(`${SITE}/leads?lang=en`, "Open my leads")}`,
       ),
       `You can now send through Intro. Open any lead and press "Send through Intro". ${SITE}/leads`,
@@ -166,11 +181,11 @@ export async function sendActivated(to: string, name: string, locale: "ar" | "en
   await send(
     "activated",
     to,
-    "تقدر ترسل عبر انترو",
+    "صار تقدر ترسل عبر انترو",
     layout(
       "rtl",
-      `<h1 style="font-size:20px;margin:0 0 8px;color:#141613">أهلًا ${esc(name)}، صار تقدر ترسل.</h1>
-       <p style="color:#575B54;line-height:1.8;margin:0 0 22px">تم توثيق حسابك${credits ? ` وأضفنا لك ${creditsAr(credits)}` : ""}. افتح أي عميل واضغط «أرسلها عبر انترو»، وتطلع باسمك عبر انترو والردود توصل بريدك، بحد 10 رسائل يوميًا. وبريدك الشخصي يشتغل عادي.</p>
+      `<h1 style="font-size:22px;margin:0 0 8px;color:#141613">أهلًا ${esc(name)}، صار تقدر ترسل.</h1>
+       <p style="color:#3A3D37;line-height:1.8;margin:0 0 22px">تم توثيق حسابك${credits ? ` وأضفنا لك ${creditsAr(credits)}` : ""}. افتح أي عميل واضغط «أرسلها عبر انترو»، وتطلع باسمك عبر انترو والردود توصل بريدك، بحد 10 رسائل يوميًا. وبريدك الشخصي يشتغل عادي.</p>
        ${button(`${SITE}/leads?lang=ar`, "افتح عملائي")}`,
     ),
     `تقدر الحين ترسل عبر انترو. افتح أي عميل واضغط «أرسلها عبر انترو». ${SITE}/leads`,
@@ -183,9 +198,9 @@ export async function sendCreditRequest(admins: string[], account: { displayName
   await send(
     "credit_request",
     admins,
-    `طلب رصيد: ${account.displayName} (${pack})`,
-    layout("rtl", `<h1 style="font-size:20px;margin:0 0 10px;color:#141613">طلب شحن رصيد</h1>
-      <p style="color:#575B54;line-height:1.8;margin:0 0 18px" dir="auto">${esc(account.displayName)} · ${esc(account.email)}${account.company ? ` · ${esc(account.company)}` : ""}<br>الباقة: ${esc(pack)}</p>
+    `Intro · طلب رصيد: ${account.displayName} (${pack})`,
+    layout("rtl", `<h1 style="font-size:22px;margin:0 0 10px;color:#141613">طلب شحن رصيد</h1>
+      <p style="color:#3A3D37;line-height:1.8;margin:0 0 18px" dir="auto">${esc(account.displayName)} · ${esc(account.email)}${account.company ? ` · ${esc(account.company)}` : ""}<br>الباقة: ${esc(pack)}</p>
       ${button(`${SITE}/am/team`, "امنح الرصيد")}`),
     `طلب رصيد من ${account.displayName} <${account.email}> — ${pack}. ${SITE}/am/team`,
   );
@@ -201,8 +216,8 @@ export async function sendFollowUpDigest(
     ? (ar ? `الخطوة التالية: ${n || "—"}` : `Next step: ${n || "—"}`)
     : (ar ? (n >= 2 ? "آخر رسالة" : "المتابعة الأولى") : n >= 2 ? "Last note" : "Follow-up 1");
   const rows = leads.slice(0, 10).map((l) =>
-    `<tr><td style="padding:10px 0;border-top:1px solid #EEEEEA"><a href="${SITE}/leads/${l.id}?lang=${ar ? "ar" : "en"}" style="color:#141613;text-decoration:none;font-weight:600">${esc(l.name)}</a><div style="color:#696D66;font-size:13px">${esc(l.company)} · ${step(l.step)}</div></td></tr>`).join("");
-  const more = leads.length > 10 ? (ar ? `<p style="color:#696D66">و${leads.length - 10} غيرهم في التطبيق.</p>` : `<p style="color:#696D66">And ${leads.length - 10} more in the app.</p>`) : "";
+    `<tr><td style="padding:10px 0;border-top:1px solid #E3E4DE"><a href="${SITE}/leads/${l.id}?lang=${ar ? "ar" : "en"}" style="color:#141613;text-decoration:none;font-weight:600">${esc(l.name)}</a><div style="color:#6B6F67;font-size:13px">${esc(l.company)} · ${step(l.step)}</div></td></tr>`).join("");
+  const more = leads.length > 10 ? (ar ? `<p style="color:#6B6F67">و${leads.length - 10} غيرهم في التطبيق.</p>` : `<p style="color:#6B6F67">And ${leads.length - 10} more in the app.</p>`) : "";
   const tasks = leads.some((l) => typeof l.step === "string");
   const subject = tasks
     ? (ar ? `${leads.length} متابعة مستحقة اليوم` : `${leads.length} thing${leads.length === 1 ? "" : "s"} due today`)
@@ -212,14 +227,15 @@ export async function sendFollowUpDigest(
     to,
     subject,
     layout(ar ? "rtl" : "ltr", ar
-      ? `<h1 style="font-size:20px;margin:0 0 8px;color:#141613">صباح الخير ${esc(name)}</h1>
-         <p style="color:#575B54;line-height:1.8;margin:0 0 10px">كتبنا لك هذي المتابعات. افتح كل وحدة وأرسلها من بريدك.</p>
+      ? `<h1 style="font-size:22px;margin:0 0 8px;color:#141613">صباح الخير ${esc(name)}</h1>
+         <p style="color:#3A3D37;line-height:1.8;margin:0 0 10px">كتبنا لك هذي المتابعات. افتح كل وحدة وأرسلها من بريدك.</p>
          <table style="width:100%;border-collapse:collapse">${rows}</table>${more}
          <div style="margin-top:20px">${button(`${SITE}/home?lang=ar`, "افتح متابعاتي")}</div>`
-      : `<h1 style="font-size:20px;margin:0 0 8px;color:#141613">Good morning, ${esc(name)}</h1>
-         <p style="color:#575B54;line-height:1.7;margin:0 0 10px">These follow-ups are drafted and ready. Open each one and send it from your email.</p>
+      : `<h1 style="font-size:22px;margin:0 0 8px;color:#141613">Good morning, ${esc(name)}</h1>
+         <p style="color:#3A3D37;line-height:1.7;margin:0 0 10px">These follow-ups are drafted and ready. Open each one and send it from your email.</p>
          <table style="width:100%;border-collapse:collapse">${rows}</table>${more}
-         <div style="margin-top:20px">${button(`${SITE}/home?lang=en`, "Open my follow-ups")}</div>`),
+         <div style="margin-top:20px">${button(`${SITE}/home?lang=en`, "Open my follow-ups")}</div>`,
+      ar ? `وصلتك لأن التذكيرات مفعّلة · <a href="${SITE}/settings?lang=ar" style="color:#6B6F67">الإعدادات</a>` : `You get this because reminders are on · <a href="${SITE}/settings?lang=en" style="color:#6B6F67">Settings</a>`),
     `${subject}\n${leads.map((l) => `- ${l.name} (${l.company}): ${SITE}/leads/${l.id}`).join("\n")}`,
   );
 }
@@ -234,15 +250,15 @@ export async function sendInviteBack(to: string): Promise<void> {
     "invite_back",
     to,
     subject,
-    layout("rtl", `<h1 style="font-size:20px;margin:0 0 8px;color:#141613">رمز الدخول ما وصلك؟ انحلّت المشكلة</h1>
-       <p style="color:#575B54;line-height:1.8;margin:0 0 18px">حاولت تدخل انترو وما وصلك رمز الدخول. كان عندنا خلل في إرسال الرموز وانحلّ الحين. ادخل مرة ثانية ويوصلك رمز جديد خلال ثواني. نعتذر عن الإزعاج.</p>
+    layout("rtl", `<h1 style="font-size:22px;margin:0 0 8px;color:#141613">رمز الدخول ما وصلك؟ انحلّت المشكلة</h1>
+       <p style="color:#3A3D37;line-height:1.8;margin:0 0 18px">حاولت تدخل انترو وما وصلك رمز الدخول. كان عندنا خلل في إرسال الرموز وانحلّ الحين. ادخل مرة ثانية ويوصلك رمز جديد خلال ثواني. نعتذر عن الإزعاج.</p>
        ${button(`${SITE}/login?lang=ar`, "ادخل انترو")}
-       <div dir="ltr" style="border-top:1px solid #EEEEEA;margin-top:24px;padding-top:18px;text-align:left">
-         <p style="color:#575B54;line-height:1.7;margin:0 0 14px">You tried to sign in to Intro and your code never arrived. We had a problem sending codes — it's fixed now. Sign in again and a new code arrives within seconds. Sorry about that.</p>
+       <div dir="ltr" style="border-top:1px solid #E3E4DE;margin-top:24px;padding-top:18px;text-align:left">
+         <p style="color:#3A3D37;line-height:1.7;margin:0 0 14px">You tried to sign in to Intro and your code never arrived. We had a problem sending codes — it's fixed now. Sign in again and a new code arrives within seconds. Sorry about that.</p>
          ${button(`${SITE}/login?lang=en`, "Sign in to Intro")}
        </div>
-       <p style="color:#8A8D86;font-size:13px;margin:22px 0 0">فريق انترو · The Intro team — رد على هالإيميل إذا احتجت شي · just reply if you need anything.</p>`),
-    `رمز الدخول ما وصلك؟ انحلّت المشكلة. ادخل مرة ثانية: ${SITE}/login?lang=ar\n\nYour sign-in code never arrived — it's fixed now. Sign in again: ${SITE}/login?lang=en\n\nThe intro.sa team`,
+       <p style="color:#6B6F67;font-size:13px;margin:22px 0 0">فريق انترو · The Intro team — رد على هالإيميل إذا احتجت شي · just reply if you need anything.</p>`),
+    `رمز الدخول ما وصلك؟ انحلّت المشكلة. ادخل مرة ثانية: ${SITE}/login?lang=ar\n\nYour sign-in code never arrived — it's fixed now. Sign in again: ${SITE}/login?lang=en\n\nThe Intro team`,
     REPLY_TO,
   );
 }
@@ -265,11 +281,11 @@ export async function sendOutreach(input: {
   if (!e.OUTREACH_SMTP_USER || !e.OUTREACH_SMTP_PASSWORD) throw new Error("outreach_not_configured");
   const who = input.senderCompany ? `${input.senderName} (${input.senderCompany})` : input.senderName;
   const footerText = input.lang === "ar"
-    ? `أرسلها ${who} عبر intro.sa. ما تبي رسائل منه؟ ${input.optOutUrl}`
+    ? `أرسلها ${who} عبر انترو. ما تبي رسائل منه؟ ${input.optOutUrl}`
     : `Sent by ${who} via Intro. Don't want messages like this? ${input.optOutUrl}`;
   const body = esc(input.body).replace(/\n/g, "<br>");
   const html = `<div dir="${input.lang === "ar" ? "rtl" : "ltr"}" style="font-family:-apple-system,'Segoe UI','IBM Plex Sans Arabic',Tahoma,sans-serif;font-size:15px;line-height:1.7;color:#141613">${body}
-    <p style="margin-top:28px;color:#8A8D86;font-size:12px">${esc(footerText.replace(input.optOutUrl, "")).trim()} <a href="${input.optOutUrl}" style="color:#8A8D86">${input.lang === "ar" ? "إلغاء الاشتراك" : "Opt out"}</a></p></div>`;
+    <p style="margin-top:28px;color:#6B6F67;font-size:12px">${esc(footerText.replace(input.optOutUrl, "")).trim()} <a href="${input.optOutUrl}" style="color:#6B6F67">${input.lang === "ar" ? "إلغاء الاشتراك" : "Opt out"}</a></p></div>`;
   const { WorkerMailer } = await import("worker-mailer");
   try {
     await WorkerMailer.send(
@@ -297,12 +313,12 @@ export async function sendOutreach(input: {
 /** To admins: what went wrong in the last day (lib/alerts.ts). */
 export async function sendAdminAlert(admins: string[], lines: string[], details: string[]): Promise<void> {
   const list = lines.map((l) => `<li style="margin:4px 0">${esc(l)}</li>`).join("");
-  const more = details.length ? `<p style="color:#575B54;margin:16px 0 6px">Latest errors:</p><pre style="white-space:pre-wrap;font-size:12px;background:#F4F4F1;padding:10px;border-radius:8px">${esc(details.join("\n"))}</pre>` : "";
+  const more = details.length ? `<p style="color:#3A3D37;margin:16px 0 6px">Latest errors:</p><pre style="white-space:pre-wrap;font-size:12px;background:#F4F4F1;padding:10px;border-radius:8px">${esc(details.join("\n"))}</pre>` : "";
   await send(
     "admin_alert",
     admins,
     `Intro needs a look: ${lines[0]}`,
-    layout("ltr", `<h1 style="font-size:19px;margin:0 0 10px;color:#141613">In the last 24 hours</h1><ul style="padding-left:18px;color:#141613;line-height:1.6">${list}</ul>${more}
+    layout("ltr", `<h1 style="font-size:22px;margin:0 0 10px;color:#141613">In the last 24 hours</h1><ul style="padding-left:18px;color:#141613;line-height:1.6">${list}</ul>${more}
       <div style="margin-top:18px">${button(`${SITE}/am/metrics`, "Open the dashboard")}</div>`),
     `In the last 24 hours:\n- ${lines.join("\n- ")}\n\n${details.join("\n")}\n\n${SITE}/am/metrics`,
   );
@@ -320,21 +336,21 @@ export async function sendListReady(input: {
   const url = `${SITE}/requests/${input.requestId}?lang=${ar ? "ar" : "en"}`;
   const first = esc(input.name.split(/\s+/)[0] ?? input.name);
   const people = input.top.slice(0, 3).map((p) =>
-    `<tr><td style="padding:9px 0;border-top:1px solid #EEEEEA"><strong style="color:#141613">${esc(p.name)}</strong><div style="color:#696D66;font-size:13px">${esc([p.title, p.company].filter(Boolean).join(" · "))}</div></td></tr>`).join("");
+    `<tr><td style="padding:9px 0;border-top:1px solid #E3E4DE"><strong style="color:#141613">${esc(p.name)}</strong><div style="color:#6B6F67;font-size:13px">${esc([p.title, p.company].filter(Boolean).join(" · "))}</div></td></tr>`).join("");
   const found = input.count > 0;
   const subject = found
     ? (ar ? `قائمتك جاهزة: ${input.count} أشخاص` : `Your list is ready: ${input.count} people`)
     : (ar ? "ما لقينا مطابقات لطلبك، ورجّعنا رصيدك" : "No strong matches for your request — credits returned");
   const body = ar
     ? (found
-      ? `<h1 style="font-size:20px;margin:0 0 8px;color:#141613">هلا ${first}، قائمتك جاهزة</h1><p style="color:#575B54;line-height:1.8;margin:0 0 14px">لقينا ${input.count} أشخاص لطلبك «${esc(input.goal)}»، ومع كل واحد ليش يناسبك وأول سطر تبدأ فيه.</p><table width="100%" style="border-collapse:collapse;margin-bottom:18px">${people}</table>${button(url, "افتح القائمة")}`
-      : `<h1 style="font-size:20px;margin:0 0 8px;color:#141613">هلا ${first}</h1><p style="color:#575B54;line-height:1.8;margin:0 0 18px">ما لقينا مطابقات قوية لطلبك «${esc(input.goal)}»، ورجّعنا رصيد الطلب. جرّب تختار قطاعًا أو منصبًا ثاني.</p>${button(url, "عدّل الطلب")}`)
+      ? `<h1 style="font-size:22px;margin:0 0 8px;color:#141613">هلا ${first}، قائمتك جاهزة</h1><p style="color:#3A3D37;line-height:1.8;margin:0 0 14px">لقينا ${input.count} أشخاص لطلبك «${esc(input.goal)}»، ومع كل واحد ليش يناسبك وأول سطر تبدأ فيه.</p><table width="100%" style="border-collapse:collapse;margin-bottom:18px">${people}</table>${button(url, "افتح القائمة")}`
+      : `<h1 style="font-size:22px;margin:0 0 8px;color:#141613">هلا ${first}</h1><p style="color:#3A3D37;line-height:1.8;margin:0 0 18px">ما لقينا مطابقات قوية لطلبك «${esc(input.goal)}»، ورجّعنا رصيد الطلب. جرّب تختار قطاعًا أو منصبًا ثاني.</p>${button(url, "عدّل الطلب")}`)
     : (found
-      ? `<h1 style="font-size:20px;margin:0 0 8px;color:#141613">Hi ${first}, your list is ready</h1><p style="color:#575B54;line-height:1.7;margin:0 0 14px">We found ${input.count} people for “${esc(input.goal)}”, each with why they fit and a first line to open with.</p><table width="100%" style="border-collapse:collapse;margin-bottom:18px">${people}</table>${button(url, "Open the list")}`
-      : `<h1 style="font-size:20px;margin:0 0 8px;color:#141613">Hi ${first}</h1><p style="color:#575B54;line-height:1.7;margin:0 0 18px">We couldn't find strong matches for “${esc(input.goal)}”, so the request's credits are back on your account. Try another sector or role.</p>${button(url, "Refine the request")}`);
+      ? `<h1 style="font-size:22px;margin:0 0 8px;color:#141613">Hi ${first}, your list is ready</h1><p style="color:#3A3D37;line-height:1.7;margin:0 0 14px">We found ${input.count} people for “${esc(input.goal)}”, each with why they fit and a first line to open with.</p><table width="100%" style="border-collapse:collapse;margin-bottom:18px">${people}</table>${button(url, "Open the list")}`
+      : `<h1 style="font-size:22px;margin:0 0 8px;color:#141613">Hi ${first}</h1><p style="color:#3A3D37;line-height:1.7;margin:0 0 18px">We couldn't find strong matches for “${esc(input.goal)}”, so the request's credits are back on your account. Try another sector or role.</p>${button(url, "Refine the request")}`);
   const footer = ar
-    ? `<p style="color:#8A8D86;font-size:12px;margin-top:22px">ما تبي هذي الرسائل؟ <a href="${SITE}/settings?lang=ar" style="color:#8A8D86">غيّرها من الإعدادات</a>.</p>`
-    : `<p style="color:#8A8D86;font-size:12px;margin-top:22px">Don't want these? <a href="${SITE}/settings?lang=en" style="color:#8A8D86">Change it in settings</a>.</p>`;
+    ? `<p style="color:#6B6F67;font-size:12px;margin-top:22px">ما تبي هذي الرسائل؟ <a href="${SITE}/settings?lang=ar" style="color:#6B6F67">غيّرها من الإعدادات</a>.</p>`
+    : `<p style="color:#6B6F67;font-size:12px;margin-top:22px">Don't want these? <a href="${SITE}/settings?lang=en" style="color:#6B6F67">Change it in settings</a>.</p>`;
   const text = `${subject}\n\n${input.top.slice(0, 3).map((p) => `- ${p.name} · ${p.title} · ${p.company}`).join("\n")}\n\n${url}`;
   await send("list_ready", input.to, subject, layout(ar ? "rtl" : "ltr", body + footer), text);
 }
