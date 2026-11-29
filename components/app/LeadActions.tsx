@@ -11,7 +11,7 @@ type Signal = SignalItem;
 const C = {
   en: {
     email: "Email", reveal: "Reveal verified email · 1 credit", revealing: "Looking up…", copy: "Copy", copied: "Copied",
-    status: { valid: "Verified", risky: "Unconfirmed — may bounce", invalid: "Invalid", not_found: "We couldn't find a work email. Your credit was refunded." } as Record<string, string>,
+    status: { valid: "Verified", risky: "Unconfirmed, may bounce", invalid: "Invalid", not_found: "We couldn't find a work email. Your credit was refunded." } as Record<string, string>,
     news: "What's happening", getNews: "Find recent news", gettingNews: "Searching news…", noNews: "No recent news found.",
     opener: "First message", openerHint: "Edit it, then copy it or open it in your email.", openMail: "Open in email", copyMsg: "Copy message",
     subject: (c: string) => `Quick question about ${c}`,
@@ -21,13 +21,13 @@ const C = {
     due: (d: string) => `Due ${d}`, dueNow: "Due today", sentOn: (d: string) => `First sent ${d}`,
     openMine: "Open in my email", sentIt: "Sent it?", yesSent: "Yes, mark as sent", notYet: "Not yet", otherWay: "I sent it another way",
     replied: "They replied", meeting: "Booked a meeting", closeIt: "Not interested", reopen: "Reopen",
-    done: "No reply after two follow-ups. Close it, or wait — replies often come late.",
-    repliedNote: "Great — reply from your email. Mark a meeting when it's booked.", meetingNote: "Meeting booked. Good luck!", closedNote: "Closed. Reopen any time.",
-    needEmail: "Reveal their email to open this in your mail app — or copy the message.",
+    done: "No reply after two follow-ups. Close it, or wait: replies often come late.",
+    repliedNote: "They replied. Answer from your email, and mark the meeting once it's booked.", meetingNote: "Meeting booked.", closedNote: "Closed. Reopen any time.",
+    needEmail: "Reveal their email to open this in your mail app, or copy the message.",
     nextDue: (d: string) => `Next follow-up drafted for ${d}. We'll remind you.`,
-    viaIntro: "Send through Intro", sendingVia: "Sending…", sentVia: "Sent through Intro — replies come to your email.",
+    viaIntro: "Send through Intro", sendingVia: "Sending…", sentVia: "Sent through Intro. Replies come to your email.",
     viaHint: (n: string) => `From "${n} via Intro" · replies go to your email`, verifyVia: "Verify to send through Intro", failedVia: "We couldn't deliver it. Try your own email.",
-    errors: { insufficient_credits: "You're out of credits — top up from Billing.", unavailable: "Live data isn't connected yet.", budget: "Today's search limit is reached.", upstream: "Our providers didn't answer — try again." } as Record<string, string>,
+    errors: { insufficient_credits: "You're out of credits. Top up in Billing.", unavailable: "Live data isn't connected yet.", budget: "Today's search limit is reached.", upstream: "Our data providers didn't answer. Try again." } as Record<string, string>,
   },
   ar: {
     email: "البريد", reveal: "اكشف البريد الموثّق · رصيد واحد", revealing: "نبحث عن البريد…", copy: "نسخ", copied: "تم النسخ",

@@ -9,7 +9,7 @@ export type TopMode = "companies" | "people" | "person" | "news" | "list";
 
 const C = {
   en: {
-    title: "Search", sub: "Type a role, a company's website, a work email, or your goal — we'll take it from there.",
+    title: "Search", sub: "Type a role, a company's website, a work email, or your goal, and we'll take it from there.",
     ph: "e.g. head of claims · foodics.com · name@company.com · get hired at tabby.ai in product", go: "Go", reading: "Reading…",
     modes: { people: "People", companies: "Companies", person: "A person", news: "News", list: "Full list" } as Record<TopMode, string>,
     hints: { people: "Free preview", companies: "1 credit", person: "1 credit", news: "1 credit", list: "5 credits" } as Record<TopMode, string>,

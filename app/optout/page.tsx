@@ -19,7 +19,7 @@ export default async function OptOutPage({ searchParams }: { searchParams: Promi
         ) : done ? (
           <>
             <h1 style={{ fontSize: 20 }}>تم. ما بتوصلك رسائل عبر انترو.</h1>
-            <p dir="ltr">Done — you won&apos;t receive messages sent through Intro at <b>{email}</b>.</p>
+            <p dir="ltr">Done. You won&apos;t receive messages sent through Intro at <b>{email}</b>.</p>
           </>
         ) : (
           <>

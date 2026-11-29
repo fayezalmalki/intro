@@ -20,9 +20,9 @@ const C = {
     title: "Your full lists", sub: "Every goal you've handed us, and where it stands.", newReq: "New list",
     open: "Open", people: (n: number) => `${n} people`, sent: (n: number) => `${n} contacted`,
     kpis: { open: "Open", matched: "People found", sent: "Contacted", replies: "Reply rate" },
-    empty: "No requests yet", emptySub: "Describe a goal in one sentence — we'll find the people, explain why each matters now, and draft the first message.",
+    empty: "No requests yet", emptySub: "Describe a goal in one sentence. We'll find the people, explain why each matters now, and draft the first message.",
     write: "Write a goal", orStart: "Or start from one of these",
-    observer: "Activate sending to reach out under your name.", observerPending: "Activation is under review — we'll email you.",
+    observer: "Activate sending to reach out under your name.", observerPending: "Activation is under review. We'll email you.",
     observerSub: "You can still create requests, see matches, and reveal verified emails.", activate: "Activate sending",
   },
   ar: {
@@ -66,7 +66,7 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
             <ul className="flex flex-col gap-2">
               {rows.map((r) => {
                 const none = noMatches(db, r.id);
-                const s = none ? { tone: "accent" as const, en: "No matches — refine", ar: "ما لقينا تطابق — عدّل الطلب" } : REQUEST_STATUS[r.status];
+                const s = none ? { tone: "accent" as const, en: "No matches, refine it", ar: "ما لقينا تطابق، عدّل القائمة" } : REQUEST_STATUS[r.status];
                 const matched = matchedIn(db, r.id);
                 const contacted = db.outreach.filter((o) => o.requestId === r.id && o.status !== "none").length;
                 return (

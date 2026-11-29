@@ -19,7 +19,7 @@ const C = {
   en: {
     hi: "What's your company's website?", sub: "We read it and suggest who buys from you and who decides there. No company? Paste your LinkedIn instead.",
     sourcePh: "yourcompany.sa  or  linkedin.com/in/you",
-    buyers: "Who likely buys from you", decides: "Decides:", useBuyers: "Use this", orPick: "or pick your own below", read: "Read it", reading: "Reading…", skip: "Skip — I'll type it",
+    buyers: "Who likely buys from you", decides: "Decides:", useBuyers: "Use this", orPick: "or pick your own below", read: "Read it", reading: "Reading…", skip: "Skip, I'll type it",
     sourceHint: "Free. We only read public information, once, to set up your account.",
     errors: { bad_source: "Paste a LinkedIn profile link (linkedin.com/in/…) or a website (company.sa).", not_found: "We couldn't read that page. Check the link, or skip and type it.", limit: "You've used your reads. Type your details instead.", unavailable: "Reading isn't available right now. Type your details instead.", upstream: "That didn't work. Try again, or skip and type it." } as Record<string, string>,
     readLinkedin: (n: string) => `Read ${n}'s LinkedIn`, readWebsite: (n: string) => `Read ${n}'s website`, typed: "Your details",
@@ -30,7 +30,7 @@ const C = {
     q1: (n: string) => `What are you after${n ? `, ${n}` : ""}?`, q2: "Which sector, and where?", q3: "Who do you want to reach?",
     anySector: "Any sector", market: "Market",
     finish: "Show me who to talk to", finishing: "Setting up your first search…",
-    after: ["Search companies in your sector", "Find who decides there", "Verified emails, 1 credit each — refunded if not found"],
+    after: ["Search companies in your sector", "Find who decides there", "Verified emails, 1 credit each, refunded if not found"],
     stepOf: (a: number, b: number) => `${a} of ${b}`,
   },
   ar: {

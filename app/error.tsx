@@ -15,7 +15,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
     <StatusPage
       icon="refresh"
       ar={{ title: "صار خطأ غير متوقع", body: "سجّلنا التفاصيل. جرّب مرة ثانية، وإذا تكرر تواصل معنا على hello@intro.sa." }}
-      en={{ title: "Something went wrong", body: "We've logged it. Try again — if it keeps happening, write to hello@intro.sa." }}
+      en={{ title: "This page didn't load", body: "We've logged the error. Try again, and if it keeps happening, write to hello@intro.sa." }}
     >
       <button type="button" onClick={reset} className={`${statusBtn} bg-brand text-white hover:bg-brand-2`}>حاول مرة ثانية · Try again</button>
       <a href="/home" className={`${statusBtn} bg-white text-ink outline outline-1 -outline-offset-1 outline-line`}>الرئيسية · Home</a>

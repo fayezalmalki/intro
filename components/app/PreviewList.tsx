@@ -10,7 +10,7 @@ type Unlocked = { leadId?: string; busy?: boolean; name?: string; linkedinUrl?: 
 const C = {
   en: {
     unlock: "Unlock", oneCredit: "1 credit", unlocking: "Unlocking…", topUp: "Top up to unlock", leader: "Decision maker",
-    hasEmail: "Work email available", open: "Open lead", notFound: "No work email on file", refunded: "Couldn't find them — credit returned",
+    hasEmail: "Work email available", open: "Open lead", notFound: "No work email on file", refunded: "Couldn't find them. Credit returned.",
     status: { valid: "Verified", risky: "Unconfirmed", not_found: "No email" } as Record<string, string>,
     hint: "Unlock shows the full name, LinkedIn and a work email when there is one, and saves them to your leads.",
     failed: "Couldn't unlock right now. Try again.",

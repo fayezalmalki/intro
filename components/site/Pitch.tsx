@@ -47,7 +47,7 @@ function Header({ t, signedIn }: { t: PitchCopy; signedIn: boolean }) {
       <Container className="flex h-16 items-center gap-3 sm:gap-6">
         <a href={home} aria-label={t.locale === "ar" ? "انترو" : "Intro"}><Wordmark lang={t.locale} className={t.locale === "ar" ? "h-[30px] sm:h-[34px]" : "h-[22px] sm:h-[26px]"} /></a>
         <nav aria-label={t.locale === "ar" ? "أقسام الصفحة" : "Page sections"} className="hidden items-center gap-1 md:flex">
-          {([["#how", n.how], ["#products", t.locale === "ar" ? "المنتجات" : "Products"], ["#pricing", n.pricing], ["#faq", n.faq]] as const).map(([href, label]) => (
+          {([["#how", n.how], ["#products", t.locale === "ar" ? "المنتجات" : "Products"], [`/gtm?lang=${t.locale}`, t.locale === "ar" ? "خطة السوق" : "GTM plan"], ["#pricing", n.pricing], ["#faq", n.faq]]).map(([href, label]) => (
             <a key={href} href={href} className="rounded-full px-3 py-1.5 text-[14px] font-medium text-muted hover:bg-surface hover:text-ink">{label}</a>
           ))}
         </nav>

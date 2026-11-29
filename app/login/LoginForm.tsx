@@ -9,7 +9,7 @@ type Providers = { google: boolean };
 const COPY = {
   en: {
     title: "Welcome to Intro",
-    sub: "Sign in with your email. We'll send you a 6-digit code — no password to remember.",
+    sub: "Sign in with your email. We'll send a 6-digit code, so there's no password to remember.",
     google: "Continue with Google",
     or: "or with email",
     email: "Work email",
