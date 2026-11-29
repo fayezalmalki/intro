@@ -258,6 +258,31 @@ await Promise.all([page.waitForURL(/requested=starter/), page.click("[data-testi
 step("credit pack requested", new URL(page.url()).search);
 await shot("17-billing");
 
+// 13. landing v2 (preview): Unlock while signed out → sign in → the person
+//     unlocks on arrival, before onboarding asks anything.
+const guestContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+const guest = await guestContext.newPage();
+guest.setDefaultTimeout(90_000);
+guest.setDefaultNavigationTimeout(90_000);
+watch(guest, "v2 guest");
+await guest.goto(`${BASE}/v2`, { waitUntil: "networkidle" });
+await guest.fill("[data-testid=v2-q]", "head of claims");
+await guest.click("[data-testid=v2-go]");
+const unlockLink = guest.locator("#search [data-testid=unlock-signed-out]").first();
+await unlockLink.waitFor();
+await Promise.all([guest.waitForURL(/\/login/), unlockLink.click()]);
+const next = new URL(guest.url()).searchParams.get("next") ?? "";
+if (!decodeURIComponent(next).includes("/unlock?")) throw new Error(`v2 unlock did not carry the person through sign-in (${next})`);
+step("v2 unlock asks to sign in", "/login → " + next.split("?")[0] + " → /unlock");
+await signIn(guestContext, BASE, `v2-${Date.now()}@example.sa`);
+await guest.goto(`${BASE}${next}`, { waitUntil: "networkidle" });
+await guest.locator("[data-testid=unlock-done]").waitFor();
+step("v2 unlock on arrival", (await guest.locator("[data-testid=unlock-done] h1").innerText()).trim());
+await guest.screenshot({ path: `${OUT}/18-v2-unlocked.png`, fullPage: true });
+await guest.locator("[data-testid=unlock-open]").click();
+await guest.waitForURL(/\/welcome|\/leads\//);
+step("then onboarding or the lead", new URL(guest.url()).pathname);
+
 await browser.close();
 
 console.log(`\n${log.length} steps passed`);

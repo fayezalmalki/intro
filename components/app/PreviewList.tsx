@@ -34,10 +34,12 @@ function syncCredits(balance: unknown) {
  * person. At zero credits the button becomes "top up" — the preview itself
  * never stops working.
  */
-export function PreviewList({ lang, rows, market = "SA", credits, onCredits, locked }: {
+export function PreviewList({ lang, rows, market = "SA", credits, onCredits, locked, signedOutUnlock }: {
   lang: Lang; rows: PreviewRow[]; market?: string; credits?: number; onCredits?: (n: number) => void;
   /** Logged-out (landing): no unlock, just the rows. */
   locked?: boolean;
+  /** With `locked`: an Unlock link per row that signs the visitor in and unlocks that person on arrival. */
+  signedOutUnlock?: (p: PreviewRow) => string;
 }) {
   const t = C[lang];
   const [state, setState] = useState<Record<string, Unlocked>>({});
@@ -80,6 +82,11 @@ export function PreviewList({ lang, rows, market = "SA", credits, onCredits, loc
                 {!done && !locked && p.hasEmail && <span className="flex items-center gap-1 text-[11.5px] text-subtle"><Icon name="at-sign" size={11} />{t.hasEmail}</span>}
                 {s.error && <span className="text-[12px] text-accent-ink">{s.error}</span>}
               </span>
+              {locked && signedOutUnlock && (
+                <a href={signedOutUnlock(p)} data-testid="unlock-signed-out" className="flex h-9 items-center gap-1.5 rounded-full bg-white px-3 text-[13px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface">
+                  <Icon name="lock" size={13} />{t.unlock}
+                </a>
+              )}
               {!locked && (done && s.leadId
                 ? <a href={`/leads/${s.leadId}?lang=${lang}`} className="flex h-9 items-center gap-1.5 rounded-full bg-mint px-3 text-[13px] font-medium text-brand"><Icon name="check" size={13} />{t.open}</a>
                 : out
