@@ -45,7 +45,7 @@ export async function POST(request: Request) {
   } else {
     plan = await buildPlan(new TregProvider(token), domain, market);
   }
-  await repo.recordPreview(scopes, account ? "company" : "landing");
+  await repo.recordPreview(scopes, "gtm");
   // A plan without segments is rebuilt sooner, so it fills in once Claude answers.
   if (plan.company) await repo.putCached(gtmKey(domain, market), "gtm", [plan], 0, plan.segments.length ? TTL_HOURS : 12);
   return Response.json({ plan, cached: false });

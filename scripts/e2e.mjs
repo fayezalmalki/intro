@@ -134,6 +134,11 @@ as("manager");
 await page.goto(`${BASE}/am/requests/${requestId}/pipeline`, { waitUntil: "networkidle" });
 await page.locator(".mid .card").first().waitFor();
 step("pipeline stages", (await page.locator(".mid .card strong").allInnerTexts()).join(" → "));
+await page.goto(`${BASE}/am/metrics?days=7`, { waitUntil: "networkidle" });
+await page.locator("[data-testid=am-funnel]").waitFor();
+step("admin funnel", (await page.locator("[data-testid=am-funnel] strong").allInnerTexts()).join(" → "));
+await shot("04b-am-funnel");
+await page.goto(`${BASE}/am/requests/${requestId}/pipeline`, { waitUntil: "networkidle" });
 step("stage states", (await page.locator(".mid .card .chip").allInnerTexts()).join(", "));
 await shot("06b-pipeline");
 
