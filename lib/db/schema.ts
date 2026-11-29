@@ -506,6 +506,6 @@ export const auditEvents = sqliteTable("audit_events", {
 export const previewLog = sqliteTable("preview_log", {
   id: id(),
   scope: text("scope").notNull(),
-  kind: text("kind").$type<"people" | "company" | "landing">().notNull(),
+  kind: text("kind").$type<"people" | "company" | "landing" | "gtm">().notNull(),
   at: isoNow("at"),
 }, (t) => [index("preview_log_scope_idx").on(t.scope, t.at)]);

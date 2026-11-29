@@ -887,7 +887,7 @@ export async function recordReveal(
 // ── Free previews and Unlock ──────────────────────────────────
 
 /** Counts one free preview against `scopes` (account, IP, all anonymous). */
-export async function recordPreview(scopes: string[], kind: "people" | "company" | "landing", database: Database = defaultDb): Promise<void> {
+export async function recordPreview(scopes: string[], kind: "people" | "company" | "landing" | "gtm", database: Database = defaultDb): Promise<void> {
   if (!scopes.length) return;
   await database.insert(previewLog).values(scopes.map((scope) => ({ scope, kind })));
 }
@@ -1350,6 +1350,44 @@ export async function monitoring(database: Database = defaultDb) {
     newByDay: newByDay.map((r) => ({ day: r.day, n: n(r.n) })),
     topAccounts: topAccounts.map((r) => ({ email: r.email, searches: n(r.searches), leads: n(r.leads) })),
     money: { orders: n(money.orders), sar: n(money.halalas) / 100 },
+  };
+}
+
+/**
+ * The free-to-paid funnel over the last `days`: visitors who previewed
+ * without an account (distinct hashed IPs), then the accounts created in the
+ * window and how many of them searched, unlocked someone (a reveal not
+ * refunded) and paid for a top-up. Team accounts are left out.
+ */
+export async function funnel(days: number, database: Database = defaultDb) {
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const d14 = new Date(Date.now() - 14 * 86_400_000).toISOString();
+  const n = (v: unknown) => Number(v ?? 0);
+  const cohort = sql`select ${accounts.id} id from ${accounts} where ${accounts.createdAt} >= ${since} and ${accounts.role} = 'requester'`;
+  const [row] = (await database.all(sql`select
+    (select count(distinct ${previewLog.scope}) from ${previewLog} where ${previewLog.at} >= ${since} and ${previewLog.scope} like 'ip:%') visitors,
+    (select count(*) from (${cohort})) signups,
+    (select count(*) from (${cohort}) c where exists (select 1 from ${previewLog} where ${previewLog.scope} = 'acct:' || c.id)
+       or exists (select 1 from ${searchLog} where ${searchLog.accountId} = c.id)) searched,
+    (select count(*) from (${cohort}) c where exists (select 1 from ${ledger} r where r.account_id = c.id and r.reason = 'reveal'
+       and not exists (select 1 from ${ledger} f where f.account_id = c.id and f.reason = 'refund_reveal' and f.ref = r.ref))) unlocked,
+    (select count(*) from (${cohort}) c where exists (select 1 from ${creditOrders} o where o.account_id = c.id and o.status = 'paid')) paid,
+    (select coalesce(sum(${creditOrders.amountHalalas}), 0) from ${creditOrders} where ${creditOrders.status} = 'paid' and ${creditOrders.paidAt} >= ${since}) halalas
+  `)) as Record<string, unknown>[];
+  const kinds = (await database.all(sql`select ${previewLog.kind} kind,
+      sum(case when ${previewLog.scope} like 'ip:%' then 1 else 0 end) visitors,
+      sum(case when ${previewLog.scope} like 'acct:%' then 1 else 0 end) members
+    from ${previewLog} where ${previewLog.at} >= ${since} group by 1 order by 2 + 3 desc`)) as { kind: string; visitors: unknown; members: unknown }[];
+  const byDay = (await database.all(sql`select substr(${previewLog.at}, 1, 10) day,
+      count(distinct case when ${previewLog.scope} like 'ip:%' then ${previewLog.scope} end) visitors
+    from ${previewLog} where ${previewLog.at} >= ${d14} group by 1 order by 1`)) as { day: string; visitors: unknown }[];
+  const r = row ?? {};
+  return {
+    days,
+    stages: { visitors: n(r.visitors), signups: n(r.signups), searched: n(r.searched), unlocked: n(r.unlocked), paid: n(r.paid) },
+    sar: n(r.halalas) / 100,
+    kinds: kinds.map((k) => ({ kind: k.kind, visitors: n(k.visitors), members: n(k.members) })),
+    byDay: byDay.map((d) => ({ day: d.day, visitors: n(d.visitors) })),
   };
 }
 

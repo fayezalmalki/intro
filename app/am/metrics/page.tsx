@@ -1,5 +1,5 @@
 import { Console, Forbidden } from "@/components/Chrome";
-import { monitoring } from "@/lib/db/repo";
+import { funnel, monitoring } from "@/lib/db/repo";
 import { accountForPage } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -14,10 +14,23 @@ const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "�
  * Monitoring for the team: who's using the app, the sign-up funnel, what
  * people do, and every email the app sent or failed to send.
  */
-export default async function MetricsPage() {
+const KINDS: Record<string, string> = { landing: "معاينة الصفحة الرئيسية", gtm: "خطة السوق", people: "معاينة أشخاص", company: "معاينة شركة" };
+const WINDOWS = [7, 30, 90];
+
+export default async function MetricsPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const account = await accountForPage("account_manager");
   if (!account) return <Forbidden area="لوحة المتابعة لمديري الحسابات فقط." />;
-  const m = await monitoring();
+  const days = WINDOWS.includes(Number((await searchParams).days)) ? Number((await searchParams).days) : 30;
+  const [m, f] = await Promise.all([monitoring(), funnel(days)]);
+  const stages = [
+    { key: "visitors", label: "زوار جرّبوا المعاينة بدون حساب", hint: "عناوين IP مختلفة (مشفّرة)", n: f.stages.visitors },
+    { key: "signups", label: "سجّلوا حساب", hint: "حسابات جديدة في الفترة، بدون حسابات الفريق", n: f.stages.signups },
+    { key: "searched", label: "بحثوا داخل التطبيق", hint: "معاينة أو بحث بعد التسجيل", n: f.stages.searched },
+    { key: "unlocked", label: "كشفوا شخص", hint: "كشف واحد على الأقل بدون استرجاع", n: f.stages.unlocked },
+    { key: "paid", label: "شحنوا رصيد", hint: "دفعة مكتملة", n: f.stages.paid },
+  ];
+  const top = Math.max(1, ...stages.map((x) => x.n));
+  const maxVisitors = Math.max(1, ...f.byDay.map((d) => d.visitors));
   const sentEmails = m.emails7.filter((e) => e.status === "sent").reduce((s, e) => s + e.n, 0);
   const failedEmails = m.emails7.filter((e) => e.status === "failed").reduce((s, e) => s + e.n, 0);
   const maxDay = Math.max(1, ...m.newByDay.map((d) => d.n));
@@ -34,6 +47,64 @@ export default async function MetricsPage() {
     <Console on="metrics" account={account}>
       <div className="wrap">
         <div className="console-bar"><h1>لوحة المتابعة</h1></div>
+
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, margin: "8px 0 12px" }}>
+          <h2 style={{ margin: 0 }}>القمع: من المعاينة إلى الدفع</h2>
+          <nav aria-label="الفترة" style={{ display: "flex", gap: 6 }}>
+            {WINDOWS.map((w) => (
+              <a key={w} href={`/am/metrics?days=${w}`} aria-current={w === days ? "page" : undefined}
+                style={{ padding: "6px 12px", borderRadius: 999, fontSize: 13, textDecoration: "none", background: w === days ? "#1d3d33" : "transparent", color: w === days ? "#fff" : "inherit", border: "1px solid var(--line, #e3e4de)" }}>
+                آخر {w} يوم
+              </a>
+            ))}
+          </nav>
+        </div>
+        <div className="tbl" style={{ padding: 16, marginBottom: 12 }} data-testid="am-funnel">
+          {stages.map((st, i) => {
+            const prev = i > 0 ? stages[i - 1].n : 0;
+            return (
+              <div key={st.key} style={{ display: "grid", gridTemplateColumns: "minmax(150px, 220px) 1fr 120px", alignItems: "center", gap: 12, padding: "8px 0", borderTop: i ? "1px solid var(--line, #e3e4de)" : undefined }}>
+                <div><div style={{ fontWeight: 600 }}>{st.label}</div><div className="muted" style={{ fontSize: 12 }}>{st.hint}</div></div>
+                <div style={{ height: 14, background: "var(--surface, #f0f1ec)", borderRadius: 7, overflow: "hidden" }}>
+                  <div style={{ width: `${(st.n / top) * 100}%`, minWidth: st.n ? 4 : 0, height: "100%", background: i === 0 ? "#8aa79a" : "#1d3d33", borderRadius: 7 }} />
+                </div>
+                <div style={{ textAlign: "left" }} dir="ltr">
+                  <strong style={{ fontSize: 18 }}>{st.n.toLocaleString("en")}</strong>
+                  {i > 1 && <span className="muted" style={{ fontSize: 12, marginInlineStart: 6 }}>{pct(st.n, prev)}</span>}
+                </div>
+              </div>
+            );
+          })}
+          <p className="muted" style={{ fontSize: 12.5, margin: "10px 0 0" }}>
+            الزوار يُعدّون بعناوين IP، والتسجيل يُعدّ بالحسابات، فالنسبة بينهم تقريبية. المراحل بعد التسجيل تتبع نفس الحسابات.
+            {f.sar > 0 && ` المدفوع في الفترة: ${f.sar.toLocaleString("en")} ر.س.`}
+          </p>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 12, marginBottom: 28 }}>
+          <div className="tbl">
+            <table>
+              <thead><tr><th>المعاينات حسب المكان</th><th>زوار</th><th>أعضاء</th></tr></thead>
+              <tbody>
+                {f.kinds.map((k) => <tr key={k.kind}><td>{KINDS[k.kind] ?? k.kind}</td><td>{k.visitors}</td><td>{k.members}</td></tr>)}
+                {f.kinds.length === 0 && <tr><td colSpan={3} className="muted">ما فيه معاينات في الفترة.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <div className="tbl" style={{ padding: 16 }}>
+            <div className="kpi-label" style={{ marginBottom: 10 }}>زوار المعاينة يوميًا · آخر 14 يوم</div>
+            {f.byDay.length === 0 ? <span className="muted">ما فيه زوار بعد.</span> : (
+              <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 90 }} dir="ltr">
+                {f.byDay.map((d) => (
+                  <div key={d.day} title={`${d.day}: ${d.visitors}`} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                    <span style={{ fontSize: 11 }}>{d.visitors}</span>
+                    <div style={{ width: "100%", height: `${(d.visitors / maxVisitors) * 60}px`, minHeight: 2, background: "#8aa79a", borderRadius: 4 }} />
+                    <span style={{ fontSize: 10, color: "var(--ink-3)" }}>{d.day.slice(5)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
 
         <h2 style={{ margin: "8px 0 12px" }}>المستخدمون</h2>
         <div className="kpis" style={{ marginBottom: 20 }}>
