@@ -1,7 +1,7 @@
 import * as repo from "@/lib/db/repo";
 import { apiAccount, apiError } from "@/lib/search/http";
 import { isMarket } from "@/lib/search/markets";
-import { findPerson, searchCompanies, searchNews, companyProfile, searchPeople, summarize, type Outcome } from "@/lib/search/service";
+import { findPerson, searchCompanies, searchNews, searchPeople, summarize, type Outcome } from "@/lib/search/service";
 
 export const dynamic = "force-dynamic";
 
@@ -26,8 +26,6 @@ export async function POST(request: Request) {
         return withBalance(account.id, trail, await searchPeople(account.id, { companyDomain: body.companyDomain, title: body.title, keywords: body.keywords, describe: body.describe, market }, trail));
       case "person":
         return withBalance(account.id, trail, await findPerson(account.id, { fullName: body.fullName, company: body.company, market }, trail));
-      case "company":
-        return withBalance(account.id, trail, await companyProfile(account.id, { domain: body.domain, market }, trail));
       case "news":
         return withBalance(account.id, trail, await searchNews(account.id, { company: body.company, domain: body.domain, topic: body.topic, market }, trail));
       default:

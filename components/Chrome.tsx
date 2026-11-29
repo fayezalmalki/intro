@@ -35,15 +35,15 @@ export function Console({
   return (
     <div className="console">
       <div className="rail">
-        <Link href="/am" className="logo">
+        <Link href="/am/metrics" className="logo">
           <Wordmark on="ink" />
         </Link>
         <nav className="rail-nav">
-          <Link href="/am" className={on === "queue" ? "on" : ""}>
-            الطابور
-          </Link>
           <Link href="/am/metrics" className={on === "metrics" ? "on" : ""}>
             المتابعة
+          </Link>
+          <Link href="/am" className={on === "queue" ? "on" : ""}>
+            الطلبات
           </Link>
           <Link href="/am/signups" className={on === "signups" ? "on" : ""}>
             التسجيلات

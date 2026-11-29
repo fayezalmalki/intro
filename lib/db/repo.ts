@@ -1391,6 +1391,19 @@ export async function funnel(days: number, database: Database = defaultDb) {
   };
 }
 
+/**
+ * What the queue needs to tell real review work from noise: how many people
+ * each request's latest draft holds, and which accounts are managed (only
+ * their lists wait for an account manager; self-serve lists publish themselves).
+ */
+export async function queueFacts(database: Database = defaultDb): Promise<{ draftItems: Record<string, number>; managed: Set<string> }> {
+  const drafts = (await database.all(sql`select ${pipelines.requestId} request_id, count(${pipelineItems.id}) n
+    from ${pipelines} left join ${pipelineItems} on ${pipelineItems.pipelineId} = ${pipelines.id}
+    where ${pipelines.status} = 'draft' group by 1`)) as { request_id: string; n: unknown }[];
+  const managed = await database.select({ id: accounts.id }).from(accounts).where(eq(accounts.state, "managed"));
+  return { draftItems: Object.fromEntries(drafts.map((d) => [d.request_id, Number(d.n ?? 0)])), managed: new Set(managed.map((m) => m.id)) };
+}
+
 /** Addresses the team already invited back from the sign-ups page. */
 export async function invitedSignups(database: Database = defaultDb): Promise<Set<string>> {
   const rows = await database.select({ entity: auditEvents.entity }).from(auditEvents).where(eq(auditEvents.action, "signup.invited"));
