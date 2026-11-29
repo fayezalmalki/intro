@@ -8,7 +8,7 @@ type Providers = { google: boolean };
 
 const COPY = {
   en: {
-    title: "Welcome to Intro",
+    title: "Sign in to Intro",
     sub: "Sign in with your email. We'll send a 6-digit code, so there's no password to remember.",
     google: "Continue with Google",
     or: "or with email",
@@ -30,7 +30,7 @@ const COPY = {
     fine: "New here? Signing in creates your account and means you agree to our terms and privacy policy.",
   },
   ar: {
-    title: "أهلًا بك في انترو",
+    title: "ادخل إلى انترو",
     sub: "ادخل ببريدك، ونرسل لك رمزًا من ٦ أرقام. بدون كلمة مرور.",
     google: "المتابعة بحساب Google",
     or: "أو بالبريد",
