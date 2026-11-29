@@ -1462,7 +1462,9 @@ export async function alertSummary(since: Date, database: Database = defaultDb) 
   const [[emails], [searches], [stuck], paused, [outFail]] = await Promise.all([
     database.select({ n: sql<number>`count(*)` }).from(emailLog).where(and(eq(emailLog.status, "failed"), sql`${emailLog.createdAt} >= ${s}`)),
     database.select({ n: sql<number>`count(*)` }).from(searchLog).where(and(sql`json_extract(${searchLog.query}, '$.error') IS NOT NULL`, sql`${searchLog.createdAt} >= ${s}`)),
-    database.select({ n: sql<number>`count(*)` }).from(signups).where(and(sql`${signups.verifiedAt} IS NULL`, sql`${signups.createdAt} >= ${s}`)),
+    database.select({ n: sql<number>`count(*)` }).from(signups).where(and(sql`${signups.verifiedAt} IS NULL`, sql`${signups.createdAt} >= ${s}`,
+      // A returning user signing in also leaves a row; only addresses with no account are stuck.
+      sql`lower(${signups.email}) NOT IN (SELECT lower(${accounts.email}) FROM ${accounts})`)),
     database.select({ email: accounts.email, reason: accounts.frozenReason }).from(accounts).where(sql`${accounts.frozenAt} >= ${s}`),
     database.select({ n: sql<number>`count(*)` }).from(outbound).where(and(eq(outbound.status, "failed"), sql`${outbound.createdAt} >= ${s}`)),
   ]);
