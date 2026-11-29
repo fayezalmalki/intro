@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Console, DirectionBadge, ar, Forbidden } from "@/components/Chrome";
 import { accountForPage } from "@/lib/session";
 import { loadQueue } from "@/lib/db/loaders";
+import { queueFacts } from "@/lib/db/repo";
 import type { IntroRequest, RequestStatus } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -20,27 +21,36 @@ export default async function QueuePage() {
   // shown a crash page.
   const account = await accountForPage("account_manager");
   if (!account) return <Forbidden area="لوحة مدير الحساب مخصصة لمديري الحسابات." />;
-  const db = await loadQueue();
-  const rows = db.requests;
-  const waiting = rows.filter((r) => r.status === "in_sourcing").length;
-  const late = rows.filter((r) => isLate(r)).length;
+  const [db, facts] = await Promise.all([loadQueue(), queueFacts()]);
+  const rows = [...db.requests].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // Only a managed account's draft with people in it waits for an account
+  // manager. Self-serve lists publish themselves; an empty draft means the
+  // search found no one and the credits went back, so nothing is pending.
+  const review = (r: IntroRequest) => r.status === "in_sourcing" && facts.managed.has(r.accountId) && (facts.draftItems[r.id] ?? 0) > 0;
+  const empty = (r: IntroRequest) => r.status === "in_sourcing" && r.id in facts.draftItems && facts.draftItems[r.id] === 0;
+  const waiting = rows.filter(review).length;
+  const late = rows.filter((r) => review(r) && remainingMs(r) < 0).length;
   const published = rows.filter((r) => r.status === "pipeline_ready" || r.status === "outreach").length;
+  const noMatches = rows.filter(empty).length;
 
   return (
     <Console on="queue" account={account}>
       <div className="wrap">
         <div className="console-bar">
-          <h1>طابور الطلبات</h1>
+          <h1>الطلبات</h1>
         </div>
+        <p className="sm muted" style={{ margin: "-8px 0 16px" }}>
+          القوائم الذاتية تُنشر لوحدها. المراجعة مطلوبة فقط لحسابات الخدمة المُدارة ({ar(facts.managed.size)} حاليًا).
+        </p>
 
         {/* The three counts used to run inline beside the heading, where the
             one that matters — work that has gone past its promise — sat third
             in a muted row. On cards it is a figure in the danger colour. */}
         <div className="kpis" style={{ marginBottom: 24 }}>
           <div className="kpi">
-            <div className="kpi-label">في الانتظار</div>
+            <div className="kpi-label">تحتاج مراجعة</div>
             <div className="kpi-figure">{ar(waiting)}</div>
-            <div className="kpi-sub">مسودة جاهزة للمراجعة</div>
+            <div className="kpi-sub">{waiting ? "مسودات لحسابات مُدارة" : "لا شيء ينتظرك"}</div>
           </div>
           <div className="kpi">
             <div className="kpi-label">تجاوزت الوقت</div>
@@ -55,9 +65,9 @@ export default async function QueuePage() {
             <div className="kpi-sub">وصلت للعميل</div>
           </div>
           <div className="kpi">
-            <div className="kpi-label">إجمالي الطلبات</div>
-            <div className="kpi-figure">{ar(rows.length)}</div>
-            <div className="kpi-sub">منذ البداية</div>
+            <div className="kpi-label">بدون نتائج</div>
+            <div className="kpi-figure">{ar(noMatches)}</div>
+            <div className="kpi-sub">رجع الرصيد · من {ar(rows.length)} طلب</div>
           </div>
         </div>
 
@@ -79,7 +89,7 @@ export default async function QueuePage() {
               <span />
             </div>
             {rows.map((r) => {
-              const s = STATE[r.status];
+              const s = empty(r) ? { label: "بدون نتائج · رجع الرصيد", dot: "var(--line)" } : r.status === "in_sourcing" && !review(r) ? { label: "قيد البحث", dot: "var(--line)" } : STATE[r.status];
               const version = Math.max(
                 0,
                 ...db.pipelines.filter((p) => p.requestId === r.id && p.status === "published").map((p) => p.version),
@@ -104,11 +114,11 @@ export default async function QueuePage() {
                       {version > 0 ? ` · النسخة ${ar(version)}` : ""}
                     </span>
                   </div>
-                  <span className="sm" style={{ color: isLate(r) ? "var(--danger)" : "var(--accent)" }}>
-                    {sla(r)}
+                  <span className="sm" style={{ color: review(r) && remainingMs(r) < 0 ? "var(--danger)" : "var(--accent)" }}>
+                    {review(r) ? sla(r) : "—"}
                   </span>
                   <Link href={`/am/requests/${r.id}`} className="btn btn-sm btn-strong">
-                    {r.status === "in_sourcing" ? "راجع" : "افتح"}
+                    {review(r) ? "راجع" : "افتح"}
                   </Link>
                 </div>
               );
@@ -129,10 +139,6 @@ function clip(text: string, max: number): string {
 
 function remainingMs(r: IntroRequest): number {
   return new Date(r.dueAt).getTime() - Date.now();
-}
-
-function isLate(r: IntroRequest): boolean {
-  return r.status === "in_sourcing" && remainingMs(r) < 0;
 }
 
 function sla(r: IntroRequest): string {

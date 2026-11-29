@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { reset, testDb } from "../db/testing";
 import * as repo from "../db/repo";
-import { accounts, authUsers, creditOrders, ledger } from "../db/schema";
+import { accounts, authUsers, creditOrders, ledger, pipelines, requests } from "../db/schema";
 import type { Database } from "../db";
 
 describe("admin funnel", () => {
@@ -38,5 +38,18 @@ describe("admin funnel", () => {
     expect(f.kinds.find((k) => k.kind === "landing")).toMatchObject({ visitors: 2, members: 0 });
     expect(f.kinds.find((k) => k.kind === "gtm")).toMatchObject({ visitors: 1 });
     expect(f.byDay.at(-1)?.visitors).toBe(2);
+  });
+
+  it("tells the queue which drafts are empty and which accounts are managed", async () => {
+    const selfServe = await make("e@lumen.sa");
+    const managed = await make("m@lumen.sa");
+    await db.update(accounts).set({ state: "managed" }).where((await import("drizzle-orm")).eq(accounts.id, managed));
+    const due = new Date().toISOString();
+    const [r] = await db.insert(requests).values({ accountId: selfServe, requesterName: "E", requesterInitial: "E", rawText: "x", status: "in_sourcing", dueAt: due }).returning();
+    await db.insert(pipelines).values({ requestId: r.id, version: 1, source: "ai_generated", status: "draft", createdBy: "AI" });
+    const facts = await repo.queueFacts(db);
+    expect(facts.draftItems[r.id]).toBe(0);
+    expect(facts.managed.has(managed)).toBe(true);
+    expect(facts.managed.has(selfServe)).toBe(false);
   });
 });
