@@ -66,13 +66,18 @@ export async function ipScope(ip: string, salt: string): Promise<string> {
  * a goal ("we sell…", «نبيع…», or a long sentence) opens Full list, anything
  * else is a people search (free preview first).
  */
-export function routeQuery(text: string): { kind: "company"; domain: string } | { kind: "list" } | { kind: "people" } | null {
+export function routeQuery(text: string): { kind: "company"; domain: string } | { kind: "email"; email: string } | { kind: "understand" } | { kind: "list" } | { kind: "people" } | null {
   const t = text.trim();
   if (!t) return null;
   if (!/\s/.test(t)) {
+    if (/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(t)) return { kind: "email", email: t.toLowerCase() };
     const d = t.toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0];
     if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)) return { kind: "company", domain: d };
   }
+  // A goal aimed at one company ("get hired at tabby.ai in product", «أبي وظيفة في تابي») — read it properly.
+  const names = /\b[a-z0-9-]+\.(ai|com|sa|io|co|net|org|app|tech)\b/i.test(t) || /\b(at|in|for|join)\s+[A-Z][\w&.-]+/.test(t) || /(في|عند|مع)\s+\S+/.test(t);
+  const aim = /\b(hired|job|join|work at|sell to|partner with|meet|reach)\b|وظيف|أتوظف|اتوظف|انضم|أشتغل|اشتغل|أبيع|نبيع|أوصل|اوصل/i.test(t);
+  if (names && aim) return { kind: "understand" };
   const goal = /^(we|i|our|my)\s+(sell|offer|build|want|need|are|'re|run|help)|^(looking for|introduce|help me)|^(نبيع|نقدم|نبي|نبغى|ابغى|أبغى|أبي|ابي|عندنا|نشتغل|أدور|ادور)/i;
   if (goal.test(t) || t.split(/\s+/).length >= 9) return { kind: "list" };
   return { kind: "people" };

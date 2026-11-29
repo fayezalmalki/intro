@@ -41,7 +41,7 @@ export async function extractBrief(rawText: string): Promise<Brief> {
   try {
     const client = new Anthropic({ apiKey });
     const response = await client.messages.parse({
-      model: "claude-opus-5-5",
+      model: "claude-haiku-5-5",
       max_tokens: 4096,
       // A short structured extraction: low effort keeps it fast and cheap.
       output_config: { effort: "low", format: zodOutputFormat(BriefSchema) },

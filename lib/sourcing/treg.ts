@@ -145,6 +145,44 @@ export class TregProvider implements SourcingProvider {
     };
   }
 
+  /**
+   * Companies like this one, in one country (leadsforge lookalike preview):
+   * free, metadata only — name, domain, what they do.
+   */
+  async similarCompanies(domain: string, country: string, options: CallOptions): Promise<Priced<SimilarCompany[]> & { total: number }> {
+    const r = await this.call<unknown>("leadsforge.companies.lookalike.preview", { domains: [domain], locations: [{ id: country, type: "country" }] }, { ...options, maxCostUsd: Math.min(options.maxCostUsd, 0.01) });
+    const b = r.body as { companies?: Record<string, unknown>[]; totalCount?: number };
+    const rows = (b.companies ?? []).map((c): SimilarCompany | null => {
+      const d = str(c.domain);
+      if (!d || d === domain) return null;
+      return { name: str(c.name) ?? d, domain: d, industry: str(c.industry), keywords: Array.isArray(c.keywords) ? (c.keywords as unknown[]).map(String).slice(0, 3) : [] };
+    }).filter((x): x is SimilarCompany => x !== null);
+    return { value: rows, costMicro: r.costMicro, total: Number(b.totalCount ?? rows.length) || rows.length };
+  }
+
+  /**
+   * Who a work email belongs to (crawl4ai.people.enrich, ~$0.001 a hit):
+   * name, title, company, seniority. Phones and personal addresses are
+   * never kept (PDPL minimum data).
+   */
+  async personFromEmail(email: string, options: CallOptions): Promise<Priced<EmailPerson | null>> {
+    const r = await this.call<unknown>("crawl4ai.people.enrich", {}, { ...options, maxCostUsd: Math.min(options.maxCostUsd, 0.01) }, {}, { email });
+    const b = r.body as Record<string, unknown>;
+    const p = ((b.person ?? b.data ?? b) ?? {}) as Record<string, unknown>;
+    const company = (p.company ?? {}) as Record<string, unknown>;
+    const insight = (p.insight ?? {}) as Record<string, unknown>;
+    const name = str(p.name) ?? [str(p.first_name), str(p.last_name)].filter(Boolean).join(" ");
+    if (!name || !str(company.domain)) return { value: null, costMicro: r.costMicro };
+    return {
+      value: {
+        name, firstName: str(p.first_name) ?? name.split(" ")[0], title: str(p.title) ?? "",
+        company: str(company.name) ?? String(company.domain), companyDomain: String(company.domain).toLowerCase(), industry: str(company.industry),
+        seniority: str(insight.seniority), department: str(insight.department), decisionMaker: insight.decision_role === "decision_maker",
+      },
+      costMicro: r.costMicro,
+    };
+  }
+
   /** A company from its website, free (crustdata.companies.identify): name, what it does, industry, size, founded. */
   async identifyCompany(domain: string, options: CallOptions): Promise<Priced<CompanyRead | null>> {
     const r = await this.call<unknown>("crustdata.companies.identify", { domains: [domain] }, { ...options, maxCostUsd: Math.min(options.maxCostUsd, 0.01) });
@@ -391,6 +429,11 @@ function isoDate(value?: string): string | undefined {
 
 export interface ProfileRead { name: string; headline?: string; location?: string; about?: string; company?: string; linkedinUrl: string }
 export interface CompanyRead { name: string; domain: string; description?: string; industry?: string; employees?: number; size?: string; location?: string; linkedinUrl?: string; logo?: string; founded?: number }
+
+export interface SimilarCompany { name: string; domain: string; industry?: string; keywords: string[] }
+
+/** A work email resolved to a person — no phone, no personal email. */
+export interface EmailPerson { name: string; firstName: string; title: string; company: string; companyDomain: string; industry?: string; seniority?: string; department?: string; decisionMaker: boolean }
 
 /** A free preview row: enough to judge fit, nothing to contact. */
 export interface PreviewPerson { id: string; firstName: string; lastMasked: string; title: string; company: string; companyDomain?: string; hasEmail: boolean }

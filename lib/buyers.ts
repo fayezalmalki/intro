@@ -36,7 +36,7 @@ export async function suggestBuyers(company: { name: string; description?: strin
   try {
     const client = new Anthropic({ apiKey });
     const response = await client.messages.parse({
-      model: "claude-opus-5-5",
+      model: "claude-haiku-5-5",
       max_tokens: 1024,
       output_config: { effort: "low", format: zodOutputFormat(Schema) },
       system: SYSTEM,
