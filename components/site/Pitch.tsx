@@ -66,14 +66,9 @@ function Header({ t, signedIn }: { t: PitchCopy; signedIn: boolean }) {
   );
 }
 
-function Eyebrow({ children }: { children: string }) {
-  return <span className="text-[13px] font-semibold tracking-[0.02em] text-accent-ink uppercase rtl:normal-case rtl:tracking-normal">{children}</span>;
-}
-
 function SectionHead({ eyebrow, heading, body, id }: { eyebrow: string; heading: string; body?: string; id: string }) {
   return (
     <div className="flex max-w-[720px] flex-col gap-3">
-      <Eyebrow>{eyebrow}</Eyebrow>
       <h2 id={id} className="display font-display text-[32px] leading-[1.1] font-medium tracking-[-1.2px] text-balance text-ink sm:text-[42px] sm:tracking-[-1.8px] rtl:leading-[1.3] rtl:tracking-normal">{heading}</h2>
       {body && <p className="text-[17px] leading-[27px] text-muted rtl:leading-[30px]">{body}</p>}
     </div>
@@ -164,17 +159,17 @@ function How({ t }: { t: PitchCopy }) {
  */
 const SAMPLE = {
   en: {
-    eyebrow: "What you get", heading: "Not a list of names. A reason to write today.",
+    eyebrow: "What you get", heading: "Every name comes with a reason to write today",
     body: "Every person comes with why they fit, what just happened at their company, and a first line you can send from your own email.",
     label: "Example result", goal: "Goal: meetings with heads of claims at Saudi insurers",
     name: "Sara Al-Harbi", role: "Head of Claims · Wafa Insurance (example)", fit: "Strong fit",
-    whyT: "Why her", why: "She owns claims operations and the team's tooling budget — the person who'd sign a claims-automation pilot.",
+    whyT: "Why her", why: "She owns claims operations and the team's tooling budget, so she would sign a claims-automation pilot.",
     nowT: "Why now", now: "Wafa announced a digital claims programme two weeks ago and is hiring three claims analysts.", src: "News · 12 Nov",
-    lineT: "First line", line: "Hi Sara — saw Wafa's new digital claims programme. We help claims teams cut handling time by a third; worth 20 minutes next week?",
+    lineT: "First line", line: "Hi Sara, I saw Wafa's new digital claims programme. We help claims teams cut handling time by a third; worth 20 minutes next week?",
     cta: "Get yours", note: "Illustrative example. Real results come from licensed business data and public news.",
   },
   ar: {
-    eyebrow: "وش يوصلك", heading: "مو قائمة أسماء. سبب تكتب له اليوم.",
+    eyebrow: "وش يوصلك", heading: "مع كل اسم، سبب تكتب له اليوم",
     body: "مع كل شخص: ليش يناسبك، ووش صار في شركته مؤخرًا، وأول سطر ترسله من بريدك.",
     label: "مثال على نتيجة", goal: "الهدف: اجتماعات مع رؤساء المطالبات في شركات التأمين السعودية",
     name: "سارة الحربي", role: "رئيسة المطالبات · وفاء للتأمين (مثال)", fit: "تطابق قوي",
@@ -233,9 +228,9 @@ const PRODUCTS = {
   en: {
     eyebrow: "Three ways in", heading: "Start from a company, a goal, or the people you already know",
     body: "Each works on its own. Together, everything you find lands in one place with a reason to follow up.",
-    company: { title: "Open any company", body: "Type a website. See what the company does and who works there — decision makers first — free. Add its latest news and open jobs when you need a reason to write.", ph: "company.com", go: "Open", note: "Free preview · unlock anyone for 1 credit", art: "signals" },
+    company: { title: "Open any company", body: "Type a website. See what the company does and who works there, decision makers first, free. Add its latest news and open jobs when you need a reason to write.", ph: "company.com", go: "Open", note: "Free preview · unlock anyone for 1 credit", art: "signals" },
     list: { title: "A full list for your goal", body: "Pick your goal, sectors and roles. We find the best-fit people and give each one why they fit, why now, and a first line. Arrives by email.", cta: "Describe your goal", note: "5 credits · refunded if we find no one", art: "searching" },
-    leads: { title: "Keep the relationships", body: "Save people from anywhere, import a sheet, or add them by hand. Move them from saved to meeting, log calls and notes, set the next step — and see what's due today.", cta: "Start keeping leads", note: "Free · works without sending anything", art: "relationships" },
+    leads: { title: "Keep the relationships", body: "Save people from anywhere, import a sheet, or add them by hand. Move them from saved to meeting, log calls and notes, set the next step, and see what's due today.", cta: "Start keeping leads", note: "Free · works without sending anything", art: "relationships" },
   },
   ar: {
     eyebrow: "ثلاث طرق تبدأ منها", heading: "ابدأ من شركة، أو من هدف، أو من الناس اللي تعرفهم",
@@ -291,7 +286,7 @@ function Products({ t }: { t: PitchCopy }) {
 /** Sending through Intro: what keeps the shared domain — and the people on the other end — safe. */
 const SAFE = {
   en: {
-    eyebrow: "Sending", heading: "Send from your own email, or through Intro — with guardrails",
+    eyebrow: "Sending", heading: "Send from your own email, or through Intro with guardrails",
     body: "Your email is always an option. Sending through Intro is for verified accounts, and these rules apply to everyone:",
     items: [["shield-check", "Verified accounts only", "Sending through Intro switches on after we verify you."], ["at-sign", "Verified addresses only", "We never send to a guessed or unchecked email."], ["ban", "One opt-out covers everyone", "If someone asks not to be contacted, no one on Intro can reach them."], ["clock", "90 days between senders", "A person contacted through Intro is off-limits to others for 90 days."], ["refresh", "First message + two follow-ups", "Then it stops. Daily limits per account, and pauses after delivery problems."], ["message", "Written for one person", "Near-duplicate, very short or link-heavy messages are blocked."]],
   },
