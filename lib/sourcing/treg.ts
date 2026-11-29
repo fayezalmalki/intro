@@ -166,7 +166,10 @@ export class TregProvider implements SourcingProvider {
    * never kept (PDPL minimum data).
    */
   async personFromEmail(email: string, options: CallOptions): Promise<Priced<EmailPerson | null>> {
-    const r = await this.call<unknown>("crawl4ai.people.enrich", {}, { ...options, maxCostUsd: Math.min(options.maxCostUsd, 0.01) }, {}, { email });
+    // A person the provider has no record of answers 404 (free): a miss, not an outage.
+    const r = await this.call<unknown>("crawl4ai.people.enrich", {}, { ...options, maxCostUsd: Math.min(options.maxCostUsd, 0.01) }, {}, { email })
+      .catch((error: unknown) => { if (error instanceof TregError && error.status === 404) return null; throw error; });
+    if (!r) return { value: null, costMicro: 0 };
     const b = r.body as Record<string, unknown>;
     const p = ((b.person ?? b.data ?? b) ?? {}) as Record<string, unknown>;
     const company = (p.company ?? {}) as Record<string, unknown>;

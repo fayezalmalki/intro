@@ -27,9 +27,13 @@ export interface GtmPlan {
   competitors: SimilarCompany[]; competitorTotal: number;
   segments: GtmSegment[];
   people: GtmPerson[];
+  /** Leaders at the company itself (free preview), shown when segments are missing and for anyone selling to it. */
+  teamAt: GtmPerson[]; teamTotal: number;
   /** Why a step is empty: "no_segments" (no Claude key or answer), "not_found". */
   notes: string[];
 }
+
+const LEADERS = ["owner", "founder", "c_suite", "vp", "head", "director"];
 
 const Segments = z.object({
   segments: z.array(z.object({
@@ -97,17 +101,24 @@ export async function buildPlan(treg: TregProvider, domain: string, market = "SA
     return { name: s.name, why: s.why, nameAr: s.nameAr, whyAr: s.whyAr, roles: s.roles, exampleDomains: seeds, targets, total };
   }));
 
-  // Who decides at the first segment's top targets (free preview, masked).
+  const pick = ({ firstName, lastMasked, title, company: co, companyDomain, leader }: GtmPerson) => ({ firstName, lastMasked, title, company: co, companyDomain, leader });
+  // Who decides at the first segment's top targets; without segments, at the
+  // closest competitors (free preview, masked).
   let people: GtmPerson[] = [];
   const first = segments.find((s) => s.targets.length);
-  if (first) {
-    const r = await treg.previewPeople({ domains: first.targets.slice(0, 6).map((t) => t.domain), titles: first.roles, perPage: 12 }, opt("people")).catch(() => null);
-    people = rankPreview(r?.value ?? []).slice(0, 8).map(({ firstName, lastMasked, title, company: co, companyDomain, leader }) => ({ firstName, lastMasked, title, company: co, companyDomain, leader }));
-  }
+  const targetDomains = first ? first.targets.slice(0, 6).map((t) => t.domain) : competitors.value.slice(0, 6).map((c) => c.domain);
+  const [atTargets, atCompany] = await Promise.all([
+    targetDomains.length
+      ? treg.previewPeople(first ? { domains: targetDomains, titles: first.roles, perPage: 12 } : { domains: targetDomains, seniorities: LEADERS, perPage: 24 }, opt("people")).catch(() => null)
+      : null,
+    company ? treg.previewPeople({ domains: [domain], seniorities: LEADERS, perPage: 10 }, opt("team")).catch(() => null) : null,
+  ]);
+  people = rankPreview(atTargets?.value ?? []).slice(0, 12).map(pick);
+  const teamAt = rankPreview(atCompany?.value ?? []).slice(0, 6).map(pick);
 
   return {
     domain, market, builtAt: now.toISOString(), company,
     competitors: competitors.value.slice(0, 8), competitorTotal: competitors.total,
-    segments, people, notes,
+    segments, people, teamAt, teamTotal: atCompany?.total ?? 0, notes,
   };
 }

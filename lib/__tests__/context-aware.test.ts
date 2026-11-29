@@ -45,3 +45,19 @@ describe("treg: similar companies and email lookup", () => {
     expect(JSON.stringify(r.value)).not.toContain("+1415");
   });
 });
+
+describe("who an unknown work address likely belongs to", () => {
+  const people = [
+    { firstName: "Thamer", lastMasked: "Al***i" },
+    { firstName: "Sara", lastMasked: "Al***r" },
+    { firstName: "Thamer", lastMasked: "Kh***d" },
+  ];
+  it("matches a first name, using the surname when two share it", async () => {
+    const { likelyOwner } = await import("../preview");
+    expect(likelyOwner("sara@humain.com", people)).toBe(people[1]);
+    expect(likelyOwner("thamer.alharbi@humain.com", people)).toBe(people[0]);
+    expect(likelyOwner("thamer@humain.com", people)).toBeNull();
+    expect(likelyOwner("s.alqahtanir@humain.com", people)).toBe(people[1]);
+    expect(likelyOwner("info@humain.com", people)).toBeNull();
+  });
+});

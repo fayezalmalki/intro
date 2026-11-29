@@ -82,3 +82,36 @@ export function routeQuery(text: string): { kind: "company"; domain: string } | 
   if (goal.test(t) || t.split(/\s+/).length >= 9) return { kind: "list" };
   return { kind: "people" };
 }
+
+/**
+ * Who a work address most likely belongs to, from the company's masked
+ * people: the local part's first token against first names ("thamer@",
+ * "thamer.alharbi@"), or an initial plus surname ("t.alharbi@") against the
+ * visible letters of the masked surname. Null when nothing is clear.
+ */
+export function likelyOwner<T extends { firstName: string; lastMasked: string }>(email: string, people: T[]): T | null {
+  const local = email.split("@")[0]?.toLowerCase() ?? "";
+  const parts = local.split(/[._-]+/).filter(Boolean);
+  if (!parts.length) return null;
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, "");
+  const surnameFits = (p: T, last?: string) => {
+    if (!last) return true;
+    const [head = "", tail = ""] = p.lastMasked.split(/\*+/).map(norm);
+    const l = norm(last);
+    const bare = l.replace(/^al/, "");
+    const fits = (x: string) => (!head || x.startsWith(head)) && (!tail || x.endsWith(tail));
+    return Boolean(head || tail) && (fits(l) || fits(`al${bare}`) || (head.startsWith("al") && fits(`al${l}`)));
+  };
+  const [first, last] = parts;
+  if (first.length >= 3) {
+    const byFirst = people.filter((p) => norm(p.firstName) === first);
+    const best = byFirst.filter((p) => surnameFits(p, last));
+    if (best.length === 1) return best[0];
+    if (byFirst.length === 1 && !last) return byFirst[0];
+  }
+  if (first.length === 1 && last) {
+    const hits = people.filter((p) => norm(p.firstName).startsWith(first) && surnameFits(p, last));
+    if (hits.length === 1) return hits[0];
+  }
+  return null;
+}
