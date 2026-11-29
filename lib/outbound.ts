@@ -58,7 +58,7 @@ export function checkOutbound(ctx: OutboundContext, body: string): OutboundFailu
 
 export const OUTBOUND_REASON: Record<OutboundFailure, { en: string; ar: string }> = {
   not_configured: { en: "Sending through Intro isn't switched on yet. Use your own email for now.", ar: "الإرسال عبر انترو غير مفعّل بعد. استخدم بريدك حاليًا." },
-  not_eligible: { en: "Verify your account to send through Intro — or send from your own email.", ar: "وثّق حسابك عشان ترسل عبر انترو، أو أرسل من بريدك." },
+  not_eligible: { en: "Verify your account to send through Intro, or send from your own email.", ar: "وثّق حسابك عشان ترسل عبر انترو، أو أرسل من بريدك." },
   paused: { en: "Sending through Intro is paused on your account after delivery problems. Your own email still works.", ar: "أوقفنا الإرسال عبر انترو في حسابك مؤقتًا بسبب مشاكل توصيل. بريدك الشخصي يشتغل عادي." },
   unverified_email: { en: "We only send to verified addresses. Reveal a verified email first.", ar: "نرسل للبريد الموثّق فقط. اكشف بريدًا موثّقًا أول." },
   suppressed: { en: "This person asked not to be contacted.", ar: "هذا الشخص طلب عدم التواصل معه." },
@@ -68,7 +68,7 @@ export const OUTBOUND_REASON: Record<OutboundFailure, { en: string; ar: string }
   platform_cap: { en: "Intro has reached today's sending limit. Use your own email, or send tomorrow.", ar: "انترو وصل حد الإرسال اليومي. استخدم بريدك أو أرسل بكرة." },
   near_duplicate: { en: "This is too close to a message you already sent. Make it about this person.", ar: "الرسالة قريبة جدًا من رسالة أرسلتها. خلّها تخص هذا الشخص." },
   too_short: { en: "This message is too short to send.", ar: "الرسالة قصيرة جدًا." },
-  too_many_links: { en: "Too many links — keep it to two at most.", ar: "روابط كثيرة. خلها رابطين بالكثير." },
+  too_many_links: { en: "Too many links. Keep it to two at most.", ar: "روابط كثيرة. خلها رابطين بالكثير." },
 };
 
 /** Personal mail providers: a work email on one of these can't vouch for a company. */

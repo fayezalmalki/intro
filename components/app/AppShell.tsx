@@ -104,8 +104,8 @@ export function AppShell({
             <a href={`/billing?lang=${lang}`} data-testid="low-credits" className="mb-5 flex flex-wrap items-center gap-2 rounded-[14px] bg-sand/70 px-4 py-2.5 text-[13.5px] text-ink-2 outline outline-1 -outline-offset-1 outline-line hover:bg-sand">
               <Icon name="sparkles" size={14} className="text-accent" />
               <span className="flex-1">{credits <= 0
-                ? L("You're out of credits. Previews stay free — top up to unlock people and see why now.", "رصيدك خلص. المعاينة تبقى مجانية، واشحن عشان تكشف الأشخاص وتشوف ليش الحين.")
-                : L(`${credits} credit${credits === 1 ? "" : "s"} left — about ${credits} unlock${credits === 1 ? "" : "s"}. Previews stay free.`, `باقي ${creditsAr(credits)}، يعني تقريبًا ${credits} كشف. والمعاينة تبقى مجانية.`)}</span>
+                ? L("You're out of credits. Previews stay free; top up to unlock people and see why now.", "رصيدك خلص. المعاينة تبقى مجانية، واشحن عشان تكشف الأشخاص وتشوف ليش الحين.")
+                : L(`${credits} credit${credits === 1 ? "" : "s"} left, enough for about ${credits} unlock${credits === 1 ? "" : "s"}. Previews stay free.`, `باقي ${creditsAr(credits)}، يعني تقريبًا ${credits} كشف. والمعاينة تبقى مجانية.`)}</span>
               <span className="font-medium text-brand">{L("Top up", "اشحن")}</span>
             </a>
           )}

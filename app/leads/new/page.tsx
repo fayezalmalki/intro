@@ -13,9 +13,9 @@ export const metadata: Metadata = { title: "Add a lead · Intro" };
 
 const C = {
   en: {
-    title: "Add a lead", sub: "Someone you met, were introduced to, or found elsewhere. Track them here — no need to send anything from Intro.",
+    title: "Add a lead", sub: "Someone you met, were introduced to, or found elsewhere. Track them here without sending anything from Intro.",
     name: "Name", company: "Company", jobTitle: "Role", email: "Email", phone: "Phone", linkedin: "LinkedIn profile",
-    tags: "Tags", tagsHint: "Comma-separated — e.g. event, warm, Q1", note: "Note", stage: "Stage", value: "Deal value (SAR)",
+    tags: "Tags", tagsHint: "Separate with commas, for example: event, warm, Q1", note: "Note", stage: "Stage", value: "Deal value (SAR)",
     optional: "optional", save: "Save lead", saving: "Saving…", missing: "A name and a company are needed.",
     importHint: "Have a sheet?", importCta: "Import a CSV",
   },

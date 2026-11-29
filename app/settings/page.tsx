@@ -19,9 +19,9 @@ const C = {
     emails: "Emails", results: "When a request's list is ready", reminders: "Daily reminder of follow-ups and next steps due",
     signIn: (e: string) => `You sign in with ${e} using a one-time code.`,
     save: "Save", saving: "Saving…", saved: "Saved.",
-    data: "Your data", dataSub: "Download everything we hold about you — profile, leads, notes, requests, credits — as a file.", download: "Download my data",
+    data: "Your data", dataSub: "Download everything we hold about you as one file: profile, leads, notes, lists and credits.", download: "Download my data",
     danger: "Delete account", dangerSub: "Deletes your account, leads, notes, requests and credits for good. Payment records are kept as the law requires. This can't be undone.",
-    confirmLabel: (e: string) => `Type ${e} to confirm`, deleteGo: "Delete my account", deleting: "Deleting…", mismatch: "That isn't your email — nothing was deleted.",
+    confirmLabel: (e: string) => `Type ${e} to confirm`, deleteGo: "Delete my account", deleting: "Deleting…", mismatch: "That isn't your email, so nothing was deleted.",
     legal: "Privacy policy", terms: "Terms",
   },
   ar: {

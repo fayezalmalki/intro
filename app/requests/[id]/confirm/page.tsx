@@ -16,17 +16,17 @@ export const metadata: Metadata = { title: "Confirm · Intro" };
 const C = {
   en: {
     eyebrow: "Step 2 · Confirm", title: "Here's what we understood",
-    sub: "Check the picks. Anything off? Edit them — we only start looking once you confirm.",
+    sub: "Check the picks and edit anything that's off. We start looking only once you confirm.",
     summary: "Summary", goal: "Goal", roles: "Roles", sectors: "Sectors", markets: "Markets", excludes: "Excludes",
-    confirm: "Looks right — find people", confirming: "Starting the search…",
+    confirm: "Find these people", confirming: "Starting the search…",
     edit: "Edit picks", steps: ["Your goal", "Confirm", "Find people", "Results"],
     tip: "Results usually arrive within a minute. You'll see each person with why they fit, why now, and a first line.",
-    cost: (n: number) => `Running this request uses 5 credits — refunded if we find nobody. You have ${n}.`,
-    by: (c: boolean) => (c ? "Built from your picks — edit anything that's off" : "Check this carefully before you run it"),
+    cost: (n: number) => `This list uses 5 credits, refunded if we find no one. You have ${n}.`,
+    by: (c: boolean) => (c ? "Built from your picks. Edit anything that's off." : "Check this carefully before you run it"),
     original: "You wrote",
-    vague: "This goal is quite broad. Add the sector, the role, or what you want from them — e.g. \"partnerships with Saudi banks for an open-banking app\" — so the results are worth the credits.",
+    vague: "This goal is quite broad. Add the sector, the role, or what you want from them, for example \"partnerships with Saudi banks for an open-banking app\", so the results are worth the credits.",
     refine: "Make it more specific",
-    unavailable: "Sourcing is unavailable right now, so we didn't run this request. Your credits were returned — try again shortly, or search directly.",
+    unavailable: "Sourcing is unavailable right now, so we didn't run this request. Your credits were returned. Try again shortly, or search directly.",
   },
   ar: {
     eyebrow: "الخطوة 2 · التأكيد", title: "هذا اللي فهمناه",

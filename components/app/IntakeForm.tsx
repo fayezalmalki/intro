@@ -12,11 +12,11 @@ type Lang = "ar" | "en";
 const T = {
   en: {
     goal: "What are you after?", sector: "Which sectors?", sectorHint: "Pick up to 3. Can't find yours? Type it and press Enter.",
-    find: "Search sectors…", add: (s: string) => `Add “${s}”`, who: "Who do you want to reach?", whoHint: "Suggested for your goal and sectors — tap to choose. Add your own if it's missing.",
+    find: "Search sectors…", add: (s: string) => `Add “${s}”`, who: "Who do you want to reach?", whoHint: "Suggested for your goal and sectors. Tap to choose. Add your own if it's missing.",
     addRole: "Another role…", notes: "Anything else we should know?", optional: "optional",
     notesPh: "e.g. what you sell or offer, company size you prefer, who you already know there",
     market: "Market", saudi: "Saudi Arabia", go: "Continue", going: "Preparing your brief…",
-    needSector: "Pick at least one sector.", noRoles: "None picked — we'll use the suggested roles.",
+    needSector: "Pick at least one sector.", noRoles: "None picked, so we'll use the suggested roles.",
   },
   ar: {
     goal: "وش تدوّر عليه؟", sector: "في أي قطاع؟", sectorHint: "اختر حتى ٣. ما لقيت قطاعك؟ اكتبه واضغط Enter.",

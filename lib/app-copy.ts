@@ -25,7 +25,7 @@ export const FIT_LABEL: Record<string, { en: string; ar: string; tone: "success"
 
 export const OUTREACH_LABEL: Record<string, { en: string; ar: string }> = {
   queued: { en: "Queued", ar: "في قائمة الإرسال" },
-  sent: { en: "Sent — awaiting reply", ar: "أُرسلت، بانتظار الرد" },
+  sent: { en: "Sent, awaiting reply", ar: "أُرسلت، بانتظار الرد" },
   replied: { en: "Replied", ar: "ردّ عليك" },
   accepted: { en: "Accepted the intro", ar: "وافق على التعارف" },
   declined: { en: "Declined for now", ar: "اعتذر حاليًا" },

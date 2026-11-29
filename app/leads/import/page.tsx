@@ -14,7 +14,7 @@ const SAMPLE = "name,company,title,email,phone,linkedin,tags,stage,note\nNoura A
 
 const C = {
   en: {
-    title: "Import leads", sub: "Upload a CSV from Excel, Google Sheets, HubSpot or LinkedIn — or paste it. Up to 500 rows. Nobody is contacted.",
+    title: "Import leads", sub: "Upload a CSV from Excel, Google Sheets, HubSpot or LinkedIn, or paste it. Up to 500 rows. Nobody is contacted.",
     file: "CSV file", or: "or paste it", columns: "Columns we read (any order, Arabic or English headers)",
     cols: "name*, company*, title, email, phone, linkedin, tags, stage, note, value", go: "Import", going: "Importing…",
     none: (k: number) => `No rows could be imported${k ? ` (${k} skipped)` : ""}. Each row needs a name and a company, with a header row first.`,

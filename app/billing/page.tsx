@@ -33,15 +33,15 @@ const C = {
   en: {
     title: "Credits & billing", sub: "One balance for everything: searches, verified emails and first messages.",
     balance: "Your balance", credits: "credits",
-    costs: [["users", "Preview & unlock", "Previews are free; unlocking a person is 1 credit — refunded if we can't find them"], ["search", "Search", "1 credit — refunded if nothing is found; repeating a search you just ran is free"], ["target", "Full list", "5 credits — the best-fit people for your goal; refunded if we find no one"], ["mail", "Verified email", "1 credit — refunded if we can't find one; once per person"], ["send", "First email", "1 credit — refunded if it bounces"]],
+    costs: [["users", "Preview & unlock", "Previews are free. Unlocking a person is 1 credit, refunded if we can't find them."], ["search", "Search", "1 credit, refunded if nothing is found. Repeating a search you just ran is free."], ["target", "Full list", "5 credits for the best-fit people for your goal, refunded if we find no one."], ["mail", "Verified email", "1 credit, refunded if we can't find one. Once per person."], ["send", "First email", "1 credit, refunded if it bounces."]],
     month: "This month", used: { searches: "Searches", reveals: "Verified emails", requests: "Full lists", sends: "First emails" },
     refundedN: (n: number) => `${n} refunded`, freeN: (n: number) => `${n} free ${n === 1 ? "repeat" : "repeats"}`, addedN: (n: number) => `${n} added`,
     need: "You need 5 credits to run a request. Top up, then confirm your brief again.",
     econ: "Platform economics · last 30 days", econRows: { searches: "Searches", cached: "Answered from cache", empty: "Found nothing", treg: "treg spend", revenue: "Revenue", sold: "Credits sold", usedC: "Credits used", cache: "Cache entries / hits" },
     packs: "Top up", per: (n: number) => `${n} credits`, unit: (sar: number, c: number) => `${(sar / c).toFixed(2)} SAR per credit`, popular: "Most popular",
     buy: "Pay with mada or card", buying: "Opening secure checkout…", request: "Request this pack", requesting: "Sending…",
-    soon: "Card payments are being switched on. Choosing a pack notifies our team, who'll add the credits to your account — usually the same day.",
-    requested: "Request sent — we'll add the credits and email you.",
+    soon: "Card payments are being switched on. Choosing a pack notifies our team, who'll add the credits to your account, usually the same day.",
+    requested: "Request sent. We'll add the credits and email you.",
     history: "Recent activity", none: "No activity yet.", secure: "Payments are processed securely by Moyasar. We never see your card details.",
     vat: "Prices in Saudi riyals.",
   },
@@ -137,7 +137,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         <section className="flex flex-col gap-3.5">
           <h2 className="text-[18px] font-semibold text-ink">{t.packs}</h2>
           {!live && <Tip icon="clock" tone="sand">{t.soon}</Tip>}
-          {testMode && <Tip icon="shield-check" tone="sand">{lang === "ar" ? "وضع التجربة: استخدم بطاقة اختبار ميسّر، وما يُخصم أي مبلغ حقيقي." : "Test mode: use a Moyasar test card — no real money is charged."}</Tip>}
+          {testMode && <Tip icon="shield-check" tone="sand">{lang === "ar" ? "وضع التجربة: استخدم بطاقة اختبار ميسّر، وما يُخصم أي مبلغ حقيقي." : "Test mode: use a Moyasar test card. No real money is charged."}</Tip>}
           <ul className="grid gap-3 md:grid-cols-3">
             {PACKAGES.map((p) => (
               <li key={p.id}>

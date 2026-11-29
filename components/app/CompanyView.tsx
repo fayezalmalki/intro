@@ -12,9 +12,9 @@ type Company = { name: string; domain: string; description?: string; industry?: 
 
 const C = {
   en: {
-    loading: "Reading the company and who works there…", loadingSub: "Free — previews don't use credits.",
-    error: "We couldn't load this company right now.", retry: "Try again", none: "We couldn't find this company.", noneSub: "Check the website — e.g. qimma.sa — or search by name.",
-    cap: "You've used today's free previews. They reset tomorrow — unlocking still works.",
+    loading: "Reading the company and who works there…", loadingSub: "Free. Previews don't use credits.",
+    error: "We couldn't load this company right now.", retry: "Try again", none: "We couldn't find this company.", noneSub: "Check the website (for example qimma.sa), or search by name.",
+    cap: "You've used today's free previews. They reset tomorrow, and unlocking still works.",
     people: (n: number, total: number) => (total > n ? `Who works there · ${n} of ${total}` : `Who works there · ${n}`),
     all: "All", leaders: "Decision makers", others: "Others", level: "Level",
     why: "Why now?", whyBtn: "Show news and open jobs", oneCredit: "1 credit", whyBusy: "Looking…", noSignals: "Nothing dated in the last months.", allSignals: (n: number) => `Show all ${n}`, less: "Show less",
