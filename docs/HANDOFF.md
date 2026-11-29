@@ -1,11 +1,11 @@
 # intro.sa — handoff (for any agent picking up the work)
 
-Last updated 29 Nov 2026. Read this first; it is the state of the work, not a design doc.
+Last updated 29 Nov 2026 (after PR #62). Read this first; it is the state of the work, not a design doc.
 
 ## Stack and commands
 - Next.js on Cloudflare Workers via vinext · D1 (drizzle) · a Durable Object · Workflows · Better Auth (email code + Google) · treg for all external data · Moyasar (live) · ImprovMX SMTP.
 - Work on branches off `claude/request-intake-mvp-jqsa42`; open a PR into it with `gh pr create`, merge, then deploy.
-- Checks: `npx tsc --noEmit` · `npx vitest run` (269 tests) · `node scripts/e2e.mjs` (38 steps; needs `npm run db:local -- --reset --seed` and the dev server on :3000; local sign-in codes are limited to 3/min, so wait 65 s between scripted sign-ins).
+- Checks: `npx tsc --noEmit` · `npx vitest run` (281 tests) · `node scripts/e2e.mjs` (38 steps; needs `npm run db:local -- --reset --seed` and the dev server on :3000; local sign-in codes are limited to 3/min, so wait 65 s between scripted sign-ins).
 - Deploy: `npm run build && npx cf deploy --prebuilt`. Remote migrations: `D1_DATABASE_ID=c3bb8d7d-526f-419e-a3c2-7a000446ea0d npm run db:migrate:remote`.
 - Logs: `npx cf o11y telemetry query --body '{"queryId":"q1","timeframe":{"from":<ms>,"to":<ms>},"view":"events","parameters":{"needle":{"value":"[company]"}}}'`.
 
@@ -19,7 +19,8 @@ Last updated 29 Nov 2026. Read this first; it is the state of the work, not a de
 
 ## What exists (recent)
 - Landing (`components/site/Pitch.tsx`, `lib/site/pitch.ts`): search box, sample result, "three ways in" (company from a website → `/start?to=company`, full list, leads), sending safeguards, pricing, FAQ. Every claim must be live.
-- Search (companies, people, a person, news) with "why now?", save-all, CSV; illustrated waiting state.
+- Free tier: /api/preview (Apollo people search, Crustdata identify; $0) capped 25/account, 3/IP, 300/day anonymous; /api/unlock (Apollo enrich, 1 credit, refunded on no match). lib/preview.ts holds caps, title parsing, ranking and the smart-box routing.
+- One search (/search): smart box + five tabs (People free preview, Companies, A person, News, Full list); /new redirects to the Full list tab.
 - Company page `/company/<domain>`: identity row, signals strip, level/team filters, save/reveal. One credit, free repeat within 24 h.
 - Onboarding: website first; `lib/buyers.ts` (Claude) suggests buyer sectors + deciding role; LinkedIn still works.
 - Full lists (named "Lists / القوائم" in the UI; `requests` in code), structured intake, list-ready email.
@@ -28,6 +29,4 @@ Last updated 29 Nov 2026. Read this first; it is the state of the work, not a de
 - Settings with PDPL export/delete; privacy and terms; admin metrics and sign-ups.
 
 ## Next
-1. Watch the first daily runs: `[watch]` and `[buyers]` lines in logs; tune `WATCH_DAILY` against treg spend.
-2. Lead page: show the watched signals' freshness (`signals_at`).
-3. English pass over the new screens (most checks so far were in Arabic).
+See docs/ROADMAP.md: the feature maturity table and the Now / Next / Later list.
