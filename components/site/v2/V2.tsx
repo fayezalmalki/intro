@@ -1,0 +1,301 @@
+import { Geist, Instrument_Serif } from "next/font/google";
+import { PACKAGES } from "@/lib/billing/packages";
+import { MARKETS } from "@/lib/search/markets";
+import type { V2Copy } from "@/lib/site/v2";
+import { Icon, Wordmark, cx, type IconKey } from "../ui";
+import { V2Count } from "./V2Count";
+import { V2Goal } from "./V2Goal";
+import { V2Search } from "./V2Search";
+import "../../../app/site.css";
+import "../../../app/v2.css";
+
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
+const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", variable: "--font-serif", display: "swap" });
+
+const wrap = "mx-auto w-full max-w-[1152px] px-4 sm:px-6";
+const REASON_ICONS: IconKey[] = ["briefcase", "newspaper", "globe"];
+const OUT_ICONS: IconKey[] = ["user-check", "clock", "at-sign", "message", "calendar-check"];
+const WAY_ICONS: IconKey[] = ["target", "building", "users", "file-text"];
+const GULF_ICONS: IconKey[] = ["languages", "map-pin", "link", "send"];
+
+/**
+ * Landing v2 (preview at /v2 and /ar/v2). One dark grain moment (the hero),
+ * a light page after it, and the guardrail numbers as the one band. Copy:
+ * lib/site/v2.ts.
+ */
+export function V2({ t, signedIn }: { t: V2Copy; signedIn: boolean }) {
+  const ar = t.locale === "ar";
+  const n = t.nav;
+  const start = `/login?lang=${t.locale}`;
+  const app = `/home?lang=${t.locale}`;
+  const wayHref = (h: V2Copy["ways"]["items"][number]["href"]) =>
+    h === "gtm" ? `/gtm?lang=${t.locale}`
+      : h === "search" ? "#search"
+        : h === "list" ? `/start?lang=${t.locale}&to=new`
+          : signedIn ? `/leads/import?lang=${t.locale}` : `/login?lang=${t.locale}&next=${encodeURIComponent(`/leads/import?lang=${t.locale}`)}`;
+
+  return (
+    <div lang={t.locale} dir={t.dir} data-dir={t.dir} className={`site v2 ${geist.variable} ${serif.variable} bg-[var(--v2-paper)] text-ink`}>
+      {/* 1 · Hero: the one dark moment, search and an example result side by side */}
+      <header className="v2-grain text-white">
+        <nav className={cx(wrap, "flex h-[72px] items-center gap-4")} aria-label={ar ? "الرئيسية" : "Main"}>
+          <a href={ar ? "/ar/v2" : "/v2"} aria-label={ar ? "انترو" : "Intro"} className="shrink-0"><Wordmark lang={t.locale} tone="paper" className={ar ? "h-[30px]" : "h-[24px]"} /></a>
+          <div className="ms-4 hidden items-center gap-1 md:flex">
+            {([["#how", n.how], ["#ways", n.ways], ["#pricing", n.pricing], ["#faq", n.faq]] as const).map(([href, label]) => (
+              <a key={href} href={href} className="rounded-full px-3 py-1.5 text-[14px] font-medium text-white/75 hover:bg-white/10 hover:text-white">{label}</a>
+            ))}
+          </div>
+          <span className="flex-1" />
+          <a href={n.other.href} lang={ar ? "en" : "ar"} className={cx("text-[14px] font-medium text-white/75 hover:text-white", ar ? "font-latin" : "font-ar")}>{n.other.label}</a>
+          {signedIn ? (
+            <a href={app} className="flex h-10 items-center rounded-full bg-white px-4 text-[14px] font-medium text-[#0f2a20]">{n.myAccount}</a>
+          ) : (
+            <>
+              <a href={start} className="hidden text-[14px] font-medium text-white/85 hover:text-white sm:block">{n.signIn}</a>
+              <a href={start} className="flex h-10 items-center rounded-full bg-white px-4 text-[14px] font-medium text-[#0f2a20]">{n.cta}</a>
+            </>
+          )}
+        </nav>
+        <div className={cx(wrap, "grid items-center gap-10 pt-10 pb-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pt-16 lg:pb-24")}>
+          <div className="flex min-w-0 flex-col gap-6">
+            <h1 className={cx("v2-serif text-white", ar ? "text-[44px] leading-[1.3] sm:text-[56px]" : "text-[56px] leading-[0.98] sm:text-[84px]")}>
+              {t.hero.lines.map((l) => <span key={l} className="block">{l}</span>)}
+            </h1>
+            <p className="max-w-[560px] text-[17px] leading-[27px] text-white/80 sm:text-[18.5px] sm:leading-[29px] rtl:leading-[31px]">{t.hero.sub}</p>
+            <V2Search locale={t.locale} signedIn={signedIn} id="search" />
+          </div>
+          <ReasonCard c={t.card} />
+        </div>
+      </header>
+
+      <main>
+        {/* 2 · Markets */}
+        <section className="border-b border-line bg-white" aria-label={t.markets.label}>
+          <div className={cx(wrap, "flex flex-wrap items-center gap-x-6 gap-y-2 py-5")}>
+            <span className="text-[13.5px] font-semibold text-ink">{t.markets.label}</span>
+            <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-[14px] text-muted">
+              {(Object.keys(MARKETS) as (keyof typeof MARKETS)[]).map((m) => <li key={m}>{MARKETS[m][t.locale]}</li>)}
+            </ul>
+          </div>
+        </section>
+
+        {/* 3 · How it knows: signals → the person who decides → what you get */}
+        <section id="how" aria-labelledby="how-h" className="scroll-mt-6">
+          <div className={cx(wrap, "flex flex-col gap-10 py-20 sm:py-24")}>
+            <Head id="how-h" heading={t.reason.heading} body={t.reason.body} />
+            <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,1fr)_minmax(0,3fr)_minmax(0,1fr)_minmax(0,4fr)]">
+              <Column label={t.reason.signalsLabel} items={t.reason.signals} icons={REASON_ICONS} />
+              <Wires />
+              <div className="v2-grain flex aspect-square w-full max-w-[220px] flex-col items-center justify-center gap-3 justify-self-center rounded-full p-6 text-center text-white">
+                <Icon name="user-check" size={28} />
+                <span className="text-[15px] font-semibold leading-[21px]">{t.reason.hub}</span>
+              </div>
+              <Wires />
+              <Column label={t.reason.outputsLabel} items={t.reason.outputs} icons={OUT_ICONS} />
+            </div>
+          </div>
+        </section>
+
+        {/* 4 · Four ways to start */}
+        <section id="ways" aria-labelledby="ways-h" className="scroll-mt-6 border-y border-line bg-white">
+          <div className={cx(wrap, "flex flex-col gap-10 py-20 sm:py-24")}>
+            <Head id="ways-h" heading={t.ways.heading} body={t.ways.body} />
+            <ul className="grid gap-4 md:grid-cols-2">
+              {t.ways.items.map((w, i) => (
+                <li key={w.title} className="flex flex-col gap-3 rounded-[22px] bg-[var(--v2-paper)] p-6 outline outline-1 -outline-offset-1 outline-line">
+                  <span className="flex size-10 items-center justify-center rounded-[12px] bg-mint text-brand"><Icon name={WAY_ICONS[i]} size={18} /></span>
+                  <div className="flex flex-col gap-1">
+                    <h3 className="text-[19px] font-semibold text-ink">{w.title}</h3>
+                    <span className="text-[13px] font-medium text-[var(--v2-verified)]">{w.cost}</span>
+                  </div>
+                  <p className="text-[15px] leading-[24px] text-ink-2 rtl:leading-[27px]">{w.body}</p>
+                  <a href={wayHref(w.href)} className="mt-auto flex h-10 w-fit items-center gap-2 rounded-full bg-[#0f2a20] px-4 text-[14px] font-medium text-white hover:opacity-90" data-testid={`v2-way-${w.href}`}>
+                    {w.cta}<Icon name="arrow-right" size={13} flip={ar} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* 5 · Pick a goal */}
+        <section id="try" aria-labelledby="try-h" className="scroll-mt-6">
+          <div className={cx(wrap, "flex flex-col gap-10 py-20 sm:py-24")}>
+            <Head id="try-h" heading={t.goal.heading} body={t.goal.body} />
+            <V2Goal g={t.goal} locale={t.locale} />
+          </div>
+        </section>
+
+        {/* 6 · Built for the Gulf, with the guardrail numbers as the one band */}
+        <section aria-labelledby="gulf-h" className="border-y border-line bg-white">
+          <div className={cx(wrap, "flex flex-col gap-10 py-20 sm:py-24")}>
+            <Head id="gulf-h" heading={t.gulf.heading} body={t.gulf.body} />
+            <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {t.gulf.points.map((p, i) => (
+                <li key={p.t} className="flex flex-col gap-2">
+                  <Icon name={GULF_ICONS[i]} size={18} className="text-brand" />
+                  <h3 className="text-[16px] font-semibold text-ink">{p.t}</h3>
+                  <p className="text-[14.5px] leading-[23px] text-muted rtl:leading-[26px]">{p.d}</p>
+                </li>
+              ))}
+            </ul>
+            <div className="v2-grain overflow-hidden rounded-[24px] p-6 text-white sm:p-8" data-testid="v2-guardrails">
+              <h3 className="text-[15px] font-semibold text-white/85">{t.gulf.guardsHeading}</h3>
+              <ul className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                {t.gulf.guards.map((g) => (
+                  <li key={g.n} className="flex flex-col gap-2 border-white/15 lg:border-s lg:ps-6 lg:first:border-0 lg:first:ps-0">
+                    <span className="v2-serif text-[64px] leading-none text-white" dir="ltr"><V2Count n={g.n} /></span>
+                    <p className="text-[14px] leading-[22px] text-white/75 rtl:leading-[25px]">{g.t}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* 7 · Pricing */}
+        <section id="pricing" aria-labelledby="pricing-h" className="scroll-mt-6">
+          <div className={cx(wrap, "flex flex-col gap-10 py-20 sm:py-24")}>
+            <Head id="pricing-h" heading={t.pricing.heading} body={t.pricing.body} />
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+              <div className="flex flex-col rounded-[22px] bg-[#0f2a20] p-6 text-white">
+                <span className="text-[13.5px] font-semibold text-white/70">{t.pricing.costsLabel}</span>
+                {t.pricing.costs.map((c) => (
+                  <div key={c.label} className="flex items-center justify-between gap-4 border-b border-white/12 py-3 last:border-0">
+                    <span className="text-[14.5px] text-white/85">{c.label}</span>
+                    <span className="shrink-0 text-[14.5px] font-semibold">{c.value}</span>
+                  </div>
+                ))}
+                <a href={signedIn ? app : start} className="mt-4 flex h-11 items-center justify-center rounded-full bg-white px-5 text-[14.5px] font-medium text-[#0f2a20]">{signedIn ? n.myAccount : t.pricing.cta}</a>
+              </div>
+              <div className="flex flex-col gap-3">
+                <span className="text-[14px] font-medium text-subtle">{t.pricing.packs}</span>
+                <ul className="grid gap-3 sm:grid-cols-3">
+                  {PACKAGES.map((k) => {
+                    const popular = "popular" in k && k.popular;
+                    return (
+                      <li key={k.id} className={cx("flex flex-col gap-1 rounded-[20px] bg-white p-5 outline -outline-offset-1", popular ? "outline-2 outline-brand" : "outline-1 outline-line")}>
+                        <span className="flex items-center justify-between gap-2 text-[14px] font-semibold text-ink">
+                          {k[t.locale]}
+                          {popular && <span className="rounded-full bg-mint px-2 py-0.5 text-[11.5px] font-medium text-brand">{t.pricing.popular}</span>}
+                        </span>
+                        <span className="font-latin text-[36px] font-medium tracking-[-1px] text-ink">{k.sar} <span className="text-[15px] font-normal text-muted">{t.pricing.currency}</span></span>
+                        <span className="text-[14px] text-ink-2">{t.pricing.perCredits(k.credits)}</span>
+                        <span className="text-[12.5px] text-subtle">{t.pricing.perCredit((k.sar / k.credits).toFixed(2))}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="text-[13px] text-muted">{t.pricing.note}</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 8 · FAQ */}
+        <section id="faq" aria-labelledby="faq-h" className="scroll-mt-6 border-t border-line bg-white">
+          <div className={cx(wrap, "grid gap-8 py-20 sm:py-24 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]")}>
+            <h2 id="faq-h" className={cx("v2-serif text-ink", ar ? "text-[34px] leading-[1.35]" : "text-[44px] leading-[1.05]")}>{t.faq.heading}</h2>
+            <div className="flex flex-col divide-y divide-line border-y border-line">
+              {t.faq.items.map((f) => (
+                <details key={f.q} className="group py-4">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold text-ink">
+                    {f.q}<Icon name="chevron-down" size={16} className="shrink-0 text-subtle transition-transform group-open:rotate-180" />
+                  </summary>
+                  <p className="mt-3 text-[15px] leading-[25px] text-ink-2 rtl:leading-[28px]">{f.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* 9 · Closing, then the footer */}
+      <footer className="v2-grain text-white">
+        <div className={cx(wrap, "flex flex-col gap-6 py-20")}>
+          <h2 className={cx("v2-serif max-w-[760px] text-white", ar ? "text-[38px] leading-[1.35]" : "text-[52px] leading-[1.02]")}>{t.close.heading}</h2>
+          <p className="text-[17px] text-white/75">{t.close.sub}</p>
+          <div className="max-w-[720px]"><V2Search locale={t.locale} signedIn={signedIn} id="search-close" /></div>
+        </div>
+        <div className="border-t border-white/10">
+          <div className={cx(wrap, "flex flex-wrap items-center gap-4 py-6 text-[13.5px] text-white/60")}>
+            <Wordmark lang={t.locale} tone="paper" className={ar ? "h-[24px]" : "h-[18px]"} />
+            <span>{t.footer.rights}</span>
+            <span className="flex-1" />
+            <a href={`/privacy?lang=${t.locale}`} className="hover:text-white">{t.footer.privacy}</a>
+            <a href={`/terms?lang=${t.locale}`} className="hover:text-white">{t.footer.terms}</a>
+            <a href={n.other.href} lang={ar ? "en" : "ar"} className="hover:text-white">{n.other.label}</a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+function Head({ id, heading, body }: { id: string; heading: string; body: string }) {
+  return (
+    <div className="flex max-w-[760px] flex-col gap-3">
+      <h2 id={id} className="v2-serif text-[40px] leading-[1.06] text-ink sm:text-[48px] rtl:text-[32px] rtl:leading-[1.4] rtl:sm:text-[38px]">{heading}</h2>
+      <p className="text-[17px] leading-[27px] text-ink-2 rtl:leading-[30px]">{body}</p>
+    </div>
+  );
+}
+
+function Column({ label, items, icons }: { label: string; items: { t: string; d: string }[]; icons: IconKey[] }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-[13px] font-semibold text-muted">{label}</span>
+      <ul className="flex flex-col gap-2">
+        {items.map((x, i) => (
+          <li key={x.t} className="flex items-center gap-3 rounded-[14px] bg-white px-4 py-3 outline outline-1 -outline-offset-1 outline-line">
+            <Icon name={icons[i]} size={16} className="shrink-0 text-brand" />
+            <span className="flex min-w-0 flex-col"><span className="text-[14.5px] font-semibold text-ink">{x.t}</span><span className="text-[13px] text-muted">{x.d}</span></span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Wires() {
+  return (
+    <div className="hidden flex-col justify-center gap-10 lg:flex" aria-hidden>
+      <div className="v2-wire" /><div className="v2-wire" /><div className="v2-wire" />
+    </div>
+  );
+}
+
+function ReasonCard({ c }: { c: V2Copy["card"] }) {
+  return (
+    <figure className="v2-assemble flex w-full flex-col gap-4 rounded-[22px] bg-white p-5 text-ink shadow-[0_40px_100px_-40px_#000000c0]" aria-label={c.example}>
+      <div className="flex items-center gap-3">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-mint text-[16px] font-semibold text-brand">{c.name[0]}</span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-[16px] font-semibold">{c.name}</span>
+          <span className="truncate text-[13px] text-muted">{c.role}, {c.company}</span>
+        </span>
+        <span className="shrink-0 rounded-full bg-success-soft px-2.5 py-1 text-[12px] font-semibold text-success-ink">{c.fit}</span>
+      </div>
+      <div className="flex flex-col gap-2 rounded-[16px] bg-[var(--v2-signal-soft)] p-4">
+        <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#7a4b06]"><span className="size-2 rounded-full bg-[var(--v2-signal)]" />{c.whyLabel}</span>
+        <p className="text-[14.5px] leading-[22px] text-ink rtl:leading-[25px]">{c.why}</p>
+        <span className="flex flex-wrap gap-1.5">{c.sources.map((s) => <span key={s} className="rounded-full bg-white px-2.5 py-0.5 text-[12px] text-ink-2">{s}</span>)}</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-[14px]">
+        <Icon name="at-sign" size={14} className="text-muted" />
+        <span className="font-latin font-medium" dir="ltr">{c.email}</span>
+        <span className="flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-[11.5px] font-semibold text-success-ink"><Icon name="check" size={11} />{c.verified}</span>
+      </div>
+      <div className="flex flex-col gap-1.5 border-t border-line pt-3">
+        <span className="text-[12.5px] font-semibold text-muted">{c.lineLabel}</span>
+        <p className="text-[14px] leading-[22px] text-ink-2 rtl:leading-[25px]">{c.line}</p>
+      </div>
+      <figcaption className="flex items-center gap-2">
+        <span className="rounded-full bg-surface px-2.5 py-1 text-[11.5px] font-medium text-subtle">{c.example}</span>
+        <span className="flex-1" />
+        <span className="rounded-full px-3 py-1.5 text-[13px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line">{c.save}</span>
+        <span className="rounded-full bg-[#0f2a20] px-3 py-1.5 text-[13px] font-medium text-white">{c.draft}</span>
+      </figcaption>
+    </figure>
+  );
+}

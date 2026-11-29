@@ -12,7 +12,7 @@ export const PENDING_COOKIE = "intro_pending";
 export const PENDING_MAX_AGE = 60 * 60 * 24 * 7;
 
 /** Only these app paths may be resumed: never an arbitrary or external URL. */
-const RESUMABLE = ["/search", "/new", "/home", "/leads", "/requests"];
+const RESUMABLE = ["/search", "/new", "/home", "/leads", "/requests", "/unlock"];
 
 export function isResumable(path: string | null | undefined): path is string {
   if (!path || !path.startsWith("/") || path.startsWith("//") || path.length > 1000) return false;
@@ -50,6 +50,12 @@ export function pathForStart(params: URLSearchParams): string {
     const url = new URLSearchParams({ lang });
     if (q) url.set("q", q);
     return `/new?${url}`;
+  }
+  if (params.get("to") === "unlock") {
+    // A previewed person the visitor clicked Unlock on before signing in
+    // (v2 landing): /unlock opens it the moment they are in.
+    const row = params.get("row") ?? "";
+    return /^[A-Za-z0-9_-]{8,1200}$/.test(row) ? `/unlock?${new URLSearchParams({ lang, row })}` : `/home?lang=${lang}`;
   }
   if (params.get("to") === "company" || params.get("mode") === "company") {
     const domain = cleanDomain(params.get("domain") ?? q);
