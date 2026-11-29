@@ -46,7 +46,9 @@ export async function POST(request: Request) {
       if (!r.value) return Response.json({ error: "not_found" }, { status: 404 });
       return Response.json({ result: { kind: "linkedin", ...r.value } satisfies ReadResult });
     }
-    const r = await treg.enrichCompany(source.domain, options);
+    // Free lookup first (Crustdata); the paid enrich only when it doesn't know the company.
+    const free = await treg.identifyCompany(source.domain, { ...options, idempotencyKey: `${options.idempotencyKey}:identify` }).catch(() => ({ value: null, costMicro: 0 }));
+    const r = free.value ? free : await treg.enrichCompany(source.domain, options);
     if (!r.value) return Response.json({ error: "not_found" }, { status: 404 });
     const buyers = await suggestBuyers(r.value);
     return Response.json({ result: { kind: "website", ...r.value, buyers } satisfies ReadResult });

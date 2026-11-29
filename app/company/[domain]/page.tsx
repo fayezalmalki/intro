@@ -20,7 +20,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
       <a href={`/search?lang=${lang}&mode=companies`} className="mb-4 inline-flex items-center gap-1.5 text-[13.5px] text-muted hover:text-ink">
         <Icon name="arrow-right" size={14} className="rotate-180 rtl:rotate-0" />{lang === "ar" ? "البحث" : "Search"}
       </a>
-      <CompanyView lang={lang} domain={domain} />
+      <CompanyView lang={lang} domain={domain} credits={credits} />
     </AppShell>
   );
 }

@@ -7,7 +7,7 @@ import type { Locale } from "./types";
  * something the product does today: if a feature ships later, so does its line.
  */
 
-export type SearchTab = { mode: "companies" | "people" | "person"; label: string; placeholder: string };
+export type SearchTab = { mode: "companies" | "people" | "person" | "company"; label: string; placeholder: string };
 
 export interface Pitch {
   locale: Locale;
@@ -49,13 +49,13 @@ export const pitchEn: Pitch = {
   search: {
     label: "What are you looking for?",
     tabs: [
+      { mode: "people", label: "People", placeholder: "e.g. heads of claims, CFO, procurement manager" },
+      { mode: "company", label: "A company", placeholder: "e.g. foodics.com" },
       { mode: "companies", label: "Customers", placeholder: "e.g. insurers investing in digital claims" },
-      { mode: "people", label: "A job", placeholder: "e.g. hiring managers for product roles at fintechs" },
-      { mode: "person", label: "Someone specific", placeholder: "e.g. Head of Procurement at Almarai" },
     ],
     market: "Market",
     submit: "Search free",
-    note: "Create your free account with just your email — your search runs the moment you're in. 20 credits on us.",
+    note: "People and companies preview free, no account needed. Sign up free to see everyone and unlock contacts — 20 credits on us.",
   },
   preview: {
     label: "What a result looks like",
@@ -106,8 +106,9 @@ export const pitchEn: Pitch = {
     heading: "Start with 20 free credits",
     body: "Pay only for what you use. No subscription.",
     costs: [
-      { label: "A search", value: "1 credit" },
-      { label: "A verified email", value: "1 credit" },
+      { label: "Preview people or a company", value: "Free" },
+      { label: "Unlock a person (name, LinkedIn, work email)", value: "1 credit" },
+      { label: "A company or news search", value: "1 credit" },
       { label: "A full list for your goal", value: "5 credits" },
     ],
     packs: "Top up when you need more",
@@ -124,8 +125,8 @@ export const pitchEn: Pitch = {
       { q: "Do I need an account to search?", a: "Yes — a free one, with just your email and a one-time code. It keeps your searches and leads together, and your first search runs as soon as you're in." },
       { q: "Where does the data come from?", a: "Licensed business-data providers and public sources such as company websites, job posts and the news. Every reason we show carries its source and date." },
       { q: "Will you email people for me?", a: "Only if you ask, and only messages you approve. You can always send from your own email; sending through Intro is for verified accounts, to verified addresses, with daily limits and a shared opt-out list. By default nothing is sent." },
-      { q: "What do I get from a company's website?", a: "Type a domain and we show what the company does, its recent news and open jobs, and the people who work there, decision makers first. One credit, and opening it again within a day is free." },
-      { q: "What does a credit buy?", a: "One search or one verified email. If a search finds nothing or an email can't be verified, the credit comes back." },
+      { q: "What do I get from a company's website?", a: "Free: what the company does, its size, and who works there — decision makers first, surnames hidden. Unlock anyone for 1 credit to get their full name, LinkedIn and work email. News and open jobs are 1 credit." },
+      { q: "What does a credit buy?", a: "Unlocking a person, a company or news search, or a verified email. Previews are free. If we can't find someone or a search comes back empty, the credit comes back." },
       { q: "Which markets do you cover?", a: "Saudi Arabia first, plus the UAE, Qatar, Kuwait, Bahrain, Oman, Egypt and Jordan." },
     ],
   },
@@ -155,13 +156,13 @@ export const pitchAr: Pitch = {
   search: {
     label: "وش تدوّر عليه؟",
     tabs: [
+      { mode: "people", label: "أشخاص", placeholder: "مثال: رئيس المطالبات، المدير المالي، مدير المشتريات" },
+      { mode: "company", label: "شركة", placeholder: "مثال: foodics.com" },
       { mode: "companies", label: "عملاء", placeholder: "مثال: شركات تأمين تستثمر في المطالبات الرقمية" },
-      { mode: "people", label: "وظيفة", placeholder: "مثال: مسؤولو التوظيف لوظائف المنتج في التقنية المالية" },
-      { mode: "person", label: "شخص محدد", placeholder: "مثال: مدير المشتريات في المراعي" },
     ],
     market: "السوق",
     submit: "ابحث مجانًا",
-    note: "سجّل ببريدك فقط، وبحثك يشتغل أول ما تدخل. معك 20 رصيد هدية.",
+    note: "معاينة الأشخاص والشركات مجانية وبدون حساب. سجّل مجانًا عشان تشوف الكل وتكشف التواصل، ومعك 20 رصيد هدية.",
   },
   preview: {
     label: "شكل النتيجة",
@@ -212,8 +213,9 @@ export const pitchAr: Pitch = {
     heading: "ابدأ بـ 20 رصيد مجاني",
     body: "تدفع على قد استخدامك، بدون اشتراك.",
     costs: [
-      { label: "بحث", value: "رصيد واحد" },
-      { label: "بريد موثّق", value: "رصيد واحد" },
+      { label: "معاينة الأشخاص أو شركة", value: "مجانًا" },
+      { label: "كشف شخص (الاسم ولينكدإن وبريد العمل)", value: "رصيد واحد" },
+      { label: "بحث شركات أو أخبار", value: "رصيد واحد" },
       { label: "قائمة كاملة لهدفك", value: "5 أرصدة" },
     ],
     packs: "اشحن لما تحتاج أكثر",
@@ -230,8 +232,8 @@ export const pitchAr: Pitch = {
       { q: "أحتاج حساب عشان أبحث؟", a: "إيه، حساب مجاني ببريدك ورمز يوصلك. يحفظ بحوثك وعملاءك مع بعض، وأول بحث يشتغل أول ما تدخل." },
       { q: "من وين البيانات؟", a: "من مزوّدي بيانات أعمال مرخّصين ومصادر عامة مثل مواقع الشركات وإعلانات الوظائف والأخبار. وكل سبب نعرضه معه مصدره وتاريخه." },
       { q: "بترسلون إيميلات بالنيابة عني؟", a: "فقط إذا طلبت، وفقط الرسائل اللي توافق عليها. تقدر دائمًا ترسل من بريدك، والإرسال عبر انترو للحسابات الموثّقة ولبريد موثّق، بحد يومي وقائمة عدم تواصل مشتركة. وافتراضيًا ما يُرسل شيء." },
-      { q: "وش أحصل لو كتبت موقع شركة؟", a: "نعرض لك وش تسوي الشركة، وآخر أخبارها ووظائفها المفتوحة، ومين يشتغل فيها وأصحاب القرار أول. برصيد واحد، وفتحها مرة ثانية خلال يوم مجانًا." },
-      { q: "وش يشتري الرصيد؟", a: "بحث واحد أو بريد موثّق واحد. إذا البحث ما لقى شي أو البريد ما تأكد، يرجع لك الرصيد." },
+      { q: "وش أحصل لو كتبت موقع شركة؟", a: "مجانًا: وش تسوي الشركة، وحجمها، ومين يشتغل فيها وأصحاب القرار أول، والأسماء الأخيرة مخفية. واكشف أي شخص برصيد واحد عشان تشوف اسمه الكامل ولينكدإن وبريد عمله. والأخبار والوظائف المفتوحة برصيد واحد." },
+      { q: "وش يشتري الرصيد؟", a: "كشف شخص، أو بحث شركات أو أخبار، أو بريد موثّق. والمعاينة مجانية. وإذا ما لقينا الشخص أو رجع البحث فاضي، يرجع لك الرصيد." },
       { q: "وش الأسواق اللي تغطونها؟", a: "السعودية أولًا، ومعها الإمارات وقطر والكويت والبحرين وعُمان ومصر والأردن." },
     ],
   },

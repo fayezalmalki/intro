@@ -112,7 +112,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         {emptyDraft ? (
           <Empty icon="search" title={t.none} body={draft?.note?.includes("القطاع") ? t.noSector : t.noneSub}>
             <div className="flex flex-wrap gap-2">
-              <Btn href={`/new?lang=${lang}&q=${encodeURIComponent(req.rawText)}`} variant="secondary" icon="refresh">{t.refine}</Btn>
+              <Btn href={`/search?mode=list&lang=${lang}&q=${encodeURIComponent(req.rawText)}`} variant="secondary" icon="refresh">{t.refine}</Btn>
               <Btn href={`/search?lang=${lang}&mode=people&run=1&describe=${encodeURIComponent(req.rawText)}`} icon="search">{t.searchNow}</Btn>
             </div>
           </Empty>

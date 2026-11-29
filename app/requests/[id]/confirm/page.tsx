@@ -71,7 +71,7 @@ export default async function ConfirmPage({ params, searchParams }: { params: Pr
         <PageHeader eyebrow={t.eyebrow} title={t.title} sub={t.sub} />
         {unavailable && <Tip icon="clock" tone="peach">{t.unavailable}</Tip>}
         {vague && (
-          <Tip icon="target" tone="sand" action={<a href={`/new?lang=${lang}&edit=${req.id}`} className="text-[13.5px] font-medium text-brand">{t.refine}</a>}>{t.vague}</Tip>
+          <Tip icon="target" tone="sand" action={<a href={`/search?mode=list&lang=${lang}&edit=${req.id}`} className="text-[13.5px] font-medium text-brand">{t.refine}</a>}>{t.vague}</Tip>
         )}
 
         <Card className="p-5 sm:p-6">
@@ -102,7 +102,7 @@ export default async function ConfirmPage({ params, searchParams }: { params: Pr
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
               <span className="text-[12.5px] text-subtle">{t.by(b.extractedBy !== "rules")}</span>
               <div className="flex items-center gap-2">
-                <a href={`/new?lang=${lang}&edit=${req.id}`} data-testid="edit-picks" className="flex h-10 items-center rounded-full bg-white px-4 text-[13.5px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface">{t.edit}</a>
+                <a href={`/search?mode=list&lang=${lang}&edit=${req.id}`} data-testid="edit-picks" className="flex h-10 items-center rounded-full bg-white px-4 text-[13.5px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface">{t.edit}</a>
                 <SubmitButton pending={t.confirming} icon="arrow-right" testId="confirm-brief">{t.confirm}</SubmitButton>
               </div>
             </div>

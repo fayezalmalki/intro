@@ -1,3 +1,4 @@
+import { creditsAr } from "@/lib/app-copy";
 import type { ReactNode } from "react";
 import { Geist, Inter_Tight } from "next/font/google";
 import { Icon, Wordmark, cx } from "@/components/site/ui";
@@ -37,7 +38,7 @@ export function AppShell({
           <a href={`/search?${q}`} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand text-[13.5px] font-medium text-white hover:bg-brand-2">
             <Icon name="search" size={14} />{L("Search", "ابحث")}
           </a>
-          <a href={`/new?${q}`} title={L("New list", "قائمة جديدة")} aria-label={L("New list", "قائمة جديدة")} className="flex size-10 items-center justify-center rounded-full text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface">
+          <a href={`/search?mode=list&${q}`} title={L("New list", "قائمة جديدة")} aria-label={L("New list", "قائمة جديدة")} className="flex size-10 items-center justify-center rounded-full text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface">
             <Icon name="plus" size={15} />
           </a>
         </div>
@@ -97,7 +98,19 @@ export function AppShell({
       </header>
 
       <div className="lg:ps-[256px]">
-        <main className="mx-auto w-full max-w-[1120px] px-4 pt-6 pb-28 sm:px-6 lg:pt-10 lg:pb-20">{children}</main>
+        <main className="mx-auto w-full max-w-[1120px] px-4 pt-6 pb-28 sm:px-6 lg:pt-10 lg:pb-20">
+          {credits <= 5 && on !== "billing" && on !== "settings" && (
+            // Running low: say what credits buy, never block — previews stay free.
+            <a href={`/billing?lang=${lang}`} data-testid="low-credits" className="mb-5 flex flex-wrap items-center gap-2 rounded-[14px] bg-sand/70 px-4 py-2.5 text-[13.5px] text-ink-2 outline outline-1 -outline-offset-1 outline-line hover:bg-sand">
+              <Icon name="sparkles" size={14} className="text-accent" />
+              <span className="flex-1">{credits <= 0
+                ? L("You're out of credits. Previews stay free — top up to unlock people and see why now.", "رصيدك خلص. المعاينة تبقى مجانية، واشحن عشان تكشف الأشخاص وتشوف ليش الحين.")
+                : L(`${credits} credit${credits === 1 ? "" : "s"} left — about ${credits} unlock${credits === 1 ? "" : "s"}. Previews stay free.`, `باقي ${creditsAr(credits)}، يعني تقريبًا ${credits} كشف. والمعاينة تبقى مجانية.`)}</span>
+              <span className="font-medium text-brand">{L("Top up", "اشحن")}</span>
+            </a>
+          )}
+          {children}
+        </main>
       </div>
 
       {/* ── Tab bar (phones, tablets) ── */}

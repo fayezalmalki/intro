@@ -233,14 +233,14 @@ const PRODUCTS = {
   en: {
     eyebrow: "Three ways in", heading: "Start from a company, a goal, or the people you already know",
     body: "Each works on its own. Together, everything you find lands in one place with a reason to follow up.",
-    company: { title: "Open any company", body: "Type a website. See what the company does, its latest news and open jobs, and who works there — decision makers first, by department.", ph: "company.com", go: "Open", note: "1 credit · opening it again within a day is free", art: "signals" },
+    company: { title: "Open any company", body: "Type a website. See what the company does and who works there — decision makers first — free. Add its latest news and open jobs when you need a reason to write.", ph: "company.com", go: "Open", note: "Free preview · unlock anyone for 1 credit", art: "signals" },
     list: { title: "A full list for your goal", body: "Pick your goal, sectors and roles. We find the best-fit people and give each one why they fit, why now, and a first line. Arrives by email.", cta: "Describe your goal", note: "5 credits · refunded if we find no one", art: "searching" },
     leads: { title: "Keep the relationships", body: "Save people from anywhere, import a sheet, or add them by hand. Move them from saved to meeting, log calls and notes, set the next step — and see what's due today.", cta: "Start keeping leads", note: "Free · works without sending anything", art: "relationships" },
   },
   ar: {
     eyebrow: "ثلاث طرق تبدأ منها", heading: "ابدأ من شركة، أو من هدف، أو من الناس اللي تعرفهم",
     body: "كل وحدة تشتغل لحالها، ومع بعض كل اللي تلقاه ينحفظ في مكان واحد ومعه سبب تتابع.",
-    company: { title: "افتح أي شركة", body: "اكتب موقعها، وشوف وش تسوي، وآخر أخبارها ووظائفها المفتوحة، ومين يشتغل فيها: أصحاب القرار أول، ومرتّبين حسب القسم.", ph: "company.sa", go: "افتح", note: "رصيد واحد · وفتحها مرة ثانية خلال يوم مجانًا", art: "signals" },
+    company: { title: "افتح أي شركة", body: "اكتب موقعها، وشوف وش تسوي ومين يشتغل فيها، وأصحاب القرار أول، مجانًا. وأضف آخر أخبارها ووظائفها المفتوحة لما تحتاج سبب تكتب له.", ph: "company.sa", go: "افتح", note: "معاينة مجانية · واكشف أي شخص برصيد واحد", art: "signals" },
     list: { title: "قائمة كاملة لهدفك", body: "اختر هدفك وقطاعاتك والمناصب، ونلقى لك أنسب الأشخاص، ومع كل واحد ليش يناسبك وليش الحين وأول سطر. وتوصلك بالبريد.", cta: "اكتب هدفك", note: "٥ أرصدة · ترجع لك إذا ما لقينا أحد", art: "searching" },
     leads: { title: "تابع علاقاتك", body: "احفظ الأشخاص من أي مكان، أو ارفع جدول، أو أضفهم بيدك. انقلهم من «محفوظ» إلى «اجتماع»، وسجّل المكالمات والملاحظات، وحدّد خطوتك الجاية، وشوف وش عليك اليوم.", cta: "ابدأ بعملائك", note: "مجانًا · تشتغل بدون ما ترسل شيئًا", art: "relationships" },
   },

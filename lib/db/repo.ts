@@ -4,8 +4,9 @@ import type { Database } from "./index";
 import { db as defaultDb } from "./index";
 import {
   authUsers, accounts, auditEvents, creditOrders, leads, ledger, listMembers, outreach, people, pipelineItems,
-  criteria, emailLog, leadActivity, outbound, pipelines, requests, searchCache, searchLog, sendAttempts, signups, suppressions,
+  criteria, emailLog, leadActivity, outbound, pipelines, previewLog, requests, searchCache, searchLog, sendAttempts, signups, suppressions,
 } from "./schema";
+import { seniorityOf } from "../sourcing/vocabulary";
 import { canSend, poolFor, type SendRequest } from "../gate";
 import { generateDraft } from "../sourcing";
 import { loadRequestContext } from "./loaders";
@@ -881,6 +882,87 @@ export async function recordReveal(
       .onConflictDoNothing());
   }
   await commit(database, statements);
+}
+
+// ── Free previews and Unlock ──────────────────────────────────
+
+/** Counts one free preview against `scopes` (account, IP, all anonymous). */
+export async function recordPreview(scopes: string[], kind: "people" | "company" | "landing", database: Database = defaultDb): Promise<void> {
+  if (!scopes.length) return;
+  await database.insert(previewLog).values(scopes.map((scope) => ({ scope, kind })));
+}
+
+/** Previews counted for `scope` since `since` (ISO). */
+export async function previewsSince(scope: string, since: string, database: Database = defaultDb): Promise<number> {
+  const [r] = await database.select({ n: sql<number>`count(*)` }).from(previewLog)
+    .where(and(eq(previewLog.scope, scope), sql`${previewLog.at} >= ${since}`));
+  return Number(r?.n ?? 0);
+}
+
+/**
+ * A previewed person saved as a lead (to unlock them): one person row per
+ * provider id, shown with the masked surname until unlocked.
+ */
+export async function savePreviewLead(
+  input: { accountId: string; market?: string; preview: { id: string; firstName: string; lastMasked: string; title: string; company: string; companyDomain?: string } },
+  database: Database = defaultDb,
+): Promise<{ leadId: string; personId: string }> {
+  const p = input.preview;
+  const [known] = await database.select({ id: people.id }).from(people).where(eq(people.externalId, p.id)).limit(1);
+  let personId = known?.id;
+  const statements: Stmt[] = [];
+  if (!personId) {
+    personId = crypto.randomUUID();
+    const name = `${p.firstName} ${p.lastMasked}`.trim();
+    statements.push(database.insert(people).values({
+      id: personId, latin: name, firstAr: p.firstName, title: p.title, company: p.company, companyDomain: p.companyDomain ?? null,
+      geo: "", industries: [], seniority: seniorityOf(p.title), linkedinUrl: null, source: "provider", servedBy: "apollo", externalId: p.id,
+    }).onConflictDoNothing());
+  }
+  statements.push(database.insert(leads).values({ accountId: input.accountId, personId, source: "search", market: input.market ?? null }).onConflictDoNothing());
+  await commit(database, statements);
+  if (!known) {
+    const [row] = await database.select({ id: people.id }).from(people).where(eq(people.externalId, p.id)).limit(1);
+    personId = row!.id;
+  }
+  const [lead] = await database.select({ id: leads.id }).from(leads).where(and(eq(leads.accountId, input.accountId), eq(leads.personId, personId))).limit(1);
+  return { leadId: lead!.id, personId };
+}
+
+/**
+ * Records an unlock. A match (full name, LinkedIn, with or without an email)
+ * keeps the credit; no match gives it back.
+ */
+export async function recordUnlock(
+  input: { accountId: string; leadId: string; personId: string; found: { name: string; title: string; linkedinUrl?: string; email?: string; emailStatus: "valid" | "risky" | "not_found"; company: string; companyDomain?: string; city?: string; country?: string } | null },
+  database: Database = defaultDb,
+): Promise<void> {
+  const f = input.found;
+  if (!f) {
+    await commit(database, [
+      database.update(leads).set({ emailStatus: "not_found", revealedAt: nowIso() }).where(and(eq(leads.id, input.leadId), eq(leads.accountId, input.accountId))),
+      database.insert(ledger).values({ accountId: input.accountId, delta: 1, reason: "refund_reveal", ref: `reveal:${input.personId}` }).onConflictDoNothing(),
+      audit(database, input.accountId, input.leadId, "lead.unlocked", "not_found"),
+    ]);
+    return;
+  }
+  // Another person row may already own this LinkedIn URL; keep ours without it rather than collide.
+  let linkedin = f.linkedinUrl ?? null;
+  if (linkedin) {
+    const [other] = await database.select({ id: people.id }).from(people).where(eq(people.linkedinUrl, linkedin)).limit(1);
+    if (other && other.id !== input.personId) linkedin = null;
+  }
+  const usable = Boolean(f.email) && f.emailStatus !== "not_found";
+  await commit(database, [
+    database.update(people).set({
+      latin: f.name, firstAr: f.name.split(/\s+/)[0] ?? f.name, title: f.title || undefined, company: f.company || undefined,
+      companyDomain: f.companyDomain ?? undefined, geo: [f.city, f.country].filter(Boolean).join(", "), seniority: seniorityOf(f.title),
+      linkedinUrl: linkedin, ...(usable ? { email: f.email, emailVerified: f.emailStatus === "valid" } : {}), updatedAt: nowIso(),
+    }).where(eq(people.id, input.personId)),
+    database.update(leads).set({ email: usable ? f.email : null, emailStatus: f.emailStatus, revealedAt: nowIso() })
+      .where(and(eq(leads.id, input.leadId), eq(leads.accountId, input.accountId))),
+    audit(database, input.accountId, input.leadId, "lead.unlocked", f.emailStatus),
+  ]);
 }
 
 /** Starter credits on finishing onboarding — enough for a real first session of searches and reveals. */

@@ -41,8 +41,15 @@ export class TregProvider implements SourcingProvider {
   private async call<T>(
     tool: string, body: Record<string, unknown>, options: CallOptions,
     extra: Record<string, string> = {},
+    query?: Record<string, string | number | string[] | undefined>,
   ): Promise<{ output: T; raw?: unknown; body: Record<string, unknown>; costMicro: number; servedBy: string; verification?: { verdict?: string } }> {
-    const response = await this.fetcher(`${BASE}/${tool}`, {
+    // Some direct catalog tools (Apollo) take every parameter in the query string, arrays as `field[]=v`.
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(query ?? {})) {
+      if (v === undefined) continue;
+      for (const x of Array.isArray(v) ? v : [v]) qs.append(k, String(x));
+    }
+    const response = await this.fetcher(`${BASE}/${tool}${qs.size ? `?${qs}` : ""}`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -88,6 +95,68 @@ export class TregProvider implements SourcingProvider {
         about: o.about?.slice(0, 400),
         company: pick("current_company_name", "current_company.name", "company", "companyName"),
         linkedinUrl: o.linkedin_url ?? linkedinUrl,
+      },
+      costMicro: r.costMicro,
+    };
+  }
+
+  /**
+   * Free people preview (apollo.people.search): first name, a masked surname,
+   * title, company and whether an email exists — no contact data, so no cost.
+   * The id unlocks the person later (unlockPerson).
+   */
+  async previewPeople(q: { titles?: string[]; seniorities?: string[]; domains?: string[]; orgLocations?: string[]; perPage?: number }, options: CallOptions): Promise<Priced<PreviewPerson[]> & { total: number }> {
+    const r = await this.call<unknown>("apollo.people.search", {}, { ...options, maxCostUsd: Math.min(options.maxCostUsd, 0.01) }, {}, {
+      "person_titles[]": q.titles?.length ? q.titles : undefined,
+      "person_seniorities[]": q.seniorities?.length ? q.seniorities : undefined,
+      "q_organization_domains_list[]": q.domains?.length ? q.domains : undefined,
+      "organization_locations[]": q.orgLocations?.length ? q.orgLocations : undefined,
+      per_page: Math.min(q.perPage ?? 25, 100),
+    });
+    const b = r.body as { people?: Record<string, unknown>[]; total_entries?: number; pagination?: { total_entries?: number } };
+    const rows = (b.people ?? []).map((p): PreviewPerson | null => {
+      const org = (p.organization ?? {}) as Record<string, unknown>;
+      const first = str(p.first_name);
+      if (!first || !str(p.id)) return null;
+      return {
+        id: String(p.id), firstName: first, lastMasked: str(p.last_name_obfuscated) ?? "", title: str(p.title) ?? "",
+        company: str(org.name) ?? "", companyDomain: str(org.primary_domain) ?? str(org.website_url)?.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, ""),
+        hasEmail: Boolean(p.has_email),
+      };
+    }).filter((x): x is PreviewPerson => x !== null);
+    return { value: rows, costMicro: r.costMicro, total: Number(b.total_entries ?? b.pagination?.total_entries ?? rows.length) || rows.length };
+  }
+
+  /** Unlock a previewed person (apollo.people.enrich by id): full name, LinkedIn and a work email. Billed by treg only on a match. */
+  async unlockPerson(id: string, options: CallOptions): Promise<Priced<UnlockedPerson | null>> {
+    const r = await this.call<unknown>("apollo.people.enrich", {}, { ...options, maxCostUsd: Math.min(options.maxCostUsd, 0.05) }, {}, { id });
+    const p = ((r.body as { person?: Record<string, unknown> }).person ?? {}) as Record<string, unknown>;
+    const org = (p.organization ?? {}) as Record<string, unknown>;
+    const name = str(p.name) ?? [str(p.first_name), str(p.last_name)].filter(Boolean).join(" ");
+    if (!name || !str(p.last_name)) return { value: null, costMicro: r.costMicro };
+    const status = str(p.email_status);
+    return {
+      value: {
+        name, title: str(p.title) ?? "", linkedinUrl: str(p.linkedin_url)?.replace(/^http:/, "https:"),
+        email: str(p.email), emailStatus: status === "verified" ? "valid" : str(p.email) ? "risky" : "not_found",
+        company: str(org.name) ?? "", companyDomain: str(org.primary_domain), city: str(p.city), country: str(p.country), seniority: str(p.seniority),
+      },
+      costMicro: r.costMicro,
+    };
+  }
+
+  /** A company from its website, free (crustdata.companies.identify): name, what it does, industry, size, founded. */
+  async identifyCompany(domain: string, options: CallOptions): Promise<Priced<CompanyRead | null>> {
+    const r = await this.call<unknown>("crustdata.companies.identify", { domains: [domain] }, { ...options, maxCostUsd: Math.min(options.maxCostUsd, 0.01) });
+    const list = (Array.isArray(r.body) ? r.body : (r.body as { result?: unknown[] }).result ?? []) as { matches?: { company_data?: { basic_info?: Record<string, unknown> } }[] }[];
+    const b = list[0]?.matches?.[0]?.company_data?.basic_info;
+    if (!b || !str(b.name)) return { value: null, costMicro: r.costMicro };
+    const industries = Array.isArray(b.industries) ? (b.industries as unknown[]).map(String) : [];
+    return {
+      value: {
+        name: String(b.name), domain: str(b.primary_domain) ?? domain, description: str(b.description)?.slice(0, 400), industry: industries[0],
+        size: str(b.employee_count_range), linkedinUrl: str(b.professional_network_url), logo: str(b.logo_permalink),
+        founded: typeof b.year_founded === "number" ? b.year_founded : undefined,
       },
       costMicro: r.costMicro,
     };
@@ -321,7 +390,16 @@ function isoDate(value?: string): string | undefined {
 }
 
 export interface ProfileRead { name: string; headline?: string; location?: string; about?: string; company?: string; linkedinUrl: string }
-export interface CompanyRead { name: string; domain: string; description?: string; industry?: string; employees?: number; size?: string; location?: string; linkedinUrl?: string }
+export interface CompanyRead { name: string; domain: string; description?: string; industry?: string; employees?: number; size?: string; location?: string; linkedinUrl?: string; logo?: string; founded?: number }
+
+/** A free preview row: enough to judge fit, nothing to contact. */
+export interface PreviewPerson { id: string; firstName: string; lastMasked: string; title: string; company: string; companyDomain?: string; hasEmail: boolean }
+
+/** What Unlock returns for a previewed person. */
+export interface UnlockedPerson {
+  name: string; title: string; linkedinUrl?: string; email?: string; emailStatus: "valid" | "risky" | "not_found";
+  company: string; companyDomain?: string; city?: string; country?: string; seniority?: string;
+}
 
 /** Company news from either provider shape: flat articles, or PredictLeads events. */
 export function companyNews(articles: unknown): Signal[] {
