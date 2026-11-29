@@ -21,6 +21,9 @@ const C = {
     hiringN: (n: number) => `${n} open roles`, source: "Licensed business data · news and job boards", outOfCredits: "You're out of credits. Top up to see the news.",
     employees: (n: string) => `${n} employees`, founded: (y: number) => `Founded ${y}`, fullList: "Full list", listQ: (c: string) => `Decision makers at ${c} and companies like it`,
     free: "Free preview", noPeople: "No one listed here yet.",
+    peopleRole: (r: string, c: string, n: number) => `${r.replace(/^\w/, (x) => x.toUpperCase())} at ${c} · ${n}`, everyone: "See everyone at this company",
+    jobTip: "Write to the leaders of the team you want to join, not the recruiters. Check “Why now?” for open roles first.",
+    similar: (n: number) => `Similar companies in Saudi Arabia · ${n.toLocaleString("en")}`,
   },
   ar: {
     loading: "نقرأ الشركة ومين يشتغل فيها…", loadingSub: "مجانًا، المعاينة ما تستهلك رصيد.",
@@ -32,6 +35,9 @@ const C = {
     hiringN: (n: number) => `${n} وظيفة مفتوحة`, source: "بيانات أعمال مرخّصة · أخبار ولوحات وظائف", outOfCredits: "رصيدك خلص. اشحن عشان تشوف الأخبار.",
     employees: (n: string) => `${n} موظف`, founded: (y: number) => `تأسست ${y}`, fullList: "قائمة كاملة", listQ: (c: string) => `أصحاب القرار في ${c} والشركات المشابهة لها`,
     free: "معاينة مجانية", noPeople: "ما فيه أحد مسجّل هنا للحين.",
+    peopleRole: (r: string, c: string, n: number) => `فريق ${r} في ${c} · ${n}`, everyone: "شوف كل اللي في الشركة",
+    jobTip: "اكتب لقادة الفريق اللي تبي تنضم له، مو لفريق التوظيف. وشوف «ليش الحين؟» للوظائف المفتوحة أول.",
+    similar: (n: number) => `شركات مشابهة في السعودية · ${n.toLocaleString("en")}`,
   },
 };
 
@@ -44,7 +50,7 @@ async function post<T>(path: string, body?: unknown): Promise<T> {
 }
 
 /** A company page from its website: who they are and who works there (free), why now (1 credit), unlock per person. */
-export function CompanyView({ lang, domain, market = "SA", credits }: { lang: Lang; domain: string; market?: string; credits?: number }) {
+export function CompanyView({ lang, domain, market = "SA", credits, role, goal }: { lang: Lang; domain: string; market?: string; credits?: number; role?: string; goal?: string }) {
   const t = C[lang];
   const [state, setState] = useState<"loading" | "ready" | "error" | "cap">("loading");
   const [company, setCompany] = useState<Company | null>(null);
@@ -53,12 +59,16 @@ export function CompanyView({ lang, domain, market = "SA", credits }: { lang: La
   const [filter, setFilter] = useState<"all" | "leaders" | "others">("all");
   const [signals, setSignals] = useState<{ busy?: boolean; items?: SignalItem[]; error?: string }>({});
   const [allSignals, setAllSignals] = useState(false);
+  const [similar, setSimilar] = useState<{ items?: { name: string; domain: string; keywords: string[] }[]; total?: number; error?: boolean }>({});
 
   async function load() {
     setState("loading");
     try {
-      const r = await post<{ people: PreviewRow[]; total: number; company: Company | null }>("/api/preview", { kind: "company", domain, market });
+      const r = await post<{ people: PreviewRow[]; total: number; company: Company | null }>("/api/preview", { kind: "company", domain, market, ...(role ? { role } : {}) });
       setCompany(r.company); setPeople(r.people); setTotal(r.total); setState("ready");
+      // Companies like this one in the market: free, after the page is up.
+      post<{ companies: { name: string; domain: string; keywords: string[] }[]; total: number }>("/api/similar", { domain, market })
+        .then((s) => setSimilar({ items: s.companies, total: s.total })).catch(() => setSimilar({ error: true }));
     } catch (e) { setState((e as Error).message === "preview_cap" ? "cap" : "error"); }
   }
   useEffect(() => { void load(); }, [domain]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -134,15 +144,37 @@ export function CompanyView({ lang, domain, market = "SA", credits }: { lang: La
 
       <section className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-[17px] font-semibold text-ink">{t.people(people.length, total)}</h2>
+          <h2 className="text-[17px] font-semibold text-ink">{role ? t.peopleRole(role, c?.name ?? domain, total) : t.people(people.length, total)}</h2>
           <span className="rounded-full bg-mint px-2 py-0.5 text-[11.5px] font-medium text-brand">{t.free}</span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5" data-testid="people-filters">
           <span className="w-14 shrink-0 text-[12px] text-subtle">{t.level}</span>
           {(["all", "leaders", "others"] as const).map((f) => <button key={f} type="button" onClick={() => setFilter(f)} className={chip(filter === f)}>{t[f]} <span className="opacity-60">{f === "all" ? people.length : people.filter((p) => (f === "leaders" ? p.leader : !p.leader)).length}</span></button>)}
         </div>
+        {goal === "job" && <p className="rounded-[14px] bg-mint/60 px-4 py-3 text-[13.5px] text-ink-2" data-testid="job-tip">{t.jobTip}</p>}
         {shown.length ? <PreviewList lang={lang} rows={shown} market={market} credits={credits} /> : <p className="text-[14px] text-muted">{t.noPeople}</p>}
+        {role && <a href={`/company/${domain}?lang=${lang}`} className="w-fit text-[13px] font-medium text-brand">{t.everyone}</a>}
       </section>
+
+      {similar.items && similar.items.length > 0 && (
+        <section className="flex flex-col gap-3" data-testid="similar">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-[17px] font-semibold text-ink">{t.similar(similar.total ?? similar.items.length)}</h2>
+            <span className="rounded-full bg-mint px-2 py-0.5 text-[11.5px] font-medium text-brand">{t.free}</span>
+          </div>
+          <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {similar.items.map((x) => (
+              <li key={x.domain} className="min-w-0">
+                <a href={`/company/${x.domain}?lang=${lang}`} className="flex h-full flex-col gap-1 rounded-[16px] bg-white px-4 py-3 outline outline-1 -outline-offset-1 outline-line hover:bg-surface-3">
+                  <span className="truncate text-[14.5px] font-semibold text-ink" dir="auto">{x.name}</span>
+                  <span className="truncate font-latin text-[12.5px] text-brand" dir="ltr">{x.domain}</span>
+                  {x.keywords.length > 0 && <span className="line-clamp-2 text-[12.5px] text-muted">{x.keywords.join(" · ")}</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

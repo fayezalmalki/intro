@@ -32,6 +32,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   // A website typed into any search box opens that company.
   const routed = p.q ? routeQuery(p.q) : null;
   if (routed?.kind === "company") redirect(`/company/${routed.domain}?lang=${lang}`);
+  if (routed?.kind === "email") redirect(`/person?${new URLSearchParams({ email: routed.email, lang })}`);
 
   // Full list: the goal form, as the fifth tab (it used to be /new).
   if (p.mode === "list") {

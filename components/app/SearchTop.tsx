@@ -9,14 +9,14 @@ export type TopMode = "companies" | "people" | "person" | "news" | "list";
 
 const C = {
   en: {
-    title: "Search", sub: "Type a role, a company's website, or your goal — we'll take it from there.",
-    ph: "e.g. head of claims · foodics.com · we sell claims software to insurers", go: "Go",
+    title: "Search", sub: "Type a role, a company's website, a work email, or your goal — we'll take it from there.",
+    ph: "e.g. head of claims · foodics.com · name@company.com · get hired at tabby.ai in product", go: "Go", reading: "Reading…",
     modes: { people: "People", companies: "Companies", person: "A person", news: "News", list: "Full list" } as Record<TopMode, string>,
     hints: { people: "Free preview", companies: "1 credit", person: "1 credit", news: "1 credit", list: "5 credits" } as Record<TopMode, string>,
   },
   ar: {
-    title: "البحث", sub: "اكتب منصبًا، أو موقع شركة، أو هدفك، والباقي علينا.",
-    ph: "مثال: رئيس المطالبات · foodics.com · نبيع برمجيات مطالبات لشركات التأمين", go: "ابحث",
+    title: "البحث", sub: "اكتب منصبًا، أو موقع شركة، أو بريد عمل، أو هدفك، والباقي علينا.",
+    ph: "مثال: رئيس المطالبات · foodics.com · name@company.com · أبي وظيفة في tabby.ai بفريق المنتج", go: "ابحث", reading: "نقرأ…",
     modes: { people: "أشخاص", companies: "شركات", person: "شخص محدد", news: "أخبار", list: "قائمة كاملة" } as Record<TopMode, string>,
     hints: { people: "معاينة مجانية", companies: "رصيد واحد", person: "رصيد واحد", news: "رصيد واحد", list: "٥ أرصدة" } as Record<TopMode, string>,
   },
@@ -33,13 +33,28 @@ export function SearchTop({ lang, active, onMode, heading = true }: { lang: Lang
   const [q, setQ] = useState("");
   const href = (m: TopMode, extra: Record<string, string> = {}) => `/search?${new URLSearchParams({ mode: m, lang, ...extra })}`;
 
-  function go(e: FormEvent) {
+  const [busy, setBusy] = useState(false);
+
+  async function go(e: FormEvent) {
     e.preventDefault();
     const r = routeQuery(q);
     if (!r) return;
+    const text = q.trim();
+    if (r.kind === "understand") {
+      // A goal aimed at one company: work out which company and which team, then open it there.
+      setBusy(true);
+      try {
+        const res = await fetch("/api/understand", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+        const g = (await res.json()) as { goal?: string; domain?: string; titles?: string[] };
+        if (g.domain) { window.location.href = `/company/${g.domain}?${new URLSearchParams({ lang, ...(g.titles?.length ? { role: g.titles.join(", ") } : {}), ...(g.goal ? { goal: g.goal } : {}) })}`; return; }
+        window.location.href = g.goal === "job" && g.titles?.length ? href("people", { q: g.titles.join(", "), run: "1" }) : href("list", { q: text });
+      } catch { window.location.href = href("list", { q: text }); }
+      return;
+    }
     window.location.href = r.kind === "company" ? `/company/${r.domain}?lang=${lang}`
-      : r.kind === "list" ? href("list", { q: q.trim() })
-      : href("people", { q: q.trim(), run: "1" });
+      : r.kind === "email" ? `/person?${new URLSearchParams({ email: r.email, lang })}`
+      : r.kind === "list" ? href("list", { q: text })
+      : href("people", { q: text, run: "1" });
   }
 
   return (
@@ -54,7 +69,7 @@ export function SearchTop({ lang, active, onMode, heading = true }: { lang: Lang
           <input value={q} onChange={(e) => setQ(e.target.value)} dir="auto" placeholder={t.ph} aria-label={t.title} data-testid="smart-q"
             className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-subtle" />
         </label>
-        <button type="submit" data-testid="smart-go" className="h-12 shrink-0 cursor-pointer rounded-[12px] bg-brand px-5 text-[15px] font-medium text-white hover:bg-brand-2">{t.go}</button>
+        <button type="submit" disabled={busy} data-testid="smart-go" className="h-12 shrink-0 cursor-pointer rounded-[12px] bg-brand px-5 text-[15px] font-medium text-white hover:bg-brand-2 disabled:opacity-70">{busy ? t.reading : t.go}</button>
       </form>
       <nav role="tablist" aria-label={t.title} className="flex flex-wrap gap-1.5">
         {ORDER.map((m) => {
