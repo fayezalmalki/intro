@@ -41,9 +41,13 @@ export const orgLocations = (market: Market) => [MARKETS[market].location];
 
 /** Leaders first, then everyone else; each row says whether they decide. */
 export function rankPreview(rows: PreviewPerson[]): (PreviewPerson & { leader: boolean })[] {
+  // "HR Business Partner" is a role, not a partner of the firm.
+  const level = (title: string) => (/business partner/i.test(title) ? "manager" : seniorityOf(title));
+  const RANK = ["cxo", "vp", "head", "director", "partner", "manager", "other"];
   return rows
-    .map((p) => ({ ...p, leader: LEADERSHIP.includes(seniorityOf(p.title)) }))
-    .sort((a, b) => Number(b.leader) - Number(a.leader) || Number(b.hasEmail) - Number(a.hasEmail));
+    .map((p) => ({ ...p, leader: LEADERSHIP.includes(level(p.title)), r: RANK.indexOf(level(p.title)) }))
+    .sort((a, b) => a.r - b.r || Number(b.hasEmail) - Number(a.hasEmail))
+    .map(({ r: _r, ...p }) => p);
 }
 
 export { SENIOR_FIRST };

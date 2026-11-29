@@ -14,7 +14,7 @@ describe("free preview: what to search for", () => {
   });
   it("puts decision makers first, then people with an email", () => {
     const row = (title: string, hasEmail: boolean) => ({ id: title, firstName: "A", lastMasked: "B***", title, company: "X", hasEmail });
-    expect(rankPreview([row("Data Analyst", true), row("CFO", false), row("Head of Claims", true)]).map((p) => p.title)).toEqual(["Head of Claims", "CFO", "Data Analyst"]);
+    expect(rankPreview([row("Data Analyst", true), row("CFO", false), row("Head of Claims", true)]).map((p) => p.title)).toEqual(["CFO", "Head of Claims", "Data Analyst"]);
   });
 });
 
@@ -107,5 +107,14 @@ describe("one search box", async () => {
     expect(routeQuery("نبيع برمجيات لشركات التأمين")).toEqual({ kind: "list" });
     expect(routeQuery("head of claims")).toEqual({ kind: "people" });
     expect(routeQuery("  ")).toBeNull();
+  });
+});
+
+describe("preview ranking", () => {
+  it("orders by seniority and doesn't count an HR business partner as a decision maker", () => {
+    const row = (title: string) => ({ id: title, firstName: "A", lastMasked: "B***", title, company: "X", hasEmail: false });
+    const out = rankPreview([row("People Business Partner"), row("Director of Supply Chain"), row("CEO"), row("Chief Revenue Officer (CRO)")]);
+    expect(out.map((p) => p.title)).toEqual(["CEO", "Chief Revenue Officer (CRO)", "Director of Supply Chain", "People Business Partner"]);
+    expect(out.find((p) => p.title === "People Business Partner")!.leader).toBe(false);
   });
 });
