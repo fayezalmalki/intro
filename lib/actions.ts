@@ -9,7 +9,7 @@ import { parseRows } from "./parse";
 import * as repo from "./db/repo";
 import { loadRequestContext } from "./db/loaders";
 import { sendThroughGate } from "./send";
-import { liveWorkflow, startSourcing } from "./sourcing/live";
+import { liveWorkflow, startMoreSourcing, startSourcing } from "./sourcing/live";
 import { chargeThroughGate } from "./charge";
 import { adminEmails, currentAccount, requireAccountManager, requireAdmin, requireRequestOwner } from "./session";
 import { sendActivated, sendActivationRequested, sendCreditRequest } from "./mailer";
@@ -377,6 +377,28 @@ export async function requestActivation(formData: FormData): Promise<void> {
  * failed or stalled). A fresh workflow instance id, since the first one
  * exists; writeSourcedPipeline is idempotent on v1 if both ever finish.
  */
+/**
+ * "Find more" on a published list: another sourcing round that skips everyone
+ * already listed and publishes the next version (old people first, new ones
+ * marked). Costs REQUEST_CREDITS, refunded if the round finds no one new.
+ */
+export async function findMorePeople(formData: FormData): Promise<void> {
+  const requestId = String(formData.get("requestId"));
+  const lang = formData.get("lang") === "en" ? "en" : "ar";
+  const owner = await requireRequestOwner(requestId, "find more people for this request");
+  const state = await repo.moreState(owner.id, requestId);
+  if (state.running) redirect(`/requests/${requestId}?lang=${lang}`);
+  const round = state.next;
+  const charged = await chargeThroughGate({ accountId: owner.id, reason: "request", ref: repo.requestRef(requestId, round), amount: repo.REQUEST_CREDITS });
+  if (!charged) redirect(`/billing?lang=${lang}&need=request&next=${encodeURIComponent(`/requests/${requestId}`)}`);
+  const workflow = liveWorkflow();
+  if (workflow) await startMoreSourcing(workflow, requestId, round);
+  else if (isProduction) await repo.refundRequest(owner.id, requestId, undefined, round);
+  else await repo.findMoreInline(requestId, owner.id, round);
+  revalidatePath(`/requests/${requestId}`);
+  redirect(`/requests/${requestId}?lang=${lang}${workflow ? "&more=1" : ""}`);
+}
+
 export async function retrySourcing(formData: FormData): Promise<void> {
   const requestId = String(formData.get("requestId"));
   await requireRequestOwner(requestId, "retry this request");

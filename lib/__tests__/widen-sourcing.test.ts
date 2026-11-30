@@ -31,11 +31,11 @@ class Fake implements SourcingProvider {
 const input = { requestId: "r", brief, rawText: "x", sectors: ["Insurance"] };
 
 describe("wider sourcing", () => {
-  it("tries up to 12 companies and stops once 15 people are found", async () => {
+  it("tries up to 12 companies and stops once 20 people are found", async () => {
     const p = new Fake(20, (d) => [person(`CEO ${d}`, "Chief Executive Officer", d), person(`Sales ${d}`, "Head of Sales", d), person(`Ops ${d}`, "Operations Clerk", d)]);
     const r = await runSourcing(input, { provider: p });
-    expect(r.candidates.length).toBeGreaterThanOrEqual(15);
-    expect(p.calls.filter((c) => c.tool.startsWith("people")).length).toBeLessThanOrEqual(8);
+    expect(r.candidates.length).toBeGreaterThanOrEqual(20);
+    expect(p.calls.filter((c) => c.tool.startsWith("people")).length).toBeLessThanOrEqual(12);
     expect(r.candidates.some((c) => c.person.title === "Operations Clerk")).toBe(false);
   });
 
@@ -62,7 +62,7 @@ describe("wider sourcing", () => {
 
 describe("a request with no sector (\"Product\")", () => {
   const vague: Brief = { ...brief, goalType: "job", targetRoles: ["مدير منتج"], industries: [], industryIds: [], roleTitles: [] };
-  it("searches the role across the market and fills toward 15 instead of stopping at 8", async () => {
+  it("searches the role across the market and fills to the target instead of stopping at 8", async () => {
     const market = Array.from({ length: 20 }, (_, i) => person(`PM ${i}`, "Head of Product", `co${i}.sa`, "Riyadh, Saudi Arabia"));
     const p = new Fake(0, () => [], market);
     const r = await runSourcing({ requestId: "r2", brief: vague, rawText: "Product", sectors: [] }, { provider: p });
@@ -70,11 +70,29 @@ describe("a request with no sector (\"Product\")", () => {
     expect(sector.length).toBeGreaterThan(0);
     expect(sector[0].query.industry).toBeUndefined();
     expect(sector[0].query.limit).toBe(25);
-    expect(r.candidates.length).toBe(15);
+    expect(r.candidates.length).toBe(20);
   });
   it("still tops up a sector list that has some people but fewer than 15", async () => {
     const p = new Fake(1, (d) => [person(`Sales ${d}`, "Head of Sales", d)], Array.from({ length: 12 }, (_, i) => person(`S${i}`, "Head of Sales", `x${i}.sa`, "Jeddah, Saudi Arabia")));
     const r = await runSourcing(input, { provider: p });
     expect(r.candidates.length).toBe(13);
+  });
+});
+
+describe("find more (round 2+)", () => {
+  it("skips everyone already listed and asks the provider fresh questions", async () => {
+    const market = Array.from({ length: 30 }, (_, i) => person(`PM ${i}`, "Head of Product", `co${i}.sa`, "Riyadh, Saudi Arabia"));
+    const vague: Brief = { ...brief, goalType: "job", targetRoles: ["مدير منتج"], industries: [], industryIds: [], roleTitles: [] };
+    const keys: string[] = [];
+    class Keyed extends Fake {
+      async findPeopleInSector(query: Record<string, unknown>, o: CallOptions) { keys.push(o.idempotencyKey); return super.findPeopleInSector(query, o); }
+    }
+    const listed = market.slice(0, 8);
+    const p = new Keyed(0, () => [], market);
+    const r = await runSourcing({ requestId: "r3", brief: vague, rawText: "Product", sectors: [], round: 2, exclude: [listed[0].profileUrl!, ...listed.slice(1).map((x) => x.name)] }, { provider: p });
+    expect(r.candidates.some((c) => listed.some((l) => l.name === c.person.name))).toBe(false);
+    expect(r.candidates.length).toBe(20);
+    expect(keys.every((k) => k.startsWith("r3:r2:"))).toBe(true);
+    expect(p.calls.find((c) => c.tool === "sector")!.query.limit).toBe(50);
   });
 });
