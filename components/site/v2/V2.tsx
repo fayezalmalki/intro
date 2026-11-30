@@ -14,7 +14,7 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "sw
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", variable: "--font-serif", display: "swap" });
 
 const REASON_ICONS: IconKey[] = ["briefcase", "newspaper", "globe"];
-const OUT_ICONS: IconKey[] = ["user-check", "clock", "at-sign", "message", "calendar-check"];
+const OUT_ICONS: IconKey[] = ["trend", "user-check", "clock", "message", "refresh"];
 const WAY_ICONS: IconKey[] = ["target", "building", "users", "file-text"];
 const GULF_ICONS: IconKey[] = ["languages", "map-pin", "link", "send"];
 
@@ -36,18 +36,18 @@ export function V2({ t, signedIn }: { t: V2Copy; signedIn: boolean }) {
 
   return (
     <div lang={t.locale} dir={t.dir} data-dir={t.dir} className={`site v2 ${geist.variable} ${serif.variable} bg-[var(--v2-paper)] text-ink`}>
-      {/* 1 · Hero: the one dark moment, search and an example result side by side */}
+      {/* 1 · Hero: the one dark moment, the promise and search beside this week's market picture */}
       <header className="v2-grain text-white">
         <V2Nav t={t} signedIn={signedIn} other={n.other.href} />
         <div className={cx(wrap, "grid items-center gap-10 pt-10 pb-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pt-16 lg:pb-24")}>
           <div className="flex min-w-0 flex-col gap-6">
-            <h1 className={cx("v2-serif text-white", ar ? "text-[44px] leading-[1.3] sm:text-[56px]" : "text-[56px] leading-[0.98] sm:text-[84px]")}>
+            <h1 className={cx("v2-serif text-white", ar ? "text-[40px] leading-[1.35] sm:text-[52px]" : "text-[40px] leading-[1.05] sm:text-[52px] xl:text-[56px]", "[text-wrap:balance]")}>
               {t.hero.lines.map((l) => <span key={l} className="block">{l}</span>)}
             </h1>
             <p className="max-w-[560px] text-[17px] leading-[27px] text-white/80 sm:text-[18.5px] sm:leading-[29px] rtl:leading-[31px]">{t.hero.sub}</p>
             <V2Search locale={t.locale} signedIn={signedIn} id="search" />
           </div>
-          <ReasonCard c={t.card} sep={ar ? "، " : ", "} />
+          <MarketPulse p={t.pulse} />
         </div>
       </header>
 
@@ -62,7 +62,22 @@ export function V2({ t, signedIn }: { t: V2Copy; signedIn: boolean }) {
           </div>
         </section>
 
-        {/* 3 · How it knows: signals → the person who decides → what you get */}
+        {/* 3 · The problem: a CRM that stands still while the market moves */}
+        <section aria-labelledby="problem-h">
+          <div className={cx(wrap, "grid gap-10 py-20 sm:py-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]")}>
+            <Head id="problem-h" heading={t.problem.heading} body={t.problem.body} />
+            <ul className="flex flex-col divide-y divide-line border-y border-line">
+              {t.problem.items.map((x, i) => (
+                <li key={x.t} className="flex gap-4 py-5">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--v2-signal-soft)] text-[#7a4b06]"><Icon name={(["clock", "pulse", "target"] as IconKey[])[i]} size={16} /></span>
+                  <span className="flex flex-col gap-1"><span className="text-[17px] font-semibold text-ink">{x.t}</span><span className="text-[15px] leading-[24px] text-ink-2 rtl:leading-[27px]">{x.d}</span></span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* 4 · How it knows: signals → your market → what you get */}
         <section id="how" aria-labelledby="how-h" className="scroll-mt-6">
           <div className={cx(wrap, "flex flex-col gap-10 py-20 sm:py-24")}>
             <Head id="how-h" heading={t.reason.heading} body={t.reason.body} />
@@ -70,7 +85,7 @@ export function V2({ t, signedIn }: { t: V2Copy; signedIn: boolean }) {
               <Column label={t.reason.signalsLabel} items={t.reason.signals} icons={REASON_ICONS} />
               <Connector side="start" />
               <div className="v2-grain flex aspect-square w-full max-w-[220px] flex-col items-center justify-center gap-3 justify-self-center rounded-full p-6 text-center text-white">
-                <Icon name="user-check" size={28} />
+                <Icon name="pulse" size={28} />
                 <span className="text-[15px] font-semibold leading-[21px]">{t.reason.hub}</span>
               </div>
               <Connector side="end" />
@@ -79,7 +94,7 @@ export function V2({ t, signedIn }: { t: V2Copy; signedIn: boolean }) {
           </div>
         </section>
 
-        {/* 4 · Four ways to start */}
+        {/* 5 · Start from where you stand */}
         <section id="ways" aria-labelledby="ways-h" className="scroll-mt-6 border-y border-line bg-white">
           <div className={cx(wrap, "flex flex-col gap-10 py-20 sm:py-24")}>
             <Head id="ways-h" heading={t.ways.heading} body={t.ways.body} />
@@ -102,7 +117,7 @@ export function V2({ t, signedIn }: { t: V2Copy; signedIn: boolean }) {
           </div>
         </section>
 
-        {/* 5 · Pick a goal */}
+        {/* 6 · Pick a goal */}
         <section id="try" aria-labelledby="try-h" className="scroll-mt-6">
           <div className={cx(wrap, "flex flex-col gap-10 py-20 sm:py-24")}>
             <Head id="try-h" heading={t.goal.heading} body={t.goal.body} />
@@ -110,7 +125,7 @@ export function V2({ t, signedIn }: { t: V2Copy; signedIn: boolean }) {
           </div>
         </section>
 
-        {/* 6 · Built for the Gulf, with the guardrail numbers as the one band */}
+        {/* 7 · Built for the Gulf, with the guardrail numbers as the one band */}
         <section aria-labelledby="gulf-h" className="border-y border-line bg-white">
           <div className={cx(wrap, "flex flex-col gap-10 py-20 sm:py-24")}>
             <Head id="gulf-h" heading={t.gulf.heading} body={t.gulf.body} />
@@ -137,7 +152,7 @@ export function V2({ t, signedIn }: { t: V2Copy; signedIn: boolean }) {
           </div>
         </section>
 
-        {/* 7 · Pricing */}
+        {/* 8 · Pricing */}
         <section id="pricing" aria-labelledby="pricing-h" className="scroll-mt-6">
           <div className={cx(wrap, "flex flex-col gap-10 py-20 sm:py-24")}>
             <Head id="pricing-h" heading={t.pricing.heading} body={t.pricing.body} />
@@ -161,7 +176,7 @@ export function V2({ t, signedIn }: { t: V2Copy; signedIn: boolean }) {
           </div>
         </section>
 
-        {/* 8 · FAQ */}
+        {/* 9 · FAQ */}
         <section id="faq" aria-labelledby="faq-h" className="scroll-mt-6 border-t border-line bg-white">
           <div className={cx(wrap, "grid gap-8 py-20 sm:py-24 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]")}>
             <h2 id="faq-h" className={cx("v2-serif text-ink", ar ? "text-[34px] leading-[1.35]" : "text-[44px] leading-[1.05]")}>{t.faq.heading}</h2>
@@ -170,7 +185,7 @@ export function V2({ t, signedIn }: { t: V2Copy; signedIn: boolean }) {
         </section>
       </main>
 
-      {/* 9 · Closing, then the footer */}
+      {/* 10 · Closing, then the footer */}
       <footer className="v2-grain text-white">
         <div className={cx(wrap, "flex flex-col gap-6 py-20")}>
           <h2 className={cx("v2-serif max-w-[760px] text-white", ar ? "text-[38px] leading-[1.35]" : "text-[52px] leading-[1.02]")}>{t.close.heading}</h2>
@@ -221,36 +236,31 @@ function Connector({ side }: { side: "start" | "end" }) {
   );
 }
 
-function ReasonCard({ c, sep }: { c: V2Copy["card"]; sep: string }) {
+/**
+ * The hero's picture: what changed in your market this week, read from
+ * hiring and news, each change tied to a company and its date. An example,
+ * labelled so; the live version is the signals feed on Home.
+ */
+function MarketPulse({ p }: { p: V2Copy["pulse"] }) {
   return (
-    <figure className="v2-assemble flex w-full flex-col gap-4 rounded-[22px] bg-white p-5 text-ink shadow-[0_40px_100px_-40px_#000000c0]" aria-label={c.example}>
-      <div className="flex items-center gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-mint text-[16px] font-semibold text-brand">{c.name[0]}</span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[16px] font-semibold">{c.name}</span>
-          <span className="truncate text-[13px] text-muted">{c.role}{sep}{c.company}</span>
-        </span>
-        <span className="shrink-0 rounded-full bg-success-soft px-2.5 py-1 text-[12px] font-semibold text-success-ink">{c.fit}</span>
+    <figure className="v2-assemble flex w-full flex-col gap-3 rounded-[22px] bg-white p-5 text-ink shadow-[0_40px_100px_-40px_#000000c0]" aria-label={p.example}>
+      <div className="flex items-start justify-between gap-3">
+        <span className="flex flex-col"><span className="text-[16px] font-semibold">{p.title}</span><span className="text-[12.5px] text-muted">{p.scope}</span></span>
+        <span className="shrink-0 rounded-full bg-surface px-2.5 py-1 text-[11.5px] font-medium text-subtle">{p.example}</span>
       </div>
-      <div className="flex flex-col gap-2 rounded-[16px] bg-[var(--v2-signal-soft)] p-4">
-        <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#7a4b06]"><span className="size-2 rounded-full bg-[var(--v2-signal)]" />{c.whyLabel}</span>
-        <p className="text-[14.5px] leading-[22px] text-ink rtl:leading-[25px]">{c.why}</p>
-        <span className="flex flex-wrap gap-1.5">{c.sources.map((s) => <span key={s} className="rounded-full bg-white px-2.5 py-0.5 text-[12px] text-ink-2">{s}</span>)}</span>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 text-[14px]">
-        <Icon name="at-sign" size={14} className="text-muted" />
-        <span className="font-latin font-medium" dir="ltr">{c.email}</span>
-        <span className="flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-[11.5px] font-semibold text-success-ink"><Icon name="check" size={11} />{c.verified}</span>
-      </div>
-      <div className="flex flex-col gap-1.5 border-t border-line pt-3">
-        <span className="text-[12.5px] font-semibold text-muted">{c.lineLabel}</span>
-        <p className="text-[14px] leading-[22px] text-ink-2 rtl:leading-[25px]">{c.line}</p>
-      </div>
-      <figcaption className="flex items-center gap-2">
-        <span className="rounded-full bg-surface px-2.5 py-1 text-[11.5px] font-medium text-subtle">{c.example}</span>
-        <span className="flex-1" />
-        <span className="rounded-full px-3 py-1.5 text-[13px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line">{c.save}</span>
-        <span className="rounded-full bg-[#0f2a20] px-3 py-1.5 text-[13px] font-medium text-white">{c.draft}</span>
+      {p.items.map((x) => (
+        <div key={x.t} className="flex flex-col gap-1.5 rounded-[16px] bg-surface-2 p-3.5">
+          <span className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[#7a4b06]"><span className="size-2 rounded-full bg-[var(--v2-signal)]" />{x.kind}</span>
+            <span className="text-[11.5px] text-subtle">{x.source}</span>
+          </span>
+          <span className="text-[14.5px] font-semibold leading-[21px] rtl:leading-[24px]">{x.t}</span>
+          <span className="text-[13px] text-muted">{x.d}</span>
+        </div>
+      ))}
+      <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+        <span className="text-[13px] font-medium text-ink-2">{p.foot}</span>
+        <span className="rounded-full bg-[#0f2a20] px-3 py-1.5 text-[13px] font-medium text-white">{p.action}</span>
       </figcaption>
     </figure>
   );
