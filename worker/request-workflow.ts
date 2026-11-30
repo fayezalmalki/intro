@@ -1,8 +1,8 @@
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { dbFrom } from "../lib/db";
 import { autoPublish, refundRequest, writeSourcedPipeline, type SourcedPerson } from "../lib/db/repo";
-import { accounts, requests } from "../lib/db/schema";
+import { accounts, people as peopleTable, pipelineItems, pipelines, requests } from "../lib/db/schema";
 import { runSourcing, type Step } from "../lib/sourcing/run";
 import { TregProvider } from "../lib/sourcing/treg";
 import { seniorityOf } from "../lib/sourcing/vocabulary";
@@ -16,6 +16,8 @@ interface WorkflowEnv {
 
 export interface RequestWorkflowParams {
   requestId: string;
+  /** 2, 3…: a "find more" round on a published list (credits already charged). */
+  round?: number;
 }
 
 /**
@@ -29,6 +31,7 @@ export interface RequestWorkflowParams {
 export class RequestWorkflow extends WorkflowEntrypoint<WorkflowEnv, RequestWorkflowParams> {
   async run(event: WorkflowEvent<RequestWorkflowParams>, step: WorkflowStep) {
     const { requestId } = event.payload;
+    const round = Math.max(1, event.payload.round ?? 1);
     const database = dbFrom(this.env.DB);
 
     const request = await step.do("load request", async () => {
@@ -44,8 +47,17 @@ export class RequestWorkflow extends WorkflowEntrypoint<WorkflowEnv, RequestWork
         // Workflow step results must be serialisable; ours are plain data.
         fn as () => Promise<never>);
 
+    // A later round skips everyone already on the published list.
+    const exclude = round > 1 ? await step.do("load listed people", async () => {
+      const rows = await database.select({ url: peopleTable.linkedinUrl, name: peopleTable.latin }).from(pipelineItems)
+        .innerJoin(pipelines, eq(pipelines.id, pipelineItems.pipelineId))
+        .innerJoin(peopleTable, eq(peopleTable.id, pipelineItems.personId))
+        .where(and(eq(pipelines.requestId, requestId), eq(pipelines.status, "published")));
+      return rows.flatMap((r) => [r.url, r.name].filter((x): x is string => Boolean(x)));
+    }) : [];
+
     const result = await runSourcing(
-      { requestId, brief: request.brief, rawText: request.rawText, sectors: request.sectors },
+      { requestId, brief: request.brief, rawText: request.rawText, sectors: request.sectors, round, exclude },
       { provider: new TregProvider(this.env.TREG_TOKEN), anthropicKey: this.env.ANTHROPIC_API_KEY },
       durable,
     );
@@ -65,6 +77,12 @@ export class RequestWorkflow extends WorkflowEntrypoint<WorkflowEnv, RequestWork
         servedBy: c.person.servedBy,
       }));
 
+    // A round that finds no one new changes nothing: its credits go back.
+    if (round > 1 && result.items.length === 0) {
+      await step.do("refund round", () => refundRequest(request.accountId, requestId, database, round));
+      return { round, rows: 0, refunded: true, spentMicro: result.spentMicro };
+    }
+
     const pipelineId = await step.do("write pipeline", () =>
       writeSourcedPipeline({
         requestId,
@@ -73,10 +91,11 @@ export class RequestWorkflow extends WorkflowEntrypoint<WorkflowEnv, RequestWork
         spentMicro: result.spentMicro,
         note: result.note,
         createdBy: result.scoredBy === "claude" ? "AI · Claude" : "AI",
+        round,
       }, database));
 
     // Found nobody: the request's credits go back (idempotent on the request).
-    if (result.items.length === 0) await step.do("refund", () => refundRequest(request.accountId, requestId));
+    if (result.items.length === 0) await step.do("refund", () => refundRequest(request.accountId, requestId, database));
 
     // Self-serve: the requester sees results now. Managed: their AM reviews first.
     const published = !request.managed && pipelineId
@@ -85,7 +104,7 @@ export class RequestWorkflow extends WorkflowEntrypoint<WorkflowEnv, RequestWork
 
     // Tell them it's ready (or that nothing was found and the credits are back),
     // unless they turned these emails off. Managed requests wait for their AM.
-    if (!request.managed) {
+    if (!request.managed && round === 1) {
       await step.do("notify", async () => {
         const { notifyListReady } = await import("../lib/notify");
         await notifyListReady(requestId, database).catch((error) => console.error("[workflow] list-ready email failed", error));

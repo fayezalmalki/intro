@@ -24,7 +24,7 @@ export interface Candidate {
 
 export type ScoredItem = Omit<PipelineItem, "id" | "personId"> & { candidateKey: string };
 
-export const MAX_ITEMS = 8;
+export const MAX_ITEMS = 15;
 const PER_COMPANY = 2;
 
 type Timing = "high" | "medium" | "low" | "none";

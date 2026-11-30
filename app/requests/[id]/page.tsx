@@ -5,7 +5,7 @@ import { SaveLeadButton } from "@/components/app/SaveLeadButton";
 import { Badge, Btn, Card, Empty, PageHeader, Steps, Tip } from "@/components/app/ui";
 import { pickLang } from "@/components/site/AuthShell";
 import { Icon } from "@/components/site/ui";
-import { retrySourcing, writeToPerson } from "@/lib/actions";
+import { findMorePeople, retrySourcing, writeToPerson } from "@/lib/actions";
 import * as repo from "@/lib/db/repo";
 import { SubmitButton } from "@/components/app/SubmitButton";
 import { AutoRefresh } from "@/components/app/AutoRefresh";
@@ -43,7 +43,10 @@ const C = {
     none: "We couldn't find strong matches for this one.", noneSub: "Try naming the role and sector more specifically, or widen the market. You can also search directly.",
     noSector: "We couldn't tell which sector to look in. Name it (for example \"fintech startups\" or \"logistics companies\") and who you want to reach there.",
     refine: "Refine the request", yourRequest: "Your request",
-    seeAll: "This list keeps the best fits", seeAllSub: "To see everyone with this role in Saudi Arabia, search it. The preview is free.", seeAllCta: "See everyone",
+    seeAllCta: "See everyone in search",
+    moreTitle: "Want more people, or different ones?", moreSub: "Find more adds new people to this list and skips everyone already on it. Edit the request to change the sector, roles or goal.",
+    moreCta: "Find more people", moreFinding: "Starting…", tweak: "Edit the request", moreCost: "Find more: 5 credits, refunded if we find no one new. Search shows everyone with the role, free to preview.",
+    moreRunning: "Finding more people…", moreRunningSub: "They'll be added to this list in a minute or two, marked new. You can keep working.",
     stalled: "This is taking longer than usual.", stalledSub: "The search didn't finish. Run it again, or search directly while we look into it.",
     retry: "Run the search again", retrying: "Restarting…",
   },
@@ -69,7 +72,10 @@ const C = {
     none: "ما لقينا مطابقات قوية لهذا الطلب.", noneSub: "جرّب تحدد المنصب والقطاع بشكل أوضح، أو وسّع السوق. وتقدر تبحث مباشرة.",
     noSector: "ما قدرنا نحدد القطاع اللي نبحث فيه. اذكره، مثل «شركات تقنية مالية ناشئة» أو «شركات لوجستيات»، ومين تبي توصل له فيها.",
     refine: "عدّل الطلب", yourRequest: "طلبك",
-    seeAll: "القائمة فيها الأنسب فقط", seeAllSub: "عشان تشوف كل اللي بهالمنصب في السعودية، ابحث عنه. والمعاينة مجانية.", seeAllCta: "شوف الكل",
+    seeAllCta: "شوف الكل في البحث",
+    moreTitle: "تبي أشخاص أكثر، أو غيرهم؟", moreSub: "«لاقِ أكثر» يضيف ناس جدد لهالقائمة ويتجاوز اللي فيها. وعدّل الطلب عشان تغيّر القطاع أو المناصب أو الهدف.",
+    moreCta: "لاقِ أشخاص أكثر", moreFinding: "نبدأ…", tweak: "عدّل الطلب", moreCost: "«لاقِ أكثر» بـ 5 أرصدة، وترجع لك إذا ما لقينا أحد جديد. والبحث يوريك كل اللي بالمنصب، والمعاينة مجانية.",
+    moreRunning: "نلقى لك أشخاص أكثر…", moreRunningSub: "بينضافون لهالقائمة خلال دقيقة أو دقيقتين، ومعلّم عليهم «جديد». تقدر تكمّل شغلك.",
     stalled: "البحث تأخر أكثر من المعتاد.", stalledSub: "ما اكتمل البحث. شغّله مرة ثانية، أو ابحث مباشرة.",
     retry: "شغّل البحث مرة ثانية", retrying: "نعيد التشغيل…",
   },
@@ -144,6 +150,9 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const prior = mine.filter((p) => p.version < published.version);
   const priorPeople = new Set(prior.flatMap((p) => p.items.map((i) => i.personId)));
   const sentAny = db.outreach.some((o) => o.requestId === id && o.status !== "none");
+  const own = req.accountId === account.id;
+  const more = own ? await repo.moreState(account.id, id) : null;
+  const roleQuery = req.brief?.targetRoles?.[0] || req.rawText;
 
   return shell(
     <>
@@ -163,7 +172,30 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           <Result key={item.id} t={t} lang={lang} db={db} requestId={id} item={item} published={published} isNew={published.version > 1 && !priorPeople.has(item.personId)} lead={stageByPerson.get(item.personId)} />
         ))}
       </ul>
-      <Tip icon="search" title={t.seeAll} action={<Btn href={`/search?lang=${lang}&mode=people&run=1&describe=${encodeURIComponent(req.brief?.targetRoles?.[0] || req.rawText)}`} size="sm" icon="search">{t.seeAllCta}</Btn>}>{t.seeAllSub}</Tip>
+      {more?.running && (
+        <div data-testid="more-running">
+          <AutoRefresh />
+          <Tip icon="refresh" title={t.moreRunning}>{t.moreRunningSub}</Tip>
+        </div>
+      )}
+      {own && (
+        <Card className="flex flex-col gap-4 p-5" data-testid="more-panel">
+          <div className="flex flex-col gap-1">
+            <strong className="text-[16px] text-ink">{t.moreTitle}</strong>
+            <span className="text-[14px] text-muted">{t.moreSub}</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <form action={findMorePeople}>
+              <input type="hidden" name="requestId" value={id} />
+              <input type="hidden" name="lang" value={lang} />
+              <SubmitButton pending={t.moreFinding} icon="plus" disabled={more?.running} testId="find-more">{t.moreCta}</SubmitButton>
+            </form>
+            <Btn href={`/search?mode=list&lang=${lang}&q=${encodeURIComponent(req.rawText)}`} variant="secondary" icon="target">{t.tweak}</Btn>
+            <Btn href={`/search?lang=${lang}&mode=people&run=1&describe=${encodeURIComponent(roleQuery)}`} variant="secondary" icon="search">{t.seeAllCta}</Btn>
+          </div>
+          <span className="text-[12.5px] text-subtle">{t.moreCost}</span>
+        </Card>
+      )}
       <p className="text-[13px] text-subtle">{t.footnote}</p>
     </>,
   );

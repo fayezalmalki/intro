@@ -26,3 +26,14 @@ export async function startSourcing(workflow: Workflow<RequestWorkflowParams>, r
     if (!existing) throw error;
   }
 }
+
+/** Starts a "find more" round; the instance id carries the round, so each round runs once. */
+export async function startMoreSourcing(workflow: Workflow<RequestWorkflowParams>, requestId: string, round: number): Promise<void> {
+  const id = `${requestId}-r${round}`;
+  try {
+    await workflow.create({ id, params: { requestId, round } });
+  } catch (error) {
+    const existing = await workflow.get(id).catch(() => null);
+    if (!existing) throw error;
+  }
+}

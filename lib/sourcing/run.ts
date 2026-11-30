@@ -25,7 +25,7 @@ const PER_CALL_CAP_MICRO = 50_000; // $0.05: no single call may take the whole b
 const COMPANIES = 12;
 const PEOPLE_PER_COMPANY = 4;
 /** Enough people: stop looking (and spending). */
-const TARGET = 15;
+const TARGET = 20;
 /** Fewer than this after the company pass: search the role across the sector. */
 const SECTOR_FALLBACK_BELOW = TARGET; // fill a short list from a market-wide search
 const COUNTRY = "SA";
@@ -38,6 +38,10 @@ export interface SourcingInput {
   brief: Brief;
   rawText: string;
   sectors: string[];
+  /** 1 for the first list; 2, 3… each time the requester asks for more. */
+  round?: number;
+  /** LinkedIn URLs and names already on the list: never found twice. */
+  exclude?: string[];
 }
 
 export interface SourcingResult {
@@ -59,6 +63,11 @@ export async function runSourcing(
 ): Promise<SourcingResult> {
   const budget = deps.budgetMicro ?? BUDGET_MICRO;
   const plan = planSearch(input.brief, input.rawText, input.sectors);
+  // Later rounds dig deeper: more companies, bigger market-wide searches, and
+  // everyone already listed skipped.
+  const round = Math.max(1, input.round ?? 1);
+  const depth = Math.min(round, 3);
+  const excluded = new Set((input.exclude ?? []).map((x) => (x.startsWith("http") ? x : compact(x))));
   let spent = 0;
   const notes: string[] = [];
 
@@ -67,7 +76,8 @@ export async function runSourcing(
     if (remaining <= 0) throw new BudgetExhausted(spent);
     return {
       maxCostUsd: Math.min(remaining, PER_CALL_CAP_MICRO) / 1_000_000,
-      idempotencyKey: `${input.requestId}:${key}`,
+      // A new round must not replay the provider's earlier answers.
+      idempotencyKey: `${input.requestId}${round > 1 ? `:r${round}` : ""}:${key}`,
     };
   };
 
@@ -103,7 +113,7 @@ export async function runSourcing(
   if (queries.length === 0) notes.push("ما قدرنا نحدد القطاع من الطلب.");
   for (const [i, q] of queries.entries()) {
     companyLists.push(await stage(`companies-${i}`, [] as Company[], () =>
-      deps.provider.findCompanies({ ...q, country: COUNTRY, limit: 25 }, options(`companies-${i}`))));
+      deps.provider.findCompanies({ ...q, country: COUNTRY, limit: Math.min(25 * depth, 50) }, options(`companies-${i}`))));
   }
   // Regulators and ministries share sector tags with the companies they
   // regulate (GOSI under insurance, SAMA under financial services); they are
@@ -112,7 +122,7 @@ export async function runSourcing(
   const companies = interleave(companyLists)
     .filter((c, i, all) => all.findIndex((x) => x.domain === c.domain) === i)
     .filter((c) => wantsGov || !/\.gov\.sa$/.test(c.domain))
-    .slice(0, COMPANIES);
+    .slice(0, COMPANIES * depth);
   if (companies.length === 0) notes.push("ما لقينا شركات تطابق القطاع.");
 
   // 2 — the right people at each company, and 3 — dated signals for it
@@ -132,6 +142,7 @@ export async function runSourcing(
     const key = person.profileUrl ?? `${person.name}@${company.domain}`;
     // One company can be listed under two domains (tawuniya.com, tawuniya.com.sa),
     // and a provider can list one person twice: one row per person.
+    if (excluded.has(key) || excluded.has(compact(person.name))) return;
     if (!candidates.some((c) => c.key === key || compact(c.person.name) === compact(person.name))) candidates.push({ key, person, company, signals });
   };
 
@@ -178,7 +189,7 @@ export async function runSourcing(
         if (candidates.length >= TARGET) break;
         const key = `sector-${industry ?? "any"}-${title}`;
         const found = await stage(key, [] as FoundPerson[], () =>
-          deps.provider.findPeopleInSector!({ title, industry, country: COUNTRY, limit: industry ? 15 : 25 }, options(key)));
+          deps.provider.findPeopleInSector!({ title, industry, country: COUNTRY, limit: Math.min((industry ? 15 : 25) * depth, 50) }, options(key)));
         // Semantic search drifts abroad: keep people placed in Saudi Arabia, or unplaced.
         for (const person of found.filter((p) => fits(p) && inMarket(p.location))) {
           if (candidates.length >= TARGET) break;

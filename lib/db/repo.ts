@@ -193,14 +193,20 @@ export async function writeSourcedPipeline(
     spentMicro: number;
     note?: string;
     createdBy: string;
+    /** A "find more" round: the new version, holding the published people first. */
+    round?: number;
   },
   database: Database = defaultDb,
 ): Promise<string | null> {
   const [request] = await database.select().from(requests).where(eq(requests.id, input.requestId)).limit(1);
   if (!request) return null;
-  const [existing] = await database.select().from(pipelines)
-    .where(and(eq(pipelines.requestId, input.requestId), eq(pipelines.version, 1))).limit(1);
-  if (existing) return existing.id;
+  const round = Math.max(1, input.round ?? 1);
+  const all = await database.select().from(pipelines).where(eq(pipelines.requestId, input.requestId));
+  // Idempotent: a retried step finds the version it already wrote.
+  const mine = all.find((p) => (round === 1 ? p.version === 1 : p.createdBy.endsWith(roundTag(round))));
+  if (mine) return mine.id;
+  const carry = round > 1 ? all.find((p) => p.status === "published") : undefined;
+  const version = round === 1 ? 1 : Math.max(0, ...all.map((p) => p.version)) + 1;
 
   const urls = input.people.map((p) => p.linkedinUrl).filter((u): u is string => !!u);
   const known = urls.length
@@ -242,13 +248,19 @@ export async function writeSourcedPipeline(
 
   const pipelineId = crypto.randomUUID();
   statements.push(database.insert(pipelines).values({
-    id: pipelineId, requestId: input.requestId, version: 1, source: "ai_generated",
-    status: "draft", createdBy: input.createdBy, note: input.note,
+    id: pipelineId, requestId: input.requestId, version, source: "ai_generated",
+    status: "draft", createdBy: round > 1 ? `${input.createdBy} ${roundTag(round)}` : input.createdBy, note: input.note,
   }));
+  // The people already on the list come first, as they were.
+  let rank = 0;
+  if (carry) {
+    const kept = await database.select().from(pipelineItems).where(eq(pipelineItems.pipelineId, carry.id)).orderBy(pipelineItems.rank);
+    for (const { id: _id, pipelineId: _p, ...row } of kept) statements.push(database.insert(pipelineItems).values({ ...row, rank: ++rank, pipelineId }));
+  }
   for (const { candidateKey, ...row } of input.rows) {
     const personId = idByKey.get(candidateKey);
     if (!personId) continue;
-    statements.push(database.insert(pipelineItems).values({ ...row, personId, pipelineId }));
+    statements.push(database.insert(pipelineItems).values({ ...row, rank: rank + row.rank, personId, pipelineId }));
   }
   statements.push(
     database.update(requests).set({ sourcingCostMicro: input.spentMicro }).where(eq(requests.id, input.requestId)),
@@ -965,6 +977,34 @@ export async function recordUnlock(
   ]);
 }
 
+/**
+ * "Find more" without live sourcing (local dev, tests): the published people,
+ * then seeded people not on the list yet, as the next version, published.
+ * Nobody new: the round's credits go back. Live rounds run in the workflow.
+ */
+export async function findMoreInline(requestId: string, accountId: string, round: number, database: Database = defaultDb): Promise<number> {
+  const [request] = await database.select().from(requests).where(eq(requests.id, requestId)).limit(1);
+  if (!request?.brief) return 0;
+  const all = await database.select().from(pipelines).where(eq(pipelines.requestId, requestId));
+  if (all.some((p) => p.createdBy.endsWith(roundTag(round)))) return 0;
+  const published = all.find((p) => p.status === "published");
+  const kept = published ? await database.select().from(pipelineItems).where(eq(pipelineItems.pipelineId, published.id)).orderBy(pipelineItems.rank) : [];
+  const listed = new Set(kept.map((k) => k.personId));
+  const pool = (await database.select().from(people)).filter((p) => !listed.has(p.id))
+    .map((p) => ({ ...p, linkedinUrl: p.linkedinUrl ?? undefined, email: p.email ?? undefined })) as Db["people"];
+  const fresh = generateDraft(request.brief as Brief, pool).slice(0, 8);
+  if (fresh.length === 0) { await refundRequest(accountId, requestId, database, round); return 0; }
+  const pipelineId = crypto.randomUUID();
+  const version = Math.max(0, ...all.map((p) => p.version)) + 1;
+  const statements: Stmt[] = [database.insert(pipelines).values({ id: pipelineId, requestId, version, source: "ai_generated", status: "draft", createdBy: `AI ${roundTag(round)}` })];
+  let rank = 0;
+  for (const { id: _id, pipelineId: _p, ...row } of kept) statements.push(database.insert(pipelineItems).values({ ...row, rank: ++rank, pipelineId }));
+  for (const it of fresh) statements.push(database.insert(pipelineItems).values({ ...it, rank: ++rank, pipelineId }));
+  await commit(database, statements);
+  await autoPublish(pipelineId, "AI", database);
+  return fresh.length;
+}
+
 /** Starter credits on finishing onboarding — enough for a real first session of searches and reveals. */
 export const WELCOME_CREDITS = 20;
 export async function grantWelcomeCredits(accountId: string, database: Database = defaultDb): Promise<void> {
@@ -1078,8 +1118,32 @@ export async function recentLedger(accountId: string, database: Database = defau
 /** Credits a request costs: it runs a whole sourcing pass (up to the $0.25 budget). */
 export const REQUEST_CREDITS = 5;
 
-export async function refundRequest(accountId: string, requestId: string, database: Database = defaultDb): Promise<void> {
-  await database.insert(ledger).values({ accountId, delta: REQUEST_CREDITS, reason: "refund_request", ref: `request:${requestId}` }).onConflictDoNothing();
+export async function refundRequest(accountId: string, requestId: string, database: Database = defaultDb, round = 1): Promise<void> {
+  await database.insert(ledger).values({ accountId, delta: REQUEST_CREDITS, reason: "refund_request", ref: requestRef(requestId, round) }).onConflictDoNothing();
+}
+
+/** The ledger ref for a list's credits: the first run, then each "find more" round. */
+export const requestRef = (requestId: string, round = 1) => (round > 1 ? `request:${requestId}:r${round}` : `request:${requestId}`);
+/** Marks the pipeline a "find more" round wrote (in created_by, so no migration). */
+export const roundTag = (round: number) => `· +${round}`;
+
+/**
+ * "Find more" on a list: the next round's number, and whether one is still
+ * running (charged in the last 10 minutes, with no version or refund yet).
+ */
+export async function moreState(accountId: string, requestId: string, database: Database = defaultDb): Promise<{ next: number; running: boolean }> {
+  const rows = await database.select({ reason: ledger.reason, ref: ledger.ref, at: ledger.at }).from(ledger)
+    .where(and(eq(ledger.accountId, accountId), sql`${ledger.ref} like ${`request:${requestId}:r%`}`));
+  const charged = rows.filter((r) => r.reason === "request");
+  const rounds = charged.map((r) => Number(/:r(\d+)$/.exec(r.ref ?? "")?.[1] ?? 0)).filter((n) => n > 1);
+  const last = Math.max(1, ...rounds);
+  if (last === 1) return { next: 2, running: false };
+  const lastCharge = charged.find((r) => r.ref === requestRef(requestId, last));
+  const refunded = rows.some((r) => r.reason === "refund_request" && r.ref === requestRef(requestId, last));
+  const written = await database.select({ id: pipelines.id }).from(pipelines)
+    .where(and(eq(pipelines.requestId, requestId), sql`${pipelines.createdBy} like ${`%${roundTag(last)}`}`)).limit(1);
+  const fresh = lastCharge ? Date.now() - new Date(lastCharge.at).getTime() < 10 * 60_000 : false;
+  return { next: last + 1, running: fresh && !refunded && written.length === 0 };
 }
 
 /** This month's credit use for one account, by what it was spent on. */
