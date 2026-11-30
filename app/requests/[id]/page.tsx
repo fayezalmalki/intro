@@ -8,6 +8,7 @@ import { Icon } from "@/components/site/ui";
 import { retrySourcing, writeToPerson } from "@/lib/actions";
 import * as repo from "@/lib/db/repo";
 import { SubmitButton } from "@/components/app/SubmitButton";
+import { AutoRefresh } from "@/components/app/AutoRefresh";
 import { FIT_LABEL, OUTREACH_LABEL } from "@/lib/app-copy";
 import { balanceOf } from "@/lib/credits";
 import { loadRequestContext } from "@/lib/db/loaders";
@@ -42,6 +43,7 @@ const C = {
     none: "We couldn't find strong matches for this one.", noneSub: "Try naming the role and sector more specifically, or widen the market. You can also search directly.",
     noSector: "We couldn't tell which sector to look in. Name it (for example \"fintech startups\" or \"logistics companies\") and who you want to reach there.",
     refine: "Refine the request", yourRequest: "Your request",
+    seeAll: "This list keeps the best fits", seeAllSub: "To see everyone with this role in Saudi Arabia, search it. The preview is free.", seeAllCta: "See everyone",
     stalled: "This is taking longer than usual.", stalledSub: "The search didn't finish. Run it again, or search directly while we look into it.",
     retry: "Run the search again", retrying: "Restarting…",
   },
@@ -67,6 +69,7 @@ const C = {
     none: "ما لقينا مطابقات قوية لهذا الطلب.", noneSub: "جرّب تحدد المنصب والقطاع بشكل أوضح، أو وسّع السوق. وتقدر تبحث مباشرة.",
     noSector: "ما قدرنا نحدد القطاع اللي نبحث فيه. اذكره، مثل «شركات تقنية مالية ناشئة» أو «شركات لوجستيات»، ومين تبي توصل له فيها.",
     refine: "عدّل الطلب", yourRequest: "طلبك",
+    seeAll: "القائمة فيها الأنسب فقط", seeAllSub: "عشان تشوف كل اللي بهالمنصب في السعودية، ابحث عنه. والمعاينة مجانية.", seeAllCta: "شوف الكل",
     stalled: "البحث تأخر أكثر من المعتاد.", stalledSub: "ما اكتمل البحث. شغّله مرة ثانية، أو ابحث مباشرة.",
     retry: "شغّل البحث مرة ثانية", retrying: "نعيد التشغيل…",
   },
@@ -127,8 +130,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           </Empty>
         ) : (
           <>
-            {/* Self-serve sourcing publishes itself; refresh until it lands. */}
-            <meta httpEquiv="refresh" content="6" />
+            {/* Self-serve sourcing publishes itself; re-read quietly until it lands. */}
+            <AutoRefresh />
             <PageHeader title={<span className="flex items-center gap-3"><span className="size-5 animate-spin rounded-full border-2 border-mint border-t-brand" aria-hidden="true" />{t.searching}</span>} sub={t.searchingSub} />
             <Tip icon="search" title={t.dontWait} action={<Btn href={`/search?lang=${lang}&mode=people&run=1&describe=${encodeURIComponent(req.rawText)}`} size="sm" icon="search">{t.searchNow}</Btn>}>{t.dontWaitSub}</Tip>
           </>
@@ -160,6 +163,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           <Result key={item.id} t={t} lang={lang} db={db} requestId={id} item={item} published={published} isNew={published.version > 1 && !priorPeople.has(item.personId)} lead={stageByPerson.get(item.personId)} />
         ))}
       </ul>
+      <Tip icon="search" title={t.seeAll} action={<Btn href={`/search?lang=${lang}&mode=people&run=1&describe=${encodeURIComponent(req.brief?.targetRoles?.[0] || req.rawText)}`} size="sm" icon="search">{t.seeAllCta}</Btn>}>{t.seeAllSub}</Tip>
       <p className="text-[13px] text-subtle">{t.footnote}</p>
     </>,
   );
