@@ -16,13 +16,21 @@ export interface V2Copy {
   locale: Locale;
   dir: "ltr" | "rtl";
   meta: { title: string; description: string };
-  nav: { how: string; ways: string; pricing: string; faq: string; signIn: string; myAccount: string; cta: string; other: { label: string; href: string } };
+  nav: { how: string; ways: string; product: string; who: string; pricing: string; faq: string; signIn: string; myAccount: string; cta: string; other: { label: string; href: string } };
   hero: { lines: string[]; sub: string };
   search: { label: string; people: { label: string; placeholder: string }; company: { label: string; placeholder: string }; market: string; submit: string; note: string; busy: string; none: string; more: (n: number) => string; seeAll: (n: number) => string; free: string };
   card: { example: string; name: string; role: string; company: string; fit: string; whyLabel: string; why: string; sources: string[]; email: string; verified: string; lineLabel: string; line: string; save: string; draft: string };
   markets: { label: string };
   reason: { heading: string; body: string; signalsLabel: string; signals: { t: string; d: string }[]; hub: string; outputsLabel: string; outputs: { t: string; d: string }[] };
-  ways: { heading: string; body: string; items: { title: string; cost: string; body: string; cta: string; href: "gtm" | "search" | "list" | "import" }[] };
+  ways: {
+    heading: string; body: string; items: { title: string; cost: string; body: string; cta: string; href: "gtm" | "search" | "list" | "import" }[];
+    previews: {
+      gtm: { site: string; steps: string[]; locked: string };
+      company: { name: string; rows: { n: string; r: string; tag: string }[]; signal: string; source: string };
+      list: { goal: string; rows: { n: string; r: string; fit: string }[] };
+      import: { cols: string[]; rows: string[][] };
+    };
+  };
   goal: { heading: string; body: string; sample: string; brief: string; labels: { goal: string; sector: string; roles: string }; run: string; steps: string[]; goals: Goal[]; cta: string; ctaNote: string };
   gulf: { heading: string; body: string; points: { t: string; d: string }[]; guardsHeading: string; guards: { n: number; t: string }[] };
   pricing: { heading: string; body: string; costsLabel: string; costs: { label: string; value: string }[]; packs: string; perCredits: (n: number) => string; perCredit: (sar: string) => string; currency: string; popular: string; topUp: (n: number) => string; cta: string; note: string };
@@ -38,7 +46,7 @@ export const v2En: V2Copy = {
     title: "Intro | Who decides, why now, what to say",
     description: "Type a role or a company's website and see who decides there, free. Get a dated reason to reach them and a verified work email.",
   },
-  nav: { how: "How it works", ways: "Ways to start", pricing: "Pricing", faq: "FAQ", signIn: "Sign in", myAccount: "Open the app", cta: "Start free", other: { label: "العربية", href: "/ar/v2" } },
+  nav: { how: "How it works", ways: "Ways to start", product: "Product", who: "Who you can find", pricing: "Pricing", faq: "FAQ", signIn: "Sign in", myAccount: "Open the app", cta: "Start free", other: { label: "العربية", href: "/ar/v2" } },
   hero: {
     lines: ["Who decides.", "Why now.", "What to say."],
     sub: "Type a role or a company's website. See who decides there, what changed this month, and how to reach them.",
@@ -95,6 +103,12 @@ export const v2En: V2Copy = {
   ways: {
     heading: "Four ways to start",
     body: "Each works on its own. Whatever you find lands in your leads, with a reason to follow up.",
+    previews: {
+      gtm: { site: "foodics.com", steps: ["Read your site", "Who buys from you", "Similar companies", "Target companies in Saudi Arabia"], locked: "Who decides, surnames hidden" },
+      company: { name: "Qimma Insurance, Riyadh", rows: [{ n: "Faisal Al-Otaibi", r: "Chief Claims Officer", tag: "Verified" }, { n: "Nora A•••", r: "CEO", tag: "1 credit" }, { n: "Rakan A•••", r: "Head of Procurement", tag: "1 credit" }], signal: "Hiring three claims handlers", source: "Job posts, 18 Nov" },
+      list: { goal: "Meetings with heads of claims at Saudi insurers", rows: [{ n: "Sara Al-Harbi", r: "Nakhla Insurance", fit: "Strong fit" }, { n: "Faisal Al-Otaibi", r: "Qimma Insurance", fit: "Good fit" }] },
+      import: { cols: ["Name", "Company", "Stage"], rows: [["Huda Al-Zahrani", "Sahm", "Met"], ["Turki Al-Mutairi", "Lumen Pay", "Follow up"], ["Ahmed Saleh", "Nakhla", "New"]] },
+    },
     items: [
       { title: "GTM plan", cost: "Free, no account", body: "Type your company's website. Intro names who buys from you, finds those companies in Saudi Arabia and shows who decides at each.", cta: "Build my plan", href: "gtm" },
       { title: "Open any company", cost: "Free preview, 1 credit to unlock", body: "Type a website. See what the company does and who works there, decision makers first. Add its news and open jobs when you need a reason to write.", cta: "Open a company", href: "search" },
@@ -201,7 +215,7 @@ export const v2Ar: V2Copy = {
     title: "انترو | مين صاحب القرار، وليش الحين، ووش تقول له",
     description: "اكتب منصبًا أو موقع شركة وشوف صاحب القرار فيها مجانًا، مع سبب مؤرّخ تتواصل عشانه وبريد عمل موثّق.",
   },
-  nav: { how: "كيف يشتغل", ways: "طرق البدء", pricing: "الأسعار", faq: "الأسئلة", signIn: "دخول", myAccount: "افتح التطبيق", cta: "ابدأ مجانًا", other: { label: "English", href: "/v2" } },
+  nav: { how: "كيف يشتغل", ways: "طرق البدء", product: "المنتج", who: "مين تقدر توصل", pricing: "الأسعار", faq: "الأسئلة", signIn: "دخول", myAccount: "افتح التطبيق", cta: "ابدأ مجانًا", other: { label: "English", href: "/v2" } },
   hero: {
     lines: ["مين صاحب القرار؟", "ليش الحين؟", "وش تقول له؟"],
     sub: "اكتب منصبًا أو موقع شركة، ونوريك مين يقرر فيها، ووش تغيّر عندهم هالشهر، وكيف توصله.",
@@ -258,6 +272,12 @@ export const v2Ar: V2Copy = {
   ways: {
     heading: "أربع طرق تبدأ فيها",
     body: "كل وحدة تشتغل لحالها، وكل اللي تلقاه ينحفظ في عملائك مع سبب تتابع عشانه.",
+    previews: {
+      gtm: { site: "foodics.com", steps: ["قراءة موقعك", "مين يشتري منك", "شركات مشابهة", "الشركات المستهدفة في السعودية"], locked: "صاحب القرار، بدون اسم العائلة" },
+      company: { name: "قمة للتأمين، الرياض", rows: [{ n: "فيصل العتيبي", r: "مدير المطالبات التنفيذي", tag: "موثّق" }, { n: "نورة ال•••", r: "الرئيسة التنفيذية", tag: "رصيد واحد" }, { n: "راكان ال•••", r: "مدير المشتريات", tag: "رصيد واحد" }], signal: "يوظّفون ثلاثة في المطالبات", source: "وظائف، 18 نوفمبر" },
+      list: { goal: "اجتماعات مع رؤساء المطالبات في شركات التأمين السعودية", rows: [{ n: "سارة الحربي", r: "نخلة للتأمين", fit: "مناسبة جدًا" }, { n: "فيصل العتيبي", r: "قمة للتأمين", fit: "مناسب" }] },
+      import: { cols: ["الاسم", "الشركة", "المرحلة"], rows: [["هدى الزهراني", "سهم", "اجتمعنا"], ["تركي المطيري", "لومن باي", "متابعة"], ["أحمد صالح", "نخلة", "جديد"]] },
+    },
     items: [
       { title: "خطة السوق", cost: "مجانًا، بدون حساب", body: "اكتب موقع شركتك، وانترو يحدد مين يشتري منك، ويلقى هالشركات في السعودية، ويوريك صاحب القرار في كل وحدة.", cta: "ابنِ خطتي", href: "gtm" },
       { title: "افتح أي شركة", cta: "افتح شركة", cost: "المعاينة مجانية، والكشف برصيد واحد", body: "اكتب موقعها، وشوف وش تسوي ومين يشتغل فيها، وأصحاب القرار أول. وأضف أخبارها ووظائفها لما تحتاج سبب تكتب عشانه.", href: "search" },

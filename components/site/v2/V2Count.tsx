@@ -9,12 +9,18 @@ export function V2Count({ n }: { n: number }) {
   useEffect(() => {
     const el = ref.current;
     if (!el || n < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    setV(0);
+    // The final value is in the HTML; the count only runs once it is in view.
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       io.disconnect();
-      const t0 = performance.now();
-      const tick = (t: number) => { const k = Math.min(1, (t - t0) / 900); setV(Math.round(n * (1 - (1 - k) ** 3))); if (k < 1) requestAnimationFrame(tick); };
+      let t0: number | null = null;
+      const tick = (t: number) => {
+        t0 ??= t;
+        const k = Math.min(1, Math.max(0, (t - t0) / 900));
+        setV(Math.round(n * (1 - (1 - k) ** 3)));
+        if (k < 1) requestAnimationFrame(tick);
+      };
+      setV(0);
       requestAnimationFrame(tick);
     }, { threshold: 0.6 });
     io.observe(el);

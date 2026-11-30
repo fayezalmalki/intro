@@ -23,6 +23,9 @@ const latin = Space_Grotesk({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-latin",
+  // Not preloaded: the marketing pages use Geist, so they shouldn't pay for
+  // this file. App pages still load it the moment a Latin run needs it.
+  preload: false,
 });
 
 export const metadata: Metadata = {

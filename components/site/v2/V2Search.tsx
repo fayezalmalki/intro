@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PreviewList, type PreviewRow } from "@/components/app/PreviewList";
 import { MARKETS } from "@/lib/search/markets";
 import { v2Ar, v2En, type V2Copy } from "@/lib/site/v2";
@@ -39,6 +39,20 @@ export function V2Search({ locale, signedIn, id }: { locale: V2Copy["locale"]; s
     }
   }
 
+  const input = useRef<HTMLInputElement>(null);
+  // "Open a company" links to #company: switch the hero search to that tab.
+  useEffect(() => {
+    if (id !== "search") return;
+    const go = () => {
+      if (window.location.hash !== "#company") return;
+      setMode("company"); setResult(null);
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => input.current?.focus(), 300);
+    };
+    go();
+    window.addEventListener("hashchange", go);
+    return () => window.removeEventListener("hashchange", go);
+  }, [id]);
   const tab = mode === "company" ? s.company : s.people;
   return (
     <div className="flex w-full flex-col gap-3" id={id}>
@@ -56,7 +70,7 @@ export function V2Search({ locale, signedIn, id }: { locale: V2Copy["locale"]; s
           <label className="flex h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-[14px] bg-surface-2 px-3.5 focus-within:outline focus-within:outline-2 focus-within:outline-brand/50">
             <Icon name={mode === "company" ? "globe" : "search"} className="shrink-0 text-subtle" />
             <span className="sr-only">{s.label}</span>
-            <input name="q" required value={q} onChange={(e) => setQ(e.target.value)} dir={mode === "company" ? "ltr" : "auto"} inputMode={mode === "company" ? "url" : undefined} maxLength={300} placeholder={tab.placeholder} data-testid="v2-q"
+            <input ref={input} name="q" required value={q} onChange={(e) => setQ(e.target.value)} dir={mode === "company" ? "ltr" : "auto"} inputMode={mode === "company" ? "url" : undefined} maxLength={300} placeholder={tab.placeholder} data-testid="v2-q"
               className={cx("min-w-0 flex-1 bg-transparent text-[15.5px] text-ink outline-none placeholder:text-subtle", mode === "company" && "font-latin")} />
           </label>
           {mode === "people" && (
