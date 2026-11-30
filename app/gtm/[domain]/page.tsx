@@ -13,6 +13,8 @@ export async function generateMetadata({ params, searchParams }: P): Promise<Met
     title: ar ? `خطة السوق لـ ${domain} | انترو` : `GTM plan for ${domain} | Intro`,
     description: ar ? `مين يشتري من ${domain} في السعودية، والشركات المستهدفة، وصاحب القرار في كل وحدة.` : `Who buys from ${domain} in Saudi Arabia, the companies to target, and who decides at each.`,
     alternates: { canonical: `/gtm/${domain}` },
+    // The plan renders in the browser for now; index it once it renders on the server.
+    robots: { index: false, follow: true },
   };
 }
 

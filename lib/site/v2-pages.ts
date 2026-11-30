@@ -54,8 +54,8 @@ export const pagesEn: PagesCopy = {
   locale: "en",
   product: {
     meta: "Intro's four tools: a GTM plan from your website, any company's decision makers, a ranked list for your goal, and leads with follow-ups.",
-    title: "Four tools for one question: who should I talk to?",
-    sub: "Start from your website, a company, a goal or the people you already know. Each works on its own, and everything lands in one place with a reason to follow up.",
+    title: "One place to see your market and act on it",
+    sub: "Start from your website, a company, a goal or the people you already know. Intro enriches what you add, watches the companies behind it, and tells you what changed and who to talk to next.",
     splitHeading: "Where the free plan ends and your account begins",
     free: { label: "Free plan", sub: "No account needed", items: ["Read your site", "Who buys from you", "Similar companies", "Target companies", "Who decides, surnames hidden"] },
     account: { label: "Your account", sub: "20 credits when you sign up", items: ["Full names and work emails", "Why now: news and open jobs", "A first message, drafted", "Leads and follow-ups"] },
@@ -63,8 +63,8 @@ export const pagesEn: PagesCopy = {
   },
   company: {
     meta: "Type a company's website and see who decides there, decision makers first. Free preview; unlock a name and work email for 1 credit.",
-    title: "Type a website. See who decides there.",
-    sub: "See what the company does and who works there, decision makers first, for free. Add its news and open jobs when you need a reason to write.",
+    title: "Open any company. See where it is heading.",
+    sub: "See what the company does, which teams it is growing and where, and who decides there, for free. Add its news and open jobs when you need the full picture.",
     primary: "Open a company free", secondary: "How credits work",
     mock: {
       name: "Qimma Insurance", meta: "Insurance, Riyadh", example: "Example",
@@ -162,8 +162,8 @@ export const pagesAr: PagesCopy = {
   locale: "ar",
   product: {
     meta: "أدوات انترو الأربع: خطة سوق من موقعك، وأصحاب القرار في أي شركة، وقائمة مرتّبة لهدفك، وعملاء مع متابعة.",
-    title: "أربع أدوات لسؤال واحد: مين أكلّم؟",
-    sub: "ابدأ من موقعك، أو شركة، أو هدف، أو الناس اللي تعرفهم. كل وحدة تشتغل لحالها، وكل شي يتجمّع في مكان واحد مع سبب تتابع عشانه.",
+    title: "مكان واحد تشوف فيه سوقك وتتحرك عليه",
+    sub: "ابدأ من موقعك، أو شركة، أو هدف، أو الناس اللي تعرفهم. انترو يكمّل بيانات اللي تضيفه، ويتابع الشركات اللي وراه، ويقولك وش تغيّر ومين تكلّم بعدها.",
     splitHeading: "وين تخلص الخطة المجانية ويبدأ حسابك",
     free: { label: "الخطة المجانية", sub: "بدون حساب", items: ["قراءة موقعك", "مين يشتري منك", "شركات مشابهة", "الشركات المستهدفة", "صاحب القرار، بدون اسم العائلة"] },
     account: { label: "حسابك", sub: "20 رصيد لما تسجّل", items: ["الأسماء الكاملة وبريد العمل", "ليش الحين: أخبار ووظائف", "أول رسالة جاهزة", "العملاء والمتابعة"] },
@@ -171,8 +171,8 @@ export const pagesAr: PagesCopy = {
   },
   company: {
     meta: "اكتب موقع أي شركة وشوف أصحاب القرار فيها أول. المعاينة مجانية، والاسم وبريد العمل برصيد واحد.",
-    title: "اكتب موقع، وشوف مين يقرر فيها",
-    sub: "شوف وش تسوي الشركة ومين يشتغل فيها، وأصحاب القرار أول، مجانًا. وأضف أخبارها ووظائفها لما تحتاج سبب تكتب عشانه.",
+    title: "افتح أي شركة، وشوف وين رايحة",
+    sub: "شوف وش تسوي الشركة، وأي فرق تكبر ووين، ومين يقرر فيها، مجانًا. وأضف أخبارها ووظائفها لما تبي الصورة كاملة.",
     primary: "افتح شركة مجانًا", secondary: "كيف يشتغل الرصيد",
     mock: {
       name: "قمة للتأمين", meta: "التأمين، الرياض", example: "مثال",

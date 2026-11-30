@@ -19,7 +19,8 @@ export interface V2Copy {
   nav: { how: string; ways: string; product: string; who: string; pricing: string; faq: string; signIn: string; myAccount: string; cta: string; other: { label: string; href: string } };
   hero: { lines: string[]; sub: string };
   search: { label: string; people: { label: string; placeholder: string }; company: { label: string; placeholder: string }; market: string; submit: string; note: string; busy: string; none: string; more: (n: number) => string; seeAll: (n: number) => string; free: string };
-  card: { example: string; name: string; role: string; company: string; fit: string; whyLabel: string; why: string; sources: string[]; email: string; verified: string; lineLabel: string; line: string; save: string; draft: string };
+  pulse: { title: string; scope: string; example: string; items: { kind: string; t: string; d: string; source: string }[]; foot: string; action: string };
+  problem: { heading: string; body: string; items: { t: string; d: string }[] };
   markets: { label: string };
   reason: { heading: string; body: string; signalsLabel: string; signals: { t: string; d: string }[]; hub: string; outputsLabel: string; outputs: { t: string; d: string }[] };
   ways: {
@@ -43,13 +44,13 @@ export const v2En: V2Copy = {
   locale: "en",
   dir: "ltr",
   meta: {
-    title: "Intro | Who decides, why now, what to say",
-    description: "Type a role or a company's website and see who decides there, free. Get a dated reason to reach them and a verified work email.",
+    title: "Intro | The CRM that reads your market",
+    description: "Intro keeps your CRM current and reads the market around it across Saudi Arabia and the Gulf: which companies are growing, where they're expanding, and who decides there.",
   },
   nav: { how: "How it works", ways: "Ways to start", product: "Product", who: "Who you can find", pricing: "Pricing", faq: "FAQ", signIn: "Sign in", myAccount: "Open the app", cta: "Start free", other: { label: "العربية", href: "/ar/v2" } },
   hero: {
-    lines: ["Who decides.", "Why now.", "What to say."],
-    sub: "Type a role or a company's website. See who decides there, what changed this month, and how to reach them.",
+    lines: ["Your market moves every day.", "Your CRM should move with it."],
+    sub: "Intro is a CRM that keeps itself current. It enriches every company and contact, reads the signals around them across Saudi Arabia and the Gulf, and shows you who's growing, where they're expanding, and where to go next.",
   },
   search: {
     label: "What are you looking for?",
@@ -64,45 +65,50 @@ export const v2En: V2Copy = {
     seeAll: (n) => (n > 0 ? `See all ${n} with a free account` : "Continue with a free account"),
     free: "Free preview. Surnames show after you unlock.",
   },
-  card: {
+  pulse: {
+    title: "Your market this week",
+    scope: "Insurance and logistics, Saudi Arabia",
     example: "Example",
-    name: "Sara Al-Harbi",
-    role: "Head of Claims",
-    company: "Nakhla Insurance",
-    fit: "Strong fit",
-    whyLabel: "Why now",
-    why: "Announced a digital claims programme and is hiring three claims analysts.",
-    sources: ["News, 12 Nov", "Job posts, 18 Nov"],
-    email: "sara@nakhla-insurance.sa",
-    verified: "Verified",
-    lineLabel: "First line",
-    line: "Hi Sara, I saw Nakhla's new digital claims programme. We help claims teams cut handling time. Worth 20 minutes next week?",
-    save: "Save",
-    draft: "Draft message",
+    items: [
+      { kind: "Growing", t: "Qimma Insurance is building a claims technology team", d: "6 open roles in claims and data, 2 of them in Jeddah", source: "Job posts, 18 Nov" },
+      { kind: "New market", t: "Sahm Logistics is opening in Dammam", d: "A new branch and 4 operations roles", source: "News, 15 Nov" },
+      { kind: "Budget moving", t: "Nakhla Insurance launched a digital claims programme", d: "The Head of Claims owns it", source: "News, 12 Nov" },
+    ],
+    foot: "3 companies in your pipeline changed this week",
+    action: "See who decides",
   },
-  markets: { label: "One search across the Gulf" },
+  problem: {
+    heading: "A list of contacts goes stale the day you save it",
+    body: "Most CRMs hold who you met. The market around them keeps moving: teams grow, companies open in new cities, budgets shift. By the time you hear, someone else has called.",
+    items: [
+      { t: "Your data ages quietly", d: "People change roles and companies change priorities. A CRM that never refreshes is guessing." },
+      { t: "The signals are scattered", d: "Hiring, news and expansion live in a dozen places, in two languages, and nobody connects them." },
+      { t: "Timing wins the deal", d: "The company hiring a new team this month is the one getting budget to spend." },
+    ],
+  },
+  markets: { label: "One view across the Gulf" },
   reason: {
-    heading: "Every change at a company, tied to the person who decides",
-    body: "Intro reads what is changing at companies across the Gulf, finds who decides, and hands you a reason with its date and source.",
+    heading: "Market signals, read into a picture you can act on",
+    body: "Intro reads what's changing at the companies around you and connects it: who's growing, where they're expanding, which teams are getting budget, and who decides there.",
     signalsLabel: "What we read",
     signals: [
-      { t: "Job posts", d: "Roles the company is hiring for" },
-      { t: "News and press", d: "Dated, with the link" },
-      { t: "Company websites", d: "What they sell, and where" },
+      { t: "Job posts", d: "Which teams are growing, and in which cities" },
+      { t: "News and press", d: "Launches, contracts, funding and new markets, dated" },
+      { t: "Company websites", d: "What they sell, and who they sell to" },
     ],
-    hub: "Matched to the person who decides",
+    hub: "Your market, kept current",
     outputsLabel: "What you get",
     outputs: [
-      { t: "Decision maker", d: "Name, role and company" },
-      { t: "Why now", d: "Dated, with its source" },
-      { t: "Verified work email", d: "Checked before you see it" },
-      { t: "First line", d: "In Arabic or English" },
-      { t: "Follow-up", d: "The next step, with a date" },
+      { t: "Companies on the move", d: "Seen through their hiring and news" },
+      { t: "Who decides there", d: "Name, role and a verified work email" },
+      { t: "Why now", d: "With its date and source" },
+      { t: "Your next step", d: "A first line, in Arabic or English" },
+      { t: "A CRM that updates itself", d: "Saved companies are re-checked every week" },
     ],
   },
   ways: {
-    heading: "Four ways to start",
-    body: "Each works on its own. Whatever you find lands in your leads, with a reason to follow up.",
+    heading: "Start from where you stand",
+    body: "Your website, a company, a goal or the people you already know. Whatever you start from, Intro keeps it current and tells you what changed.",
     previews: {
       gtm: { site: "foodics.com", steps: ["Read your site", "Who buys from you", "Similar companies", "Target companies in Saudi Arabia"], locked: "Who decides, surnames hidden" },
       company: { name: "Qimma Insurance, Riyadh", rows: [{ n: "Faisal Al-Otaibi", r: "Chief Claims Officer", tag: "Verified" }, { n: "Nora A•••", r: "CEO", tag: "1 credit" }, { n: "Rakan A•••", r: "Head of Procurement", tag: "1 credit" }], signal: "Hiring three claims handlers", source: "Job posts, 18 Nov" },
@@ -117,7 +123,7 @@ export const v2En: V2Copy = {
     ],
   },
   goal: {
-    heading: "Pick a goal. See who decides.",
+    heading: "Pick a goal. See the market around it.",
     body: "A sample run, so you can see what a list looks like before you build one.",
     sample: "Sample run",
     brief: "Brief",
@@ -204,7 +210,7 @@ export const v2En: V2Copy = {
       { q: "Which markets do you cover?", a: "Saudi Arabia first, plus the UAE, Qatar, Kuwait, Bahrain, Oman, Egypt and Jordan." },
     ],
   },
-  close: { heading: "The right person is one search away.", sub: "The right people, and a reason to reach them." },
+  close: { heading: "See your market before it moves.", sub: "Start with one company. The preview is free." },
   footer: { rights: "© 2026 Intro", privacy: "Privacy", terms: "Terms" },
 };
 
@@ -212,13 +218,13 @@ export const v2Ar: V2Copy = {
   locale: "ar",
   dir: "rtl",
   meta: {
-    title: "انترو | مين صاحب القرار، وليش الحين، ووش تقول له",
-    description: "اكتب منصبًا أو موقع شركة وشوف صاحب القرار فيها مجانًا، مع سبب مؤرّخ تتواصل عشانه وبريد عمل موثّق.",
+    title: "انترو | نظام عملاء يقرأ سوقك",
+    description: "انترو يخلي قائمة عملائك محدّثة، ويقرأ السوق حولها في السعودية والخليج: مين يكبر، ووين يتوسّع، ومين صاحب القرار فيه.",
   },
   nav: { how: "كيف يشتغل", ways: "طرق البدء", product: "المنتج", who: "مين تقدر توصل", pricing: "الأسعار", faq: "الأسئلة", signIn: "دخول", myAccount: "افتح التطبيق", cta: "ابدأ مجانًا", other: { label: "English", href: "/v2" } },
   hero: {
-    lines: ["مين صاحب القرار؟", "ليش الحين؟", "وش تقول له؟"],
-    sub: "اكتب منصبًا أو موقع شركة، ونوريك مين يقرر فيها، ووش تغيّر عندهم هالشهر، وكيف توصله.",
+    lines: ["سوقك يتغيّر كل يوم", "وقائمة عملائك لازم تتغيّر معه"],
+    sub: "انترو نظام عملاء يحدّث نفسه بنفسه. يكمّل بيانات كل شركة وكل شخص، ويقرأ اللي يصير حولهم في السعودية والخليج، ويوريك مين يكبر، ووين يتوسّع، ووين خطوتك الجاية.",
   },
   search: {
     label: "وش تدوّر عليه؟",
@@ -233,45 +239,50 @@ export const v2Ar: V2Copy = {
     seeAll: (n) => (n > 0 ? `شوف الـ${n} كلهم بحساب مجاني` : "كمّل بحساب مجاني"),
     free: "معاينة مجانية، واسم العائلة يبان بعد الكشف.",
   },
-  card: {
+  pulse: {
+    title: "سوقك هالأسبوع",
+    scope: "التأمين والخدمات اللوجستية، السعودية",
     example: "مثال",
-    name: "سارة الحربي",
-    role: "رئيسة المطالبات",
-    company: "نخلة للتأمين",
-    fit: "مناسبة جدًا",
-    whyLabel: "ليش الحين",
-    why: "أعلنوا برنامج مطالبات رقمي، ويوظّفون ثلاثة محللي مطالبات.",
-    sources: ["خبر، 12 نوفمبر", "وظائف، 18 نوفمبر"],
-    email: "sara@nakhla-insurance.sa",
-    verified: "موثّق",
-    lineLabel: "أول سطر",
-    line: "هلا سارة، شفت برنامج نخلة الجديد للمطالبات الرقمية. نساعد فرق المطالبات تختصر وقت المعالجة. يناسبك نتكلم 20 دقيقة الأسبوع الجاي؟",
-    save: "احفظ",
-    draft: "اكتب رسالة",
+    items: [
+      { kind: "يكبرون", t: "قمة للتأمين تبني فريق تقنية للمطالبات", d: "6 وظائف مفتوحة في المطالبات والبيانات، منها 2 في جدة", source: "وظائف، 18 نوفمبر" },
+      { kind: "سوق جديد", t: "سهم للخدمات اللوجستية تفتح في الدمام", d: "فرع جديد و4 وظائف عمليات", source: "خبر، 15 نوفمبر" },
+      { kind: "ميزانية تتحرك", t: "نخلة للتأمين أطلقت برنامج مطالبات رقمي", d: "ورئيس المطالبات هو المسؤول عنه", source: "خبر، 12 نوفمبر" },
+    ],
+    foot: "3 شركات في قائمتك تغيّرت هالأسبوع",
+    action: "شوف مين يقرر",
   },
-  markets: { label: "بحث واحد في الخليج كله" },
+  problem: {
+    heading: "قائمة الأسماء تقدم من يوم ما تحفظها",
+    body: "أغلب أنظمة العملاء تحفظ مين قابلت، والسوق حولهم ما يوقف: فرق تكبر، وشركات تفتح في مدن جديدة، وميزانيات تتحرك. ولين توصلك الأخبار، يكون غيرك اتصل.",
+    items: [
+      { t: "بياناتك تقدم بصمت", d: "الناس تتغيّر مناصبهم والشركات تتغيّر أولوياتها، والنظام اللي ما يتحدّث يخمّن." },
+      { t: "الإشارات متفرّقة", d: "التوظيف والأخبار والتوسّع في عشرات الأماكن وبلغتين، وما أحد يربطها ببعض." },
+      { t: "التوقيت يكسب الصفقة", d: "الشركة اللي توظّف فريق جديد هالشهر هي اللي عندها ميزانية تصرفها." },
+    ],
+  },
+  markets: { label: "صورة وحدة للخليج كله" },
   reason: {
-    heading: "كل تغيير في الشركة، مربوط بصاحب القرار فيها",
-    body: "انترو يتابع وش يتغيّر في شركات الخليج، ويوصله بالشخص اللي يقرر، ويعطيك سبب تتواصل عشانه مع تاريخه ومصدره.",
+    heading: "إشارات السوق، مقروءة في صورة تقدر تتحرك عليها",
+    body: "انترو يقرأ وش يتغيّر في الشركات حولك ويربطه ببعض: مين يكبر، ووين يتوسّع، وأي فريق جاته ميزانية، ومين يقرر فيه.",
     signalsLabel: "وش نقرأ",
     signals: [
-      { t: "إعلانات الوظائف", d: "الأدوار اللي يوظّفون لها" },
-      { t: "الأخبار", d: "بتاريخها ورابطها" },
-      { t: "مواقع الشركات", d: "وش يبيعون، ووين" },
+      { t: "إعلانات الوظائف", d: "أي فرق تكبر، وفي أي مدن" },
+      { t: "الأخبار", d: "إطلاقات وعقود وتمويل وأسواق جديدة، بتاريخها" },
+      { t: "مواقع الشركات", d: "وش يبيعون، ولمين يبيعون" },
     ],
-    hub: "نوصلها بصاحب القرار",
+    hub: "سوقك، محدّث دايم",
     outputsLabel: "وش تحصل",
     outputs: [
-      { t: "صاحب القرار", d: "الاسم والمنصب والشركة" },
+      { t: "شركات تتحرك", d: "من توظيفها وأخبارها" },
+      { t: "صاحب القرار فيها", d: "الاسم والمنصب وبريد عمل موثّق" },
       { t: "ليش الحين", d: "بتاريخه ومصدره" },
-      { t: "بريد عمل موثّق", d: "نتحقق منه قبل ما تشوفه" },
-      { t: "أول سطر", d: "بالعربي أو الإنجليزي" },
-      { t: "المتابعة", d: "الخطوة الجاية وموعدها" },
+      { t: "خطوتك الجاية", d: "أول سطر بالعربي أو الإنجليزي" },
+      { t: "نظام عملاء يحدّث نفسه", d: "نراجع الشركات المحفوظة كل أسبوع" },
     ],
   },
   ways: {
-    heading: "أربع طرق تبدأ فيها",
-    body: "كل وحدة تشتغل لحالها، وكل اللي تلقاه ينحفظ في عملائك مع سبب تتابع عشانه.",
+    heading: "ابدأ من وين ما كنت",
+    body: "من موقعك، أو شركة، أو هدف، أو الناس اللي تعرفهم. ومن وين ما بدأت، انترو يخليها محدّثة ويقولك وش تغيّر.",
     previews: {
       gtm: { site: "foodics.com", steps: ["قراءة موقعك", "مين يشتري منك", "شركات مشابهة", "الشركات المستهدفة في السعودية"], locked: "صاحب القرار، بدون اسم العائلة" },
       company: { name: "قمة للتأمين، الرياض", rows: [{ n: "فيصل العتيبي", r: "مدير المطالبات التنفيذي", tag: "موثّق" }, { n: "نورة ال•••", r: "الرئيسة التنفيذية", tag: "رصيد واحد" }, { n: "راكان ال•••", r: "مدير المشتريات", tag: "رصيد واحد" }], signal: "يوظّفون ثلاثة في المطالبات", source: "وظائف، 18 نوفمبر" },
@@ -286,7 +297,7 @@ export const v2Ar: V2Copy = {
     ],
   },
   goal: {
-    heading: "اختر هدفك، ونوريك مين يقرر",
+    heading: "اختر هدفك، وشوف السوق حوله",
     body: "تجربة مثال، عشان تشوف شكل القائمة قبل ما تبنيها.",
     sample: "تجربة مثال",
     brief: "الطلب",
@@ -373,6 +384,6 @@ export const v2Ar: V2Copy = {
       { q: "وش الأسواق اللي تغطونها؟", a: "السعودية أولًا، ومعها الإمارات وقطر والكويت والبحرين وعُمان ومصر والأردن." },
     ],
   },
-  close: { heading: "الشخص الصح على بُعد بحث", sub: "الشخص الصح، وسبب تتواصل معه." },
+  close: { heading: "شوف سوقك قبل ما يتحرك", sub: "ابدأ بشركة وحدة، والمعاينة مجانية." },
   footer: { rights: "© 2026 انترو", privacy: "الخصوصية", terms: "الشروط" },
 };

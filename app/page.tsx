@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Pitch } from "@/components/site/Pitch";
 import { getSessionUser } from "@/lib/auth";
+import { PACKAGES } from "@/lib/billing/packages";
+import { landingJsonLd } from "@/lib/seo";
 import { pitchEn as t } from "@/lib/site/pitch";
 
 export const dynamic = "force-dynamic";
@@ -16,5 +18,11 @@ export const metadata: Metadata = {
 /** The English site. Content: lib/site/pitch.ts; Arabic at /ar. */
 export default async function Page() {
   const signedIn = Boolean(await getSessionUser(await headers()));
-  return <Pitch t={t} signedIn={signedIn} />;
+  const ld = landingJsonLd({ locale: "en", url: "https://intro.sa/", name: t.meta.title, description: t.meta.description, faq: t.faq.items, packs: PACKAGES.map((p) => ({ name: p.en, sar: p.sar, credits: p.credits })) });
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
+      <Pitch t={t} signedIn={signedIn} />
+    </>
+  );
 }

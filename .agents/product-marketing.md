@@ -2,6 +2,9 @@
 
 (Read by the `copywriting` skill before writing. Keep facts here current.)
 
+## Positioning (30 Nov 2026)
+A CRM that keeps itself current and reads the market around it. Intro enriches every company and contact, watches the companies you care about across Saudi Arabia and the Gulf, and turns hiring, news and expansion into a picture of who's growing, where, and who decides there. Lead with that picture and the problem it solves (CRMs go stale while the market moves); individual people and emails are proof, not the headline. Describe each signal by what it reveals: job posts show which teams grow and in which cities; news shows launches, contracts and new markets.
+
 ## Product
 Intro (intro.sa) finds the person who decides at any Saudi or Gulf company, shows a dated reason to contact them now, and gets their work email. Arabic-first, English second.
 
