@@ -3,6 +3,7 @@ import { PACKAGES } from "@/lib/billing/packages";
 import { MARKETS } from "@/lib/search/markets";
 import type { V2Copy } from "@/lib/site/v2";
 import { Icon, Wordmark, cx, type IconKey } from "../ui";
+import { V2FooterBar, V2Nav, wrap } from "./Chrome";
 import { V2Count } from "./V2Count";
 import { V2Goal } from "./V2Goal";
 import { V2Search } from "./V2Search";
@@ -12,7 +13,6 @@ import "../../../app/v2.css";
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", variable: "--font-serif", display: "swap" });
 
-const wrap = "mx-auto w-full max-w-[1152px] px-4 sm:px-6";
 const REASON_ICONS: IconKey[] = ["briefcase", "newspaper", "globe"];
 const OUT_ICONS: IconKey[] = ["user-check", "clock", "at-sign", "message", "calendar-check"];
 const WAY_ICONS: IconKey[] = ["target", "building", "users", "file-text"];
@@ -30,7 +30,7 @@ export function V2({ t, signedIn }: { t: V2Copy; signedIn: boolean }) {
   const app = `/home?lang=${t.locale}`;
   const wayHref = (h: V2Copy["ways"]["items"][number]["href"]) =>
     h === "gtm" ? `/gtm?lang=${t.locale}`
-      : h === "search" ? "#search"
+      : h === "search" ? "#company"
         : h === "list" ? `/start?lang=${t.locale}&to=new`
           : signedIn ? `/leads/import?lang=${t.locale}` : `/login?lang=${t.locale}&next=${encodeURIComponent(`/leads/import?lang=${t.locale}`)}`;
 
@@ -38,24 +38,7 @@ export function V2({ t, signedIn }: { t: V2Copy; signedIn: boolean }) {
     <div lang={t.locale} dir={t.dir} data-dir={t.dir} className={`site v2 ${geist.variable} ${serif.variable} bg-[var(--v2-paper)] text-ink`}>
       {/* 1 · Hero: the one dark moment, search and an example result side by side */}
       <header className="v2-grain text-white">
-        <nav className={cx(wrap, "flex h-[72px] items-center gap-4")} aria-label={ar ? "الرئيسية" : "Main"}>
-          <a href={ar ? "/ar/v2" : "/v2"} aria-label={ar ? "انترو" : "Intro"} className="shrink-0"><Wordmark lang={t.locale} tone="paper" className={ar ? "h-[30px]" : "h-[24px]"} /></a>
-          <div className="ms-4 hidden items-center gap-1 md:flex">
-            {([["#how", n.how], ["#ways", n.ways], ["#pricing", n.pricing], ["#faq", n.faq]] as const).map(([href, label]) => (
-              <a key={href} href={href} className="rounded-full px-3 py-1.5 text-[14px] font-medium text-white/75 hover:bg-white/10 hover:text-white">{label}</a>
-            ))}
-          </div>
-          <span className="flex-1" />
-          <a href={n.other.href} lang={ar ? "en" : "ar"} className={cx("text-[14px] font-medium text-white/75 hover:text-white", ar ? "font-latin" : "font-ar")}>{n.other.label}</a>
-          {signedIn ? (
-            <a href={app} className="flex h-10 items-center rounded-full bg-white px-4 text-[14px] font-medium text-[#0f2a20]">{n.myAccount}</a>
-          ) : (
-            <>
-              <a href={start} className="hidden text-[14px] font-medium text-white/85 hover:text-white sm:block">{n.signIn}</a>
-              <a href={start} className="flex h-10 items-center rounded-full bg-white px-4 text-[14px] font-medium text-[#0f2a20]">{n.cta}</a>
-            </>
-          )}
-        </nav>
+        <V2Nav t={t} signedIn={signedIn} other={n.other.href} />
         <div className={cx(wrap, "grid items-center gap-10 pt-10 pb-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pt-16 lg:pb-24")}>
           <div className="flex min-w-0 flex-col gap-6">
             <h1 className={cx("v2-serif text-white", ar ? "text-[44px] leading-[1.3] sm:text-[56px]" : "text-[56px] leading-[0.98] sm:text-[84px]")}>
@@ -64,7 +47,7 @@ export function V2({ t, signedIn }: { t: V2Copy; signedIn: boolean }) {
             <p className="max-w-[560px] text-[17px] leading-[27px] text-white/80 sm:text-[18.5px] sm:leading-[29px] rtl:leading-[31px]">{t.hero.sub}</p>
             <V2Search locale={t.locale} signedIn={signedIn} id="search" />
           </div>
-          <ReasonCard c={t.card} />
+          <ReasonCard c={t.card} sep={ar ? "، " : ", "} />
         </div>
       </header>
 
@@ -83,14 +66,14 @@ export function V2({ t, signedIn }: { t: V2Copy; signedIn: boolean }) {
         <section id="how" aria-labelledby="how-h" className="scroll-mt-6">
           <div className={cx(wrap, "flex flex-col gap-10 py-20 sm:py-24")}>
             <Head id="how-h" heading={t.reason.heading} body={t.reason.body} />
-            <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,1fr)_minmax(0,3fr)_minmax(0,1fr)_minmax(0,4fr)]">
+            <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,1fr)_220px_minmax(0,1fr)_minmax(0,4fr)] lg:gap-0 lg:pt-8">
               <Column label={t.reason.signalsLabel} items={t.reason.signals} icons={REASON_ICONS} />
-              <Wires />
+              <Connector side="start" />
               <div className="v2-grain flex aspect-square w-full max-w-[220px] flex-col items-center justify-center gap-3 justify-self-center rounded-full p-6 text-center text-white">
                 <Icon name="user-check" size={28} />
                 <span className="text-[15px] font-semibold leading-[21px]">{t.reason.hub}</span>
               </div>
-              <Wires />
+              <Connector side="end" />
               <Column label={t.reason.outputsLabel} items={t.reason.outputs} icons={OUT_ICONS} />
             </div>
           </div>
@@ -109,6 +92,7 @@ export function V2({ t, signedIn }: { t: V2Copy; signedIn: boolean }) {
                     <span className="text-[13px] font-medium text-[var(--v2-verified)]">{w.cost}</span>
                   </div>
                   <p className="text-[15px] leading-[24px] text-ink-2 rtl:leading-[27px]">{w.body}</p>
+                  <WayPreview kind={w.href} p={t.ways.previews} />
                   <a href={wayHref(w.href)} className="mt-auto flex h-10 w-fit items-center gap-2 rounded-full bg-[#0f2a20] px-4 text-[14px] font-medium text-white hover:opacity-90" data-testid={`v2-way-${w.href}`}>
                     {w.cta}<Icon name="arrow-right" size={13} flip={ar} />
                   </a>
@@ -170,22 +154,7 @@ export function V2({ t, signedIn }: { t: V2Copy; signedIn: boolean }) {
               </div>
               <div className="flex flex-col gap-3">
                 <span className="text-[14px] font-medium text-subtle">{t.pricing.packs}</span>
-                <ul className="grid gap-3 sm:grid-cols-3">
-                  {PACKAGES.map((k) => {
-                    const popular = "popular" in k && k.popular;
-                    return (
-                      <li key={k.id} className={cx("flex flex-col gap-1 rounded-[20px] bg-white p-5 outline -outline-offset-1", popular ? "outline-2 outline-brand" : "outline-1 outline-line")}>
-                        <span className="flex items-center justify-between gap-2 text-[14px] font-semibold text-ink">
-                          {k[t.locale]}
-                          {popular && <span className="rounded-full bg-mint px-2 py-0.5 text-[11.5px] font-medium text-brand">{t.pricing.popular}</span>}
-                        </span>
-                        <span className="font-latin text-[36px] font-medium tracking-[-1px] text-ink">{k.sar} <span className="text-[15px] font-normal text-muted">{t.pricing.currency}</span></span>
-                        <span className="text-[14px] text-ink-2">{t.pricing.perCredits(k.credits)}</span>
-                        <span className="text-[12.5px] text-subtle">{t.pricing.perCredit((k.sar / k.credits).toFixed(2))}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <Packs t={t} />
                 <p className="text-[13px] text-muted">{t.pricing.note}</p>
               </div>
             </div>
@@ -196,16 +165,7 @@ export function V2({ t, signedIn }: { t: V2Copy; signedIn: boolean }) {
         <section id="faq" aria-labelledby="faq-h" className="scroll-mt-6 border-t border-line bg-white">
           <div className={cx(wrap, "grid gap-8 py-20 sm:py-24 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]")}>
             <h2 id="faq-h" className={cx("v2-serif text-ink", ar ? "text-[34px] leading-[1.35]" : "text-[44px] leading-[1.05]")}>{t.faq.heading}</h2>
-            <div className="flex flex-col divide-y divide-line border-y border-line">
-              {t.faq.items.map((f) => (
-                <details key={f.q} className="group py-4">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold text-ink">
-                    {f.q}<Icon name="chevron-down" size={16} className="shrink-0 text-subtle transition-transform group-open:rotate-180" />
-                  </summary>
-                  <p className="mt-3 text-[15px] leading-[25px] text-ink-2 rtl:leading-[28px]">{f.a}</p>
-                </details>
-              ))}
-            </div>
+            <Faq items={t.faq.items} />
           </div>
         </section>
       </main>
@@ -217,37 +177,28 @@ export function V2({ t, signedIn }: { t: V2Copy; signedIn: boolean }) {
           <p className="text-[17px] text-white/75">{t.close.sub}</p>
           <div className="max-w-[720px]"><V2Search locale={t.locale} signedIn={signedIn} id="search-close" /></div>
         </div>
-        <div className="border-t border-white/10">
-          <div className={cx(wrap, "flex flex-wrap items-center gap-4 py-6 text-[13.5px] text-white/60")}>
-            <Wordmark lang={t.locale} tone="paper" className={ar ? "h-[24px]" : "h-[18px]"} />
-            <span>{t.footer.rights}</span>
-            <span className="flex-1" />
-            <a href={`/privacy?lang=${t.locale}`} className="hover:text-white">{t.footer.privacy}</a>
-            <a href={`/terms?lang=${t.locale}`} className="hover:text-white">{t.footer.terms}</a>
-            <a href={n.other.href} lang={ar ? "en" : "ar"} className="hover:text-white">{n.other.label}</a>
-          </div>
-        </div>
+        <V2FooterBar t={t} other={n.other.href} />
       </footer>
     </div>
   );
 }
 
-function Head({ id, heading, body }: { id: string; heading: string; body: string }) {
+export function Head({ id, heading, body }: { id: string; heading: string; body: string }) {
   return (
     <div className="flex max-w-[760px] flex-col gap-3">
       <h2 id={id} className="v2-serif text-[40px] leading-[1.06] text-ink sm:text-[48px] rtl:text-[32px] rtl:leading-[1.4] rtl:sm:text-[38px]">{heading}</h2>
-      <p className="text-[17px] leading-[27px] text-ink-2 rtl:leading-[30px]">{body}</p>
+      {body && <p className="text-[17px] leading-[27px] text-ink-2 rtl:leading-[30px]">{body}</p>}
     </div>
   );
 }
 
 function Column({ label, items, icons }: { label: string; items: { t: string; d: string }[]; icons: IconKey[] }) {
   return (
-    <div className="flex flex-col gap-2">
-      <span className="text-[13px] font-semibold text-muted">{label}</span>
+    <div className="relative flex flex-col gap-2">
+      <span className="text-[13px] font-semibold text-muted lg:absolute lg:-top-7">{label}</span>
       <ul className="flex flex-col gap-2">
         {items.map((x, i) => (
-          <li key={x.t} className="flex items-center gap-3 rounded-[14px] bg-white px-4 py-3 outline outline-1 -outline-offset-1 outline-line">
+          <li key={x.t} className="relative flex items-center gap-3 rounded-[14px] bg-white px-4 py-3 outline outline-1 -outline-offset-1 outline-line">
             <Icon name={icons[i]} size={16} className="shrink-0 text-brand" />
             <span className="flex min-w-0 flex-col"><span className="text-[14.5px] font-semibold text-ink">{x.t}</span><span className="text-[13px] text-muted">{x.d}</span></span>
           </li>
@@ -257,22 +208,27 @@ function Column({ label, items, icons }: { label: string; items: { t: string; d:
   );
 }
 
-function Wires() {
+/**
+ * Joins a column of pills to the hub: a rail along the pills' edge, and one
+ * line from its middle into the hub, with a dot travelling toward the outputs.
+ */
+function Connector({ side }: { side: "start" | "end" }) {
   return (
-    <div className="hidden flex-col justify-center gap-10 lg:flex" aria-hidden>
-      <div className="v2-wire" /><div className="v2-wire" /><div className="v2-wire" />
+    <div className="relative hidden h-full min-h-[180px] lg:block" aria-hidden>
+      <span className={cx("absolute inset-y-[22px] w-px bg-brand/30", side === "start" ? "start-0" : "end-0")} />
+      <span className="v2-wire absolute inset-x-0 top-1/2" />
     </div>
   );
 }
 
-function ReasonCard({ c }: { c: V2Copy["card"] }) {
+function ReasonCard({ c, sep }: { c: V2Copy["card"]; sep: string }) {
   return (
     <figure className="v2-assemble flex w-full flex-col gap-4 rounded-[22px] bg-white p-5 text-ink shadow-[0_40px_100px_-40px_#000000c0]" aria-label={c.example}>
       <div className="flex items-center gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-mint text-[16px] font-semibold text-brand">{c.name[0]}</span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-[16px] font-semibold">{c.name}</span>
-          <span className="truncate text-[13px] text-muted">{c.role}, {c.company}</span>
+          <span className="truncate text-[13px] text-muted">{c.role}{sep}{c.company}</span>
         </span>
         <span className="shrink-0 rounded-full bg-success-soft px-2.5 py-1 text-[12px] font-semibold text-success-ink">{c.fit}</span>
       </div>
@@ -297,5 +253,93 @@ function ReasonCard({ c }: { c: V2Copy["card"] }) {
         <span className="rounded-full bg-[#0f2a20] px-3 py-1.5 text-[13px] font-medium text-white">{c.draft}</span>
       </figcaption>
     </figure>
+  );
+}
+
+/** The small working preview on each "way to start" card: what that product looks like in use. */
+export function WayPreview({ kind, p }: { kind: V2Copy["ways"]["items"][number]["href"]; p: V2Copy["ways"]["previews"] }) {
+  const box = "rounded-[14px] bg-white p-3 outline outline-1 -outline-offset-1 outline-line text-[13px]";
+  if (kind === "gtm") return (
+    <div className={box} aria-hidden>
+      <div className="mb-2 flex items-center gap-2 rounded-[10px] bg-surface-2 px-2.5 py-1.5"><Icon name="globe" size={12} className="text-subtle" /><span className="font-latin text-ink" dir="ltr">{p.gtm.site}</span></div>
+      <ul className="flex flex-col gap-1.5">
+        {p.gtm.steps.map((st) => <li key={st} className="flex items-center gap-2 text-ink"><span className="flex size-4 items-center justify-center rounded-full bg-brand text-white"><Icon name="check" size={9} /></span>{st}</li>)}
+        <li className="flex items-center gap-2 text-muted"><span className="flex size-4 items-center justify-center rounded-full bg-surface"><Icon name="lock" size={9} /></span>{p.gtm.locked}</li>
+      </ul>
+    </div>
+  );
+  if (kind === "search") return (
+    <div className={box} aria-hidden>
+      <span className="font-semibold text-ink">{p.company.name}</span>
+      <ul className="mt-2 flex flex-col divide-y divide-line">
+        {p.company.rows.map((r, i) => (
+          <li key={r.n} className="flex items-center gap-2 py-1.5">
+            <span className="flex min-w-0 flex-1 flex-col"><span className="font-medium text-ink">{r.n}</span><span className="truncate text-[12px] text-muted">{r.r}</span></span>
+            <span className={cx("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", i === 0 ? "bg-success-soft text-success-ink" : "bg-surface text-subtle")}>{r.tag}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-1.5 flex flex-wrap items-center gap-2 rounded-[10px] bg-[var(--v2-signal-soft)] px-2.5 py-1.5"><span className="size-1.5 rounded-full bg-[var(--v2-signal)]" /><span className="text-ink">{p.company.signal}</span><span className="text-[11.5px] text-[#7a4b06]">{p.company.source}</span></div>
+    </div>
+  );
+  if (kind === "list") return (
+    <div className={box} aria-hidden>
+      <span className="text-[12px] text-muted">{p.list.goal}</span>
+      <ul className="mt-2 flex flex-col gap-1.5">
+        {p.list.rows.map((r) => (
+          <li key={r.n} className="flex items-center gap-2 rounded-[10px] bg-surface-2 px-2.5 py-2">
+            <span className="flex size-6 items-center justify-center rounded-full bg-mint text-[11px] font-semibold text-brand">{r.n[0]}</span>
+            <span className="flex min-w-0 flex-1 flex-col"><span className="font-medium text-ink">{r.n}</span><span className="text-[12px] text-muted">{r.r}</span></span>
+            <span className="shrink-0 rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success-ink">{r.fit}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+  return (
+    <div className={cx(box, "overflow-hidden p-0")} aria-hidden>
+      <table className="w-full text-start text-[12.5px]">
+        <thead className="bg-surface-2 text-muted"><tr>{p.import.cols.map((c) => <th key={c} className="px-3 py-1.5 text-start font-semibold">{c}</th>)}</tr></thead>
+        <tbody>{p.import.rows.map((r) => <tr key={r[0]} className="border-t border-line">{r.map((c, i) => <td key={c} className={cx("px-3 py-1.5", i === 0 ? "font-medium text-ink" : "text-muted")}>{c}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The three credit packs, from lib/billing/packages.ts. */
+export function Packs({ t }: { t: V2Copy }) {
+  return (
+    <ul className="grid gap-3 sm:grid-cols-3">
+      {PACKAGES.map((k) => {
+        const popular = "popular" in k && k.popular;
+        return (
+          <li key={k.id} className={cx("flex flex-col gap-1 rounded-[20px] bg-white p-5 outline -outline-offset-1", popular ? "outline-2 outline-brand" : "outline-1 outline-line")}>
+            <span className="flex items-center justify-between gap-2 text-[14px] font-semibold text-ink">
+              {k[t.locale]}
+              {popular && <span className="rounded-full bg-mint px-2 py-0.5 text-[11.5px] font-medium text-brand">{t.pricing.popular}</span>}
+            </span>
+            <span className="font-latin text-[36px] font-medium tracking-[-1px] text-ink">{k.sar} <span className="text-[15px] font-normal text-muted">{t.pricing.currency}</span></span>
+            <span className="text-[14px] text-ink-2">{t.pricing.perCredits(k.credits)}</span>
+            <span className="text-[12.5px] text-subtle">{t.pricing.perCredit((k.sar / k.credits).toFixed(2))}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Questions as an accordion. */
+export function Faq({ items }: { items: V2Copy["faq"]["items"] }) {
+  return (
+    <div className="flex flex-col divide-y divide-line border-y border-line">
+      {items.map((f) => (
+        <details key={f.q} className="group py-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold text-ink">
+            {f.q}<Icon name="chevron-down" size={16} className="shrink-0 text-subtle transition-transform group-open:rotate-180" />
+          </summary>
+          <p className="mt-3 text-[15px] leading-[25px] text-ink-2 rtl:leading-[28px]">{f.a}</p>
+        </details>
+      ))}
+    </div>
   );
 }

@@ -11,6 +11,13 @@
   --v2-signal-soft: #fdf1d8;
   --v2-verified: #1f7a4d;
 }
+/* One Latin face (Geist) on both /v2 and /ar/v2: Geist first, so Latin runs
+   use it and Arabic falls through to IBM Plex Sans Arabic. */
+.site.v2, .site.v2[data-dir="rtl"] {
+  --font-sans: var(--font-geist), var(--font-arabic), system-ui, sans-serif;
+  --font-display: var(--font-geist), var(--font-arabic), system-ui, sans-serif;
+  --font-latin: var(--font-geist), system-ui, sans-serif;
+}
 .v2-grain {
   position: relative;
   isolation: isolate;
@@ -49,7 +56,7 @@
 
 /* Dots travel along the diagram's wires toward the hub. */
 @keyframes v2-travel { from { inset-inline-start: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { inset-inline-start: calc(100% - 6px); opacity: 0; } }
-.v2-wire { position: relative; height: 1px; background: linear-gradient(to right, transparent, #1d3d3355, transparent); }
+.v2-wire { position: relative; height: 1px; background: #1d3d334d; }
 .v2-wire::after { content: ""; position: absolute; top: -2.5px; width: 6px; height: 6px; border-radius: 999px; background: var(--v2-signal); animation: v2-travel 2.8s linear infinite; }
 .v2-wire:nth-child(2)::after { animation-delay: 0.9s; }
 .v2-wire:nth-child(3)::after { animation-delay: 1.8s; }
