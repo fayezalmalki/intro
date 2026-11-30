@@ -67,7 +67,7 @@ export function V2Search({ locale, signedIn, id }: { locale: V2Copy["locale"]; s
           ))}
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <label className="flex h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-[14px] bg-surface-2 px-3.5 focus-within:outline focus-within:outline-2 focus-within:outline-brand/50">
+          <label className="flex h-[52px] w-full min-w-0 shrink-0 items-center gap-2.5 sm:w-auto sm:flex-1 sm:shrink rounded-[14px] bg-surface-2 px-3.5 focus-within:outline focus-within:outline-2 focus-within:outline-brand/50">
             <Icon name={mode === "company" ? "globe" : "search"} className="shrink-0 text-subtle" />
             <span className="sr-only">{s.label}</span>
             <input ref={input} name="q" required value={q} onChange={(e) => setQ(e.target.value)} dir={mode === "company" ? "ltr" : "auto"} inputMode={mode === "company" ? "url" : undefined} maxLength={300} placeholder={tab.placeholder} data-testid="v2-q"

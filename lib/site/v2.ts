@@ -17,9 +17,10 @@ export interface V2Copy {
   dir: "ltr" | "rtl";
   meta: { title: string; description: string };
   nav: { how: string; ways: string; product: string; who: string; pricing: string; faq: string; signIn: string; myAccount: string; cta: string; other: { label: string; href: string } };
-  hero: { lines: string[]; sub: string };
+  hero: { lines: string[]; sub: string; chip: string };
   search: { label: string; people: { label: string; placeholder: string }; company: { label: string; placeholder: string }; market: string; submit: string; note: string; busy: string; none: string; more: (n: number) => string; seeAll: (n: number) => string; free: string };
-  pulse: { title: string; scope: string; example: string; items: { kind: string; t: string; d: string; source: string }[]; foot: string; action: string };
+  pulse: { title: string; scope: string; example: string; items: { kind: string; t: string; d: string; source: string }[]; foot: string; action: string;
+    window: { rail: string[]; company: string; meta: string; decides: string; people: { n: string; r: string }[]; unlock: string; why: string } };
   problem: { heading: string; body: string; items: { t: string; d: string }[] };
   markets: { label: string };
   reason: { heading: string; body: string; signalsLabel: string; signals: { t: string; d: string }[]; hub: string; outputsLabel: string; outputs: { t: string; d: string }[] };
@@ -50,6 +51,7 @@ export const v2En: V2Copy = {
   nav: { how: "How it works", ways: "Ways to start", product: "Product", who: "Who you can find", pricing: "Pricing", faq: "FAQ", signIn: "Sign in", myAccount: "Open the app", cta: "Start free", other: { label: "العربية", href: "/ar/v2" } },
   hero: {
     lines: ["Your market moves every day.", "Your CRM should move with it."],
+    chip: "Free: build your Saudi GTM plan",
     sub: "Intro is a CRM that keeps itself current. It enriches every company and contact, reads the signals around them across Saudi Arabia and the Gulf, and shows you who's growing, where they're expanding, and where to go next.",
   },
   search: {
@@ -76,6 +78,7 @@ export const v2En: V2Copy = {
     ],
     foot: "3 companies in your pipeline changed this week",
     action: "See who decides",
+    window: { rail: ["Home", "Market", "Companies", "Leads", "Lists"], company: "Qimma Insurance", meta: "Insurance, Riyadh. 1,200 people", decides: "Who decides", people: [{ n: "Faisal Al-Otaibi", r: "Chief Claims Officer" }, { n: "Nora A•••", r: "Chief Executive Officer" }, { n: "Lama H•••", r: "Head of Data" }], unlock: "1 credit", why: "Growing its claims technology team" },
   },
   problem: {
     heading: "A list of contacts goes stale the day you save it",
@@ -224,6 +227,7 @@ export const v2Ar: V2Copy = {
   nav: { how: "كيف يشتغل", ways: "طرق البدء", product: "المنتج", who: "مين تقدر توصل", pricing: "الأسعار", faq: "الأسئلة", signIn: "دخول", myAccount: "افتح التطبيق", cta: "ابدأ مجانًا", other: { label: "English", href: "/v2" } },
   hero: {
     lines: ["سوقك يتغيّر كل يوم", "وقائمة عملائك لازم تتغيّر معه"],
+    chip: "مجانًا: ابنِ خطة سوقك السعودي",
     sub: "انترو نظام عملاء يحدّث نفسه بنفسه. يكمّل بيانات كل شركة وكل شخص، ويقرأ اللي يصير حولهم في السعودية والخليج، ويوريك مين يكبر، ووين يتوسّع، ووين خطوتك الجاية.",
   },
   search: {
@@ -250,6 +254,7 @@ export const v2Ar: V2Copy = {
     ],
     foot: "3 شركات في قائمتك تغيّرت هالأسبوع",
     action: "شوف مين يقرر",
+    window: { rail: ["الرئيسية", "السوق", "الشركات", "العملاء", "القوائم"], company: "قمة للتأمين", meta: "التأمين، الرياض. 1,200 موظف", decides: "مين يقرر", people: [{ n: "فيصل العتيبي", r: "مدير المطالبات التنفيذي" }, { n: "نورة ال•••", r: "الرئيسة التنفيذية" }, { n: "لمى ال•••", r: "رئيسة البيانات" }], unlock: "رصيد واحد", why: "تبني فريق تقنية للمطالبات" },
   },
   problem: {
     heading: "قائمة الأسماء تقدم من يوم ما تحفظها",

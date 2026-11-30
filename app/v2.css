@@ -11,12 +11,17 @@
   --v2-signal-soft: #fdf1d8;
   --v2-verified: #1f7a4d;
 }
-/* One Latin face (Geist) on both /v2 and /ar/v2: Geist first, so Latin runs
-   use it and Arabic falls through to IBM Plex Sans Arabic. */
-.site.v2, .site.v2[data-dir="rtl"] {
+/* One Latin face (Geist) on /v2; IBM Plex Sans Arabic carries /ar/v2. */
+.site.v2 {
   --font-sans: var(--font-geist), var(--font-arabic), system-ui, sans-serif;
   --font-display: var(--font-geist), var(--font-arabic), system-ui, sans-serif;
   --font-latin: var(--font-geist), system-ui, sans-serif;
+}
+/* Arabic pages: Plex first, so a sentence never switches font between its
+   letters and its spaces or digits. Latin runs marked font-latin use Geist. */
+.site.v2[data-dir="rtl"] {
+  --font-sans: var(--font-arabic), system-ui, sans-serif;
+  --font-display: var(--font-arabic), system-ui, sans-serif;
 }
 .v2-grain {
   position: relative;
@@ -70,7 +75,57 @@
 .v2-log > *:nth-child(6) { animation-delay: 900ms; }
 .v2-log > *:nth-child(7) { animation-delay: 1080ms; }
 
+/* Floating nav (board: "Floating nav"). */
+@keyframes v2-drop { from { opacity: 0; transform: translateY(-14px) scale(0.98); } to { opacity: 1; transform: none; } }
+.v2-nav {
+  display: flex; align-items: center; gap: 4px;
+  width: 100%; max-width: 760px; height: 48px; padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(15, 42, 32, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  animation: v2-drop 520ms cubic-bezier(.2,.8,.2,1) both;
+  transition: background-color 240ms ease, box-shadow 240ms ease, max-width 320ms ease, transform 240ms ease;
+}
+/* On wider screens the pill hugs its content, like the board's. */
+@media (min-width: 768px) { .v2-nav { width: auto; } }
+.v2-nav[data-scrolled] {
+  background: rgba(11, 22, 17, 0.9);
+  box-shadow: 0 18px 50px -20px rgba(0, 0, 0, 0.6);
+  transform: translateY(-2px);
+}
+.v2-nav-link { transition: background-color 160ms ease, color 160ms ease; }
+.v2-nav-link:hover { background: rgba(255, 255, 255, 0.08); }
+.v2-nav-cta { transition: transform 160ms ease; }
+.v2-nav-cta:hover { transform: translateY(-1px); }
+
 @media (prefers-reduced-motion: reduce) {
+  .v2-nav { animation: none; transition: none; }
   .v2-assemble > *, .v2-log > * { animation: none; }
   .v2-wire::after { animation: none; opacity: 0; }
 }
+
+/* Hero, Linear-style: one calm field with a single warm glow at the top and
+   a faint teal on the side. No grain under the text. */
+.v2-hero {
+  background:
+    radial-gradient(60% 50% at 50% -8%, rgba(138, 84, 19, 0.55) 0%, transparent 70%),
+    radial-gradient(35% 35% at 88% 40%, rgba(30, 74, 71, 0.35) 0%, transparent 70%),
+    var(--v2-night);
+}
+[dir="rtl"] .v2-hero {
+  background:
+    radial-gradient(60% 50% at 50% -8%, rgba(138, 84, 19, 0.55) 0%, transparent 70%),
+    radial-gradient(35% 35% at 12% 40%, rgba(30, 74, 71, 0.35) 0%, transparent 70%),
+    var(--v2-night);
+}
+/* The product window fades out at the bottom edge of the hero. */
+.v2-window {
+  box-shadow: 0 -20px 80px -30px rgba(245, 165, 36, 0.18), 0 40px 120px -40px rgba(0, 0, 0, 0.8);
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+}
+@keyframes v2-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.v2-rise { animation: v2-up 640ms cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .v2-rise { animation: none; } }

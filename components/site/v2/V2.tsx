@@ -36,18 +36,24 @@ export function V2({ t, signedIn }: { t: V2Copy; signedIn: boolean }) {
 
   return (
     <div lang={t.locale} dir={t.dir} data-dir={t.dir} className={`site v2 ${geist.variable} ${serif.variable} bg-[var(--v2-paper)] text-ink`}>
-      {/* 1 · Hero: the one dark moment, the promise and search beside this week's market picture */}
-      <header className="v2-grain text-white">
+      {/* 1 · Hero, Linear-style: one calm dark field, the promise centred, then the product itself */}
+      <header className="v2-hero relative overflow-hidden text-white">
         <V2Nav t={t} signedIn={signedIn} other={n.other.href} />
-        <div className={cx(wrap, "grid items-center gap-10 pt-10 pb-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pt-16 lg:pb-24")}>
-          <div className="flex min-w-0 flex-col gap-6">
-            <h1 className={cx("v2-serif text-white", ar ? "text-[40px] leading-[1.35] sm:text-[52px]" : "text-[40px] leading-[1.05] sm:text-[52px] xl:text-[56px]", "[text-wrap:balance]")}>
-              {t.hero.lines.map((l) => <span key={l} className="block">{l}</span>)}
-            </h1>
-            <p className="max-w-[560px] text-[17px] leading-[27px] text-white/80 sm:text-[18.5px] sm:leading-[29px] rtl:leading-[31px]">{t.hero.sub}</p>
+        <div className={cx(wrap, "flex flex-col items-center gap-6 pt-32 text-center sm:pt-40")}>
+          <a href={`/gtm?lang=${t.locale}`} className="v2-rise group flex items-center gap-2 rounded-full bg-white/[0.06] py-1 ps-1.5 pe-3 text-[13px] text-white/80 outline outline-1 -outline-offset-1 outline-white/15 hover:bg-white/10">
+            <span className="rounded-full bg-[var(--v2-signal)] px-2 py-0.5 text-[11.5px] font-semibold text-[#3b2503]">GTM</span>
+            {t.hero.chip}<Icon name="arrow-right" size={12} flip={ar} className="transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
+          </a>
+          <h1 className={cx("v2-serif v2-rise max-w-[960px] text-white [text-wrap:balance]", ar ? "text-[38px] leading-[1.4] sm:text-[56px]" : "text-[44px] leading-[1.02] sm:text-[72px]")} style={{ animationDelay: "60ms" }}>
+            {t.hero.lines.map((l) => <span key={l} className="block">{l}</span>)}
+          </h1>
+          <p className="v2-rise max-w-[640px] text-[17px] leading-[27px] text-white/70 sm:text-[19px] sm:leading-[30px] rtl:leading-[32px]" style={{ animationDelay: "120ms" }}>{t.hero.sub}</p>
+          <div className="v2-rise w-full max-w-[720px] text-start" style={{ animationDelay: "180ms" }}>
             <V2Search locale={t.locale} signedIn={signedIn} id="search" />
           </div>
-          <MarketPulse p={t.pulse} />
+        </div>
+        <div className={cx(wrap, "relative mt-16 sm:mt-20")}>
+          <ProductWindow p={t.pulse} />
         </div>
       </header>
 
@@ -237,31 +243,62 @@ function Connector({ side }: { side: "start" | "end" }) {
 }
 
 /**
- * The hero's picture: what changed in your market this week, read from
- * hiring and news, each change tied to a company and its date. An example,
- * labelled so; the live version is the signals feed on Home.
+ * The hero's product shot: the app itself, showing this week's market
+ * (growth, new markets, budget moves at named companies, each dated) with
+ * one company open on the side. An example, labelled so; the live version
+ * is the signals feed on Home.
  */
-function MarketPulse({ p }: { p: V2Copy["pulse"] }) {
+function ProductWindow({ p }: { p: V2Copy["pulse"] }) {
+  const w = p.window;
   return (
-    <figure className="v2-assemble flex w-full flex-col gap-3 rounded-[22px] bg-white p-5 text-ink shadow-[0_40px_100px_-40px_#000000c0]" aria-label={p.example}>
-      <div className="flex items-start justify-between gap-3">
-        <span className="flex flex-col"><span className="text-[16px] font-semibold">{p.title}</span><span className="text-[12.5px] text-muted">{p.scope}</span></span>
-        <span className="shrink-0 rounded-full bg-surface px-2.5 py-1 text-[11.5px] font-medium text-subtle">{p.example}</span>
+    <figure className="v2-window v2-rise relative mx-auto max-w-[1080px] overflow-hidden rounded-t-[18px] border border-b-0 border-white/12 bg-[#101c17] text-start" style={{ animationDelay: "260ms" }} aria-label={p.example}>
+      <div className="flex items-center gap-2 border-b border-white/10 px-4 py-2.5">
+        <span className="flex gap-1.5" aria-hidden>{[0, 1, 2].map((i) => <span key={i} className="size-2.5 rounded-full bg-white/15" />)}</span>
+        <span className="mx-auto font-latin text-[12px] text-white/40" dir="ltr">intro.sa/home</span>
+        <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/60">{p.example}</span>
       </div>
-      {p.items.map((x) => (
-        <div key={x.t} className="flex flex-col gap-1.5 rounded-[16px] bg-surface-2 p-3.5">
-          <span className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[#7a4b06]"><span className="size-2 rounded-full bg-[var(--v2-signal)]" />{x.kind}</span>
-            <span className="text-[11.5px] text-subtle">{x.source}</span>
-          </span>
-          <span className="text-[14.5px] font-semibold leading-[21px] rtl:leading-[24px]">{x.t}</span>
-          <span className="text-[13px] text-muted">{x.d}</span>
+      <div className="grid min-h-[380px] grid-cols-1 md:grid-cols-[170px_minmax(0,1fr)] lg:grid-cols-[170px_minmax(0,1fr)_300px]">
+        <ul className="hidden flex-col gap-0.5 border-e border-white/10 p-3 md:flex">
+          {w.rail.map((r, i) => <li key={r} className={cx("rounded-[8px] px-2.5 py-1.5 text-[13px]", i === 1 ? "bg-white/10 text-white" : "text-white/55")}>{r}</li>)}
+        </ul>
+        <div className="flex flex-col">
+          <div className="flex items-baseline justify-between gap-3 border-b border-white/10 px-5 py-3.5">
+            <span className="text-[14.5px] font-semibold text-white">{p.title}</span>
+            <span className="truncate text-[12px] text-white/45">{p.scope}</span>
+          </div>
+          <ul className="flex flex-col">
+            {p.items.map((x, i) => (
+              <li key={x.t} className={cx("flex items-start gap-3 border-b border-white/[0.07] px-5 py-3.5", i === 0 && "bg-white/[0.04]")}>
+                <span className="mt-1.5 size-2 shrink-0 rounded-full bg-[var(--v2-signal)]" />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-[14px] font-medium leading-[21px] text-white rtl:leading-[24px]">{x.t}</span>
+                  <span className="text-[12.5px] text-white/50">{x.d}</span>
+                </span>
+                <span className="hidden shrink-0 flex-col items-end gap-1 sm:flex">
+                  <span className="rounded-full bg-[var(--v2-signal)]/15 px-2 py-0.5 text-[11px] font-medium text-[#f5c46b]">{x.kind}</span>
+                  <span className="text-[11px] text-white/40">{x.source}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <span className="px-5 py-3 text-[12.5px] text-white/45">{p.foot}</span>
         </div>
-      ))}
-      <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-        <span className="text-[13px] font-medium text-ink-2">{p.foot}</span>
-        <span className="rounded-full bg-[#0f2a20] px-3 py-1.5 text-[13px] font-medium text-white">{p.action}</span>
-      </figcaption>
+        <aside className="hidden flex-col gap-3 border-s border-white/10 p-4 lg:flex">
+          <span className="flex items-center gap-2.5">
+            <span className="flex size-9 items-center justify-center rounded-[10px] bg-mint text-[14px] font-semibold text-brand">{w.company[0]}</span>
+            <span className="flex flex-col"><span className="text-[14px] font-semibold text-white">{w.company}</span><span className="text-[11.5px] text-white/45">{w.meta}</span></span>
+          </span>
+          <span className="rounded-[10px] bg-[var(--v2-signal)]/12 px-3 py-2 text-[12.5px] text-[#f5c46b]">{w.why}</span>
+          <span className="mt-1 text-[11.5px] font-semibold text-white/50">{w.decides}</span>
+          {w.people.map((x, i) => (
+            <span key={x.n} className="flex items-center gap-2.5">
+              <span className="flex size-7 items-center justify-center rounded-full bg-white/10 text-[11px] font-semibold text-white">{x.n[0]}</span>
+              <span className="flex min-w-0 flex-1 flex-col"><span className="truncate text-[13px] font-medium text-white">{x.n}</span><span className="truncate text-[11.5px] text-white/45">{x.r}</span></span>
+              {i > 0 && <span className="shrink-0 rounded-full px-2 py-0.5 text-[10.5px] text-white/60 outline outline-1 -outline-offset-1 outline-white/20">{w.unlock}</span>}
+            </span>
+          ))}
+        </aside>
+      </div>
     </figure>
   );
 }
