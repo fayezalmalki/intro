@@ -24,9 +24,9 @@ function Frame({ t, page, signedIn, title, sub, actions, children, cta }: {
   const other = `${v2Base(ar ? "en" : "ar")}${PATH[page]}`;
   return (
     <div lang={t.locale} dir={t.dir} data-dir={t.dir} className={`site v2 ${geist.variable} ${serif.variable} bg-[var(--v2-paper)] text-ink`}>
-      <header className="v2-grain text-white">
+      <header className="v2-hero text-white">
         <V2Nav t={t} signedIn={signedIn} other={other} current={NAV[page]} />
-        <div className={cx(wrap, "flex flex-col gap-5 pt-12 pb-16 lg:pt-16 lg:pb-20")}>
+        <div className={cx(wrap, "flex flex-col gap-5 pt-32 pb-16 sm:pt-36 lg:pb-20")}>
           <h1 className={cx("v2-serif max-w-[880px] text-white", ar ? "text-[38px] leading-[1.35] sm:text-[48px]" : "text-[48px] leading-[1.02] sm:text-[68px]")}>{title}</h1>
           <p className="max-w-[680px] text-[17px] leading-[27px] text-white/80 sm:text-[18.5px] sm:leading-[29px] rtl:leading-[31px]">{sub}</p>
           {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
