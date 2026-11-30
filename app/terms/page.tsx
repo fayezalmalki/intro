@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Legal } from "@/components/site/Legal";
 import { terms } from "@/lib/site/legal";
 
-export const metadata: Metadata = { title: "Terms · Intro" };
+export const metadata: Metadata = { title: "Terms | Intro", alternates: { canonical: "/terms" } };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
   const lang = (await searchParams).lang === "en" ? "en" : "ar";
