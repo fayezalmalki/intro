@@ -59,3 +59,22 @@ describe("wider sourcing", () => {
     expect(r.candidates.map((c) => c.person.name)).toEqual(["Reem"]);
   });
 });
+
+describe("a request with no sector (\"Product\")", () => {
+  const vague: Brief = { ...brief, goalType: "job", targetRoles: ["مدير منتج"], industries: [], industryIds: [], roleTitles: [] };
+  it("searches the role across the market and fills toward 15 instead of stopping at 8", async () => {
+    const market = Array.from({ length: 20 }, (_, i) => person(`PM ${i}`, "Head of Product", `co${i}.sa`, "Riyadh, Saudi Arabia"));
+    const p = new Fake(0, () => [], market);
+    const r = await runSourcing({ requestId: "r2", brief: vague, rawText: "Product", sectors: [] }, { provider: p });
+    const sector = p.calls.filter((c) => c.tool === "sector");
+    expect(sector.length).toBeGreaterThan(0);
+    expect(sector[0].query.industry).toBeUndefined();
+    expect(sector[0].query.limit).toBe(25);
+    expect(r.candidates.length).toBe(15);
+  });
+  it("still tops up a sector list that has some people but fewer than 15", async () => {
+    const p = new Fake(1, (d) => [person(`Sales ${d}`, "Head of Sales", d)], Array.from({ length: 12 }, (_, i) => person(`S${i}`, "Head of Sales", `x${i}.sa`, "Jeddah, Saudi Arabia")));
+    const r = await runSourcing(input, { provider: p });
+    expect(r.candidates.length).toBe(13);
+  });
+});

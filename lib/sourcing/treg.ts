@@ -247,12 +247,14 @@ export class TregProvider implements SourcingProvider {
 
   /** A role across a sector: semantic, with the market in the text and the location. */
   async findPeopleInSector(
-    query: { title: string; industry: string; country: string; limit: number },
+    query: { title: string; industry?: string; country: string; limit: number },
     options: CallOptions,
   ): Promise<Priced<FoundPerson[]>> {
     const where = query.country === "SA" ? "Saudi Arabia" : query.country;
     // Semantic search can drift abroad; run.ts keeps only people in the market.
-    return this.searchPeople({ q: `${query.title} at ${query.industry} companies in ${where}`, location: where, limit: query.limit }, options);
+    // No sector: the role across the market.
+    const q = query.industry ? `${query.title} at ${query.industry} companies in ${where}` : `${query.title} in ${where}`;
+    return this.searchPeople({ q, location: where, limit: query.limit }, options);
   }
 
   /**

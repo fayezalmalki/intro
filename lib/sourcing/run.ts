@@ -27,7 +27,7 @@ const PEOPLE_PER_COMPANY = 4;
 /** Enough people: stop looking (and spending). */
 const TARGET = 15;
 /** Fewer than this after the company pass: search the role across the sector. */
-const SECTOR_FALLBACK_BELOW = 8;
+const SECTOR_FALLBACK_BELOW = TARGET; // fill a short list from a market-wide search
 const COUNTRY = "SA";
 
 export type Step = <T>(name: string, fn: () => Promise<T>) => Promise<T>;
@@ -168,13 +168,17 @@ export async function runSourcing(
   }
 
   // 2b — too few: each picked role across the sector, not company by company.
+  // With no sector at all (a request like "Product"), search the role across
+  // the market: a sector made up from the words matched nothing for companies.
   if (candidates.length < SECTOR_FALLBACK_BELOW && deps.provider.findPeopleInSector) {
-    const sectorsToTry = plan.industries.length ? plan.industries : plan.fallbackQuery ? [plan.fallbackQuery] : [];
+    const noSector = plan.industries.length === 0 && companies.length === 0;
+    const sectorsToTry: (string | undefined)[] = plan.industries.length ? plan.industries : noSector ? [undefined] : plan.fallbackQuery ? [plan.fallbackQuery] : [undefined];
     for (const industry of sectorsToTry.slice(0, 2)) {
       for (const title of plan.titles.slice(0, 3)) {
         if (candidates.length >= TARGET) break;
-        const found = await stage(`sector-${industry}-${title}`, [] as FoundPerson[], () =>
-          deps.provider.findPeopleInSector!({ title, industry, country: COUNTRY, limit: 15 }, options(`sector-${industry}-${title}`)));
+        const key = `sector-${industry ?? "any"}-${title}`;
+        const found = await stage(key, [] as FoundPerson[], () =>
+          deps.provider.findPeopleInSector!({ title, industry, country: COUNTRY, limit: industry ? 15 : 25 }, options(key)));
         // Semantic search drifts abroad: keep people placed in Saudi Arabia, or unplaced.
         for (const person of found.filter((p) => fits(p) && inMarket(p.location))) {
           if (candidates.length >= TARGET) break;
@@ -182,7 +186,7 @@ export async function runSourcing(
           // than invent one: email finding then works from the LinkedIn profile.
           if (!person.company && !person.companyDomain) continue;
           const name = person.company.split("|")[0].trim() || person.companyDomain;
-          add(person, { name, domain: person.companyDomain ?? "", industry }, []);
+          add(person, { name, domain: person.companyDomain ?? "", industry: industry ?? "" }, []);
         }
       }
     }

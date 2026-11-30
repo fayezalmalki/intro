@@ -63,7 +63,7 @@ export interface SourcingProvider {
   ): Promise<Priced<FoundPerson[]>>;
   /** People in a role across a whole sector, when company-by-company finds too few. */
   findPeopleInSector?(
-    query: { title: string; industry: string; country: string; limit: number },
+    query: { title: string; industry?: string; country: string; limit: number },
     options: CallOptions,
   ): Promise<Priced<FoundPerson[]>>;
   findSignals(query: { q: string; limit: number }, options: CallOptions): Promise<Priced<Signal[]>>;
