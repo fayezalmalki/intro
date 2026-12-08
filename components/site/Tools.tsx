@@ -43,8 +43,8 @@ export function Tools({ lang, signedIn }: { lang: ToolLang; signedIn: boolean })
           <p className="text-[16.5px] leading-[1.65] sm:text-[18px] rtl:leading-[1.85]" style={{ color: "#5f5c54" }}>{t.sub}</p>
         </section>
 
-        <div className="grid gap-4 sm:grid-cols-2" data-testid="tools-grid">
-          {TOOLS.map((tool) => <ToolBox key={tool.slug} tool={tool} lang={lang} />)}
+        <div className="grid grid-flow-row-dense gap-4 sm:grid-cols-2" data-testid="tools-grid">
+          {TOOLS.map((tool) => <ToolBox key={tool.slug} tool={tool} lang={lang} signedIn={signedIn} />)}
         </div>
       </main>
 

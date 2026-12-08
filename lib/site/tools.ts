@@ -88,7 +88,7 @@ export const TOOLS_PAGE = {
       cap: "That's today's free runs on this device.", capCta: "Sign in for more",
       masked: "Surnames hidden until you unlock", more: (n: number) => `+${n} more`,
       unlock: (n: number) => (n > 0 ? `See all ${n} and unlock contacts` : "Unlock contacts"),
-      plan: "Open plan", founded: "Founded", size: "Size",
+      plan: "Open plan", founded: "Founded", size: "Size", close: "Close", openApp: "Open in the app",
     },
   },
   ar: {
@@ -104,7 +104,7 @@ export const TOOLS_PAGE = {
       cap: "خلصت التجارب المجانية لليوم على هالجهاز.", capCta: "سجّل دخول للمزيد",
       masked: "اسم العائلة يظهر بعد الكشف", more: (n: number) => `+${n} غيرهم`,
       unlock: (n: number) => (n > 0 ? `شوف الـ${n} كلهم واكشف التواصل` : "اكشف التواصل"),
-      plan: "افتح الخطة", founded: "التأسيس", size: "الحجم",
+      plan: "افتح الخطة", founded: "التأسيس", size: "الحجم", close: "إغلاق", openApp: "افتحها في التطبيق",
     },
   },
 } as const;

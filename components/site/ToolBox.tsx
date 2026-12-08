@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 import { PreviewList, type PreviewRow } from "@/components/app/PreviewList";
 import type { CompanyRead, SimilarCompany } from "@/lib/sourcing/treg";
 import { TOOLS_PAGE, type Tool, type ToolLang } from "@/lib/site/tools";
@@ -17,10 +17,18 @@ type Result =
  * One tool on the front door, in the ffm.sa card style: a dark box with a glow,
  * a status line, the title, one sentence and the tool's own input. Live tools
  * run in place against the public, capped endpoints and show their answer
- * inside the box; the GTM plan opens its own page (/gtm/<domain>), which is
- * already public and cached. "Soon" boxes are dimmed and inert.
+ * in a full-width panel right after the box; the GTM plan opens its own page
+ * (/gtm/<domain>), which is already public and cached. "Soon" boxes are
+ * dimmed and inert.
+ *
+ * The answer is a sibling of the box, not a child, so the box keeps its size:
+ * the grid packs densely, and the answer spans both columns below the row the
+ * box is on, instead of stretching the box and leaving its neighbour alone.
+ *
+ * Signed in, the rows carry the app's own Unlock (one credit each); signed
+ * out, they are masked and the way on is sign-in.
  */
-export function ToolBox({ tool, lang }: { tool: Tool; lang: ToolLang }) {
+export function ToolBox({ tool, lang, signedIn }: { tool: Tool; lang: ToolLang; signedIn: boolean }) {
   const page = TOOLS_PAGE[lang];
   const t = tool.copy[lang];
   const live = tool.status === "live";
@@ -61,10 +69,11 @@ export function ToolBox({ tool, lang }: { tool: Tool; lang: ToolLang }) {
   }
 
   return (
+    <Fragment>
     <article
       id={tool.slug}
       data-testid={`tool-${tool.slug}`}
-      className={cx("relative flex scroll-mt-24 flex-col overflow-hidden p-7 sm:p-8", result && "sm:col-span-2")}
+      className="relative flex scroll-mt-24 flex-col overflow-hidden p-7 sm:p-8"
       style={{ background: "#141613", color: "#f4f4f1", border: "1px solid #2a2d28" }}
     >
       <div
@@ -102,17 +111,32 @@ export function ToolBox({ tool, lang }: { tool: Tool; lang: ToolLang }) {
             </button>
           </form>
         )}
-
-        {result && <Answer result={result} lang={lang} startUrl={startUrl()} />}
       </div>
     </article>
+    {result && (
+      <section
+        aria-label={t.title}
+        data-testid={`tool-${tool.slug}-answer`}
+        className="relative p-6 sm:col-span-2 sm:p-7"
+        style={{ background: "#1b1e1a", color: "#f4f4f1", border: "1px solid #2a2d28" }}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-mono text-[10.5px] tracking-[0.2em] uppercase" style={{ color: "#9fd3b9" }}>{t.title}</span>
+          <button type="button" onClick={() => setResult(null)} aria-label={page.run.close} className="cursor-pointer rounded-full p-1.5 opacity-60 hover:opacity-100">
+            <Icon name="x" size={14} />
+          </button>
+        </div>
+        <Answer result={result} lang={lang} startUrl={startUrl()} signedIn={signedIn} />
+      </section>
+    )}
+    </Fragment>
   );
 }
 
-function Answer({ result, lang, startUrl }: { result: Result; lang: ToolLang; startUrl: string }) {
+function Answer({ result, lang, startUrl, signedIn }: { result: Result; lang: ToolLang; startUrl: string; signedIn: boolean }) {
   const r = TOOLS_PAGE[lang].run;
   const note = (text: string, link?: [string, string]) => (
-    <p className="mt-5 text-[14px] leading-[1.6]" style={{ color: "rgba(244,244,241,0.7)" }}>
+    <p className="mt-4 text-[14px] leading-[1.6]" style={{ color: "rgba(244,244,241,0.7)" }}>
       {text} {link && <a href={link[0]} className="underline underline-offset-4" style={{ color: "#f4f4f1" }}>{link[1]}</a>}
     </p>
   );
@@ -122,7 +146,7 @@ function Answer({ result, lang, startUrl }: { result: Result; lang: ToolLang; st
 
   if (result.kind === "similar") {
     return (
-      <ul className="mt-6 grid gap-2 sm:grid-cols-2" data-testid="tool-answer">
+      <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="tool-answer">
         {result.companies.map((c) => (
           <li key={c.domain}>
             <a href={`/gtm/${c.domain}?lang=${lang}`} className="flex h-full flex-col gap-1 rounded-[14px] p-4 transition-colors hover:bg-white/10" style={{ background: "rgba(244,244,241,0.06)", outline: "1px solid rgba(244,244,241,0.12)" }}>
@@ -141,7 +165,7 @@ function Answer({ result, lang, startUrl }: { result: Result; lang: ToolLang; st
 
   const c = result.company;
   return (
-    <div className="mt-6 flex flex-col gap-3" data-testid="tool-answer">
+    <div className="mt-4 flex flex-col gap-3" data-testid="tool-answer">
       {c && (
         <div className="rounded-[14px] p-4" style={{ background: "rgba(244,244,241,0.06)", outline: "1px solid rgba(244,244,241,0.12)" }}>
           <p className="text-[16px] font-medium">{c.name} <span dir="ltr" className="font-latin text-[13px] opacity-55">{c.domain}</span></p>
@@ -153,13 +177,13 @@ function Answer({ result, lang, startUrl }: { result: Result; lang: ToolLang; st
       )}
       {result.rows.length > 0 && (
         <div className="rounded-[14px] bg-white p-2 text-ink">
-          <span className="block px-2 pt-1 pb-2 text-[12.5px] font-medium text-subtle">{r.masked}</span>
-          <PreviewList lang={lang} rows={result.rows} locked />
+          {!signedIn && <span className="block px-2 pt-1 pb-2 text-[12.5px] font-medium text-subtle">{r.masked}</span>}
+          <PreviewList lang={lang} rows={result.rows} market="SA" locked={!signedIn} />
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3">
         <a href={startUrl} data-testid="tool-unlock" className="flex h-11 w-fit items-center gap-2 rounded-full px-5 text-[14.5px] font-medium" style={{ background: "#f4f4f1", color: "#141613" }}>
-          {r.unlock(result.total)}<Icon name="arrow-right" size={14} flip={lang === "ar"} />
+          {signedIn ? r.openApp : r.unlock(result.total)}<Icon name="arrow-right" size={14} flip={lang === "ar"} />
         </a>
         {result.more > 0 && <span className="text-[13px] opacity-60">{r.more(result.more)}</span>}
       </div>
