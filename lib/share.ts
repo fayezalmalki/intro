@@ -1,3 +1,4 @@
+import { hasArabic } from "./search/arabic";
 import { maskSurname, type CompanyRead, type SimilarCompany } from "./sourcing/treg";
 
 /**
@@ -48,3 +49,20 @@ export function shareSimilar(companies: SimilarCompany[], total: number): Shared
 
 export const sharePath = (id: string) => `/r/${id}`;
 export const isShareId = (id: string) => /^[0-9a-f]{12}$/.test(id);
+
+/**
+ * The Latin part of a name, for the social card (its font has no Arabic).
+ * Bilingual names keep their English half: "نادي الهلال - Al-Hilal Club" and
+ * "RUA AlHaram | رؤى الحرم" give "Al-Hilal Club" and "RUA AlHaram". Hyphens
+ * inside a word ("Al-Hilal") are not separators. Arabic-only gives undefined.
+ */
+export function latinPart(s: string | undefined): string | undefined {
+  if (!s) return undefined;
+  if (!hasArabic(s)) return s.trim() || undefined;
+  const kept = s
+    .replace(/[(（][^)）]*[)）]/g, (m) => (hasArabic(m) ? " | " : m))
+    .split(/\s+[-–—]\s+|\s*[|·/،,]\s*|\s*[–—]\s*/)
+    .map((x) => x.trim())
+    .filter((x) => x && !hasArabic(x) && /[A-Za-z0-9]/.test(x));
+  return kept.length ? kept.join(" ") : undefined;
+}

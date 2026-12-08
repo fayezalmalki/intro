@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import * as repo from "@/lib/db/repo";
 import { hasArabic } from "@/lib/search/arabic";
-import { isShareId, type SharedPeople, type SharedResult, type SharedSimilar } from "@/lib/share";
+import { isShareId, latinPart, type SharedPeople, type SharedResult, type SharedSimilar } from "@/lib/share";
 
 export const dynamic = "force-dynamic";
 
@@ -12,8 +12,9 @@ export const dynamic = "force-dynamic";
  * naming anyone.
  *
  * The card is in English: the image renderer's bundled font has no Arabic, and
- * it does not shape Arabic text. Arabic input is left off the card rather than
- * drawn as broken glyphs; the page itself is in the visitor's language.
+ * it does not shape Arabic text. Arabic is left off the card rather than drawn
+ * as broken glyphs, but a bilingual name keeps its Latin half (latinPart); the
+ * page itself is in the visitor's language.
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -47,12 +48,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   );
 }
 
-/** The Latin part of a name, or nothing: "نادي الهلال - Al-Hilal Saudi Club" → "Al-Hilal Saudi Club". */
-const latin = (s: string | undefined) => {
-  if (!s) return undefined;
-  if (!hasArabic(s)) return s.trim() || undefined;
-  return s.split(/\s[-–|·]\s|[()]/).map((x) => x.trim()).find((x) => x && !hasArabic(x) && /[a-z]/i.test(x));
-};
+const latin = latinPart;
 const same = (a: string, b: string) => a.trim().toLowerCase().replace(/\s+/g, " ") === b.trim().toLowerCase().replace(/\s+/g, " ");
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
@@ -79,7 +75,7 @@ function cardOf(r: SharedResult): { label: string; title: string; lines: string[
     return {
       label: "INTRO · READ A COMPANY",
       title: clip(`${name}, read by Intro`, 60),
-      lines: [(latin(c?.description) ? clip(latin(c?.description)!, 90) : undefined), ...roles].filter((x): x is string => Boolean(x)).slice(0, 4),
+      lines: [c?.description && !hasArabic(c.description) && clip(c.description, 90), ...roles].filter((x): x is string => Boolean(x)).slice(0, 4),
       total: [latin(c?.industry), c?.size && `${c.size} people`, c?.founded && `founded ${c.founded}`].filter(Boolean).join(" · "),
     };
   }

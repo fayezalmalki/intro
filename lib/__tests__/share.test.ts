@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import * as repo from "../db/repo";
 import { reset, testDb } from "../db/testing";
 import type { Database } from "../db";
-import { SHARE_ROWS, isShareId, normaliseQuery, shareId, sharePeople, type SharedPeople } from "../share";
+import { SHARE_ROWS, isShareId, latinPart, normaliseQuery, shareId, sharePeople, type SharedPeople } from "../share";
 
 describe("shared results: what is kept and under which link", () => {
   it("gives the same question the same link, whatever the spacing or case", async () => {
@@ -45,6 +45,17 @@ describe("shared results: storage", () => {
     await repo.getShared(id, {}, db);
     expect((await repo.getShared(id, { count: false }, db))!.views).toBe(2);
     expect(await repo.getShared("000000000000", {}, db)).toBeNull();
+  });
+
+  it("keeps the Latin half of a bilingual name for the social card", () => {
+    expect(latinPart("نادي الهلال السعودي - Al-Hilal Saudi Club")).toBe("Al-Hilal Saudi Club");
+    expect(latinPart("RUA AlHaram AlMakki | رؤى الحرم المكي")).toBe("RUA AlHaram AlMakki");
+    expect(latinPart("Qiddiya | القدية")).toBe("Qiddiya");
+    expect(latinPart("Qiddiya (القدية)")).toBe("Qiddiya");
+    expect(latinPart("Al-Nahdi Medical")).toBe("Al-Nahdi Medical");
+    expect(latinPart("شركة المراعي")).toBeUndefined();
+    expect(latinPart("")).toBeUndefined();
+    expect(latinPart(undefined)).toBeUndefined();
   });
 });
 
