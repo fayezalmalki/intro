@@ -12,8 +12,8 @@ type Lang = "ar" | "en";
 export function GtmShell({ lang, switchHref, children }: { lang: Lang; switchHref: string; children: ReactNode }) {
   const rtl = lang === "ar";
   const products = rtl
-    ? [["خطة السوق", `/gtm?lang=ar`, true], ["الأشخاص", "/ar#search", false], ["الشركات", "/ar#search", false]] as const
-    : [["GTM plan", `/gtm?lang=en`, true], ["People", "/#search", false], ["Companies", "/#search", false]] as const;
+    ? [["خطة السوق", `/gtm?lang=ar`, true], ["الأشخاص", "/ar#people", false], ["الشركات", "/ar#company", false]] as const
+    : [["GTM plan", `/gtm?lang=en`, true], ["People", "/#people", false], ["Companies", "/#company", false]] as const;
   return (
     <div lang={lang} dir={rtl ? "rtl" : "ltr"} data-dir={rtl ? "rtl" : "ltr"} className={`site ${geist.variable} ${interTight.variable} min-h-dvh bg-surface-3`}>
       <header className="border-b border-line bg-white">
