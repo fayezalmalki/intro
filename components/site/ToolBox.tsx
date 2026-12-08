@@ -1,17 +1,12 @@
 "use client";
 
 import { Fragment, useState, type FormEvent } from "react";
-import { PreviewList, type PreviewRow } from "@/components/app/PreviewList";
+import type { PreviewRow } from "@/components/app/PreviewList";
 import type { CompanyRead, SimilarCompany } from "@/lib/sourcing/treg";
-import { TOOLS_PAGE, type Tool, type ToolLang } from "@/lib/site/tools";
+import { RESULT_PAGE, TOOLS_PAGE, type Tool, type ToolLang } from "@/lib/site/tools";
+import { sharePath } from "@/lib/share";
+import { ShareBar, ToolAnswer, type ToolResult } from "./ToolAnswer";
 import { Icon, cx } from "./ui";
-
-type Result =
-  | { kind: "people"; rows: PreviewRow[]; total: number; more: number; company?: CompanyRead | null }
-  | { kind: "similar"; companies: SimilarCompany[]; total: number }
-  | { kind: "none" }
-  | { kind: "cap" }
-  | { kind: "error" };
 
 /**
  * One tool on the front door, in the ffm.sa card style: a dark box with a glow,
@@ -27,6 +22,9 @@ type Result =
  *
  * Signed in, the rows carry the app's own Unlock (one credit each); signed
  * out, they are masked and the way on is sign-in.
+ *
+ * Every answer is also kept as a shareable page (/r/<id>, see lib/share.ts):
+ * the panel offers the link and a post on X, the bio-link growth loop.
  */
 export function ToolBox({ tool, lang, signedIn }: { tool: Tool; lang: ToolLang; signedIn: boolean }) {
   const page = TOOLS_PAGE[lang];
@@ -34,7 +32,8 @@ export function ToolBox({ tool, lang, signedIn }: { tool: Tool; lang: ToolLang; 
   const live = tool.status === "live";
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<Result | null>(null);
+  const [result, setResult] = useState<ToolResult | null>(null);
+  const [asked, setAsked] = useState("");
 
   // Where the visitor goes to see everything: sign in, then the same search runs on arrival.
   const startUrl = () => `/start?${new URLSearchParams(tool.kind === "people" ? { lang, mode: "people", q, market: "SA" } : { lang, to: "company", domain: q })}`;
@@ -43,23 +42,23 @@ export function ToolBox({ tool, lang, signedIn }: { tool: Tool; lang: ToolLang; 
     if (tool.kind === "gtm") return; // a plain GET to /gtm, which redirects to the plan
     e.preventDefault();
     if (!q.trim() || busy) return;
-    setBusy(true); setResult(null);
+    setBusy(true); setResult(null); setAsked(q.trim());
     try {
       const similar = tool.kind === "similar";
       const r = await fetch(similar ? "/api/similar" : "/api/preview", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify(similar ? { domain: q, market: "SA" } : tool.kind === "company" ? { kind: "company", domain: q, market: "SA" } : { kind: "people", describe: q, market: "SA" }),
+        body: JSON.stringify({ ...(similar ? { domain: q } : tool.kind === "company" ? { kind: "company", domain: q } : { kind: "people", describe: q }), market: "SA", share: true, lang }),
       });
       if (r.status === 429) { setResult({ kind: "cap" }); return; }
       // A sentence naming a sector needs the full search, which is behind sign-in.
       if (r.status === 422) { window.location.href = startUrl(); return; }
       if (!r.ok) { setResult({ kind: r.status === 400 ? "none" : "error" }); return; }
       if (similar) {
-        const j = (await r.json()) as { companies: SimilarCompany[]; total: number };
-        setResult(j.companies.length ? { kind: "similar", companies: j.companies, total: j.total } : { kind: "none" });
+        const j = (await r.json()) as { companies: SimilarCompany[]; total: number; shareId?: string };
+        setResult(j.companies.length ? { kind: "similar", companies: j.companies, total: j.total, shareId: j.shareId } : { kind: "none" });
       } else {
-        const j = (await r.json()) as { people: PreviewRow[]; total: number; more: number; company?: CompanyRead | null };
-        setResult(j.people.length || j.company ? { kind: "people", rows: j.people, total: j.total, more: j.more, company: j.company } : { kind: "none" });
+        const j = (await r.json()) as { people: PreviewRow[]; total: number; more: number; company?: CompanyRead | null; shareId?: string };
+        setResult(j.people.length || j.company ? { kind: "people", rows: j.people, total: j.total, more: j.more, company: j.company, shareId: j.shareId } : { kind: "none" });
       }
     } catch {
       setResult({ kind: "error" });
@@ -120,73 +119,19 @@ export function ToolBox({ tool, lang, signedIn }: { tool: Tool; lang: ToolLang; 
         className="relative p-6 sm:col-span-2 sm:p-7"
         style={{ background: "#1b1e1a", color: "#f4f4f1", border: "1px solid #2a2d28" }}
       >
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <span className="font-mono text-[10.5px] tracking-[0.2em] uppercase" style={{ color: "#9fd3b9" }}>{t.title}</span>
+          <span className="flex-1" />
+          {"shareId" in result && result.shareId && tool.kind && tool.kind !== "gtm" && (
+            <ShareBar path={sharePath(result.shareId)} lang={lang} text={RESULT_PAGE[lang].post(RESULT_PAGE[lang].heading[tool.kind](asked))} />
+          )}
           <button type="button" onClick={() => setResult(null)} aria-label={page.run.close} className="cursor-pointer rounded-full p-1.5 opacity-60 hover:opacity-100">
             <Icon name="x" size={14} />
           </button>
         </div>
-        <Answer result={result} lang={lang} startUrl={startUrl()} signedIn={signedIn} />
+        <ToolAnswer result={result} lang={lang} startUrl={startUrl()} signedIn={signedIn} />
       </section>
     )}
     </Fragment>
-  );
-}
-
-function Answer({ result, lang, startUrl, signedIn }: { result: Result; lang: ToolLang; startUrl: string; signedIn: boolean }) {
-  const r = TOOLS_PAGE[lang].run;
-  const note = (text: string, link?: [string, string]) => (
-    <p className="mt-4 text-[14px] leading-[1.6]" style={{ color: "rgba(244,244,241,0.7)" }}>
-      {text} {link && <a href={link[0]} className="underline underline-offset-4" style={{ color: "#f4f4f1" }}>{link[1]}</a>}
-    </p>
-  );
-  if (result.kind === "none") return note(r.none);
-  if (result.kind === "error") return note(r.error);
-  if (result.kind === "cap") return note(r.cap, [`/login?lang=${lang}`, r.capCta]);
-
-  if (result.kind === "similar") {
-    return (
-      <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="tool-answer">
-        {result.companies.map((c) => (
-          <li key={c.domain}>
-            <a href={`/gtm/${c.domain}?lang=${lang}`} className="flex h-full flex-col gap-1 rounded-[14px] p-4 transition-colors hover:bg-white/10" style={{ background: "rgba(244,244,241,0.06)", outline: "1px solid rgba(244,244,241,0.12)" }}>
-              <span className="flex items-center justify-between gap-2">
-                <span className="text-[15px] font-medium">{c.name}</span>
-                <span className="font-mono text-[10.5px] tracking-[0.14em] uppercase opacity-60">{r.plan} →</span>
-              </span>
-              <span dir="ltr" className="font-latin text-[13px] opacity-55 rtl:text-end">{c.domain}</span>
-              {(c.industry || c.keywords.length > 0) && <span className="text-[13px] opacity-70">{[c.industry, ...c.keywords].filter(Boolean).slice(0, 3).join(" · ")}</span>}
-            </a>
-          </li>
-        ))}
-      </ul>
-    );
-  }
-
-  const c = result.company;
-  return (
-    <div className="mt-4 flex flex-col gap-3" data-testid="tool-answer">
-      {c && (
-        <div className="rounded-[14px] p-4" style={{ background: "rgba(244,244,241,0.06)", outline: "1px solid rgba(244,244,241,0.12)" }}>
-          <p className="text-[16px] font-medium">{c.name} <span dir="ltr" className="font-latin text-[13px] opacity-55">{c.domain}</span></p>
-          {c.description && <p className="mt-1.5 text-[14px] leading-[1.6] opacity-75">{c.description}</p>}
-          <p className="mt-2 font-mono text-[11px] tracking-[0.1em] uppercase opacity-55">
-            {[c.industry, c.size && `${r.size} ${c.size}`, c.founded && `${r.founded} ${c.founded}`].filter(Boolean).join(" · ")}
-          </p>
-        </div>
-      )}
-      {result.rows.length > 0 && (
-        <div className="rounded-[14px] bg-white p-2 text-ink">
-          {!signedIn && <span className="block px-2 pt-1 pb-2 text-[12.5px] font-medium text-subtle">{r.masked}</span>}
-          <PreviewList lang={lang} rows={result.rows} market="SA" locked={!signedIn} />
-        </div>
-      )}
-      <div className="flex flex-wrap items-center gap-3">
-        <a href={startUrl} data-testid="tool-unlock" className="flex h-11 w-fit items-center gap-2 rounded-full px-5 text-[14.5px] font-medium" style={{ background: "#f4f4f1", color: "#141613" }}>
-          {signedIn ? r.openApp : r.unlock(result.total)}<Icon name="arrow-right" size={14} flip={lang === "ar"} />
-        </a>
-        {result.more > 0 && <span className="text-[13px] opacity-60">{r.more(result.more)}</span>}
-      </div>
-    </div>
   );
 }

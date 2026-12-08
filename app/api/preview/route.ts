@@ -7,6 +7,7 @@ import { LANDING_ROWS, PREVIEW_CAPS, dayStart, ipScope, orgLocations, previewTit
 import { isMarket } from "@/lib/search/markets";
 import { accountForUser } from "@/lib/session";
 import { TregProvider, type CompanyRead, type PreviewPerson } from "@/lib/sourcing/treg";
+import { shareId, sharePeople } from "@/lib/share";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +16,12 @@ export const dynamic = "force-dynamic";
  * → a free preview: masked people (and the company, for a domain). Works signed
  * out (the landing), capped per IP; signed in, capped per account. Never
  * charges credits.
+ *
+ * With `share: true` (the front-door tools) the answer is also kept as a
+ * shareable page, /r/<shareId>, masked and trimmed (lib/share.ts).
  */
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => ({}))) as { kind?: string; role?: string; describe?: string; domain?: string; market?: string };
+  const body = (await request.json().catch(() => ({}))) as { kind?: string; role?: string; describe?: string; domain?: string; market?: string; share?: boolean; lang?: string };
   const market = isMarket(body.market) ? body.market : "SA";
   const user = await getSessionUser(request.headers).catch(() => null);
   const account = user?.email ? await accountForUser(user.id, user.email) : null;
@@ -72,5 +76,17 @@ export async function POST(request: Request) {
   await repo.recordPreview(scopes, account ? (domain ? "company" : "people") : "landing");
   const ranked = rankPreview(people);
   const shown = account ? ranked : ranked.slice(0, LANDING_ROWS);
-  return Response.json({ people: shown, total, company, signedIn: Boolean(account), more: Math.max(0, total - shown.length) });
+  let share: string | undefined;
+  if (body.share && (ranked.length || company)) {
+    const tool = withCompany ? "company" : "people";
+    const query = withCompany ? (domain ?? "") : String(body.role || typed);
+    try {
+      share = await shareId(tool, query, market);
+      await repo.saveShared({ id: share, tool, query, market, lang: body.lang === "ar" ? "ar" : "en", data: sharePeople(ranked, total, company) });
+    } catch (error) {
+      share = undefined; // sharing is a bonus: the answer still goes back
+      console.error(`[preview] share failed: ${String((error as Error)?.message ?? error).slice(0, 200)}`);
+    }
+  }
+  return Response.json({ people: shown, total, company, signedIn: Boolean(account), more: Math.max(0, total - shown.length), shareId: share });
 }

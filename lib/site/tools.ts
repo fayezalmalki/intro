@@ -89,6 +89,7 @@ export const TOOLS_PAGE = {
       masked: "Surnames hidden until you unlock", more: (n: number) => `+${n} more`,
       unlock: (n: number) => (n > 0 ? `See all ${n} and unlock contacts` : "Unlock contacts"),
       plan: "Open plan", founded: "Founded", size: "Size", close: "Close", openApp: "Open in the app",
+      share: "Share", copy: "Copy link", copied: "Link copied", postX: "Post on X",
     },
   },
   ar: {
@@ -105,8 +106,27 @@ export const TOOLS_PAGE = {
       masked: "اسم العائلة يظهر بعد الكشف", more: (n: number) => `+${n} غيرهم`,
       unlock: (n: number) => (n > 0 ? `شوف الـ${n} كلهم واكشف التواصل` : "اكشف التواصل"),
       plan: "افتح الخطة", founded: "التأسيس", size: "الحجم", close: "إغلاق", openApp: "افتحها في التطبيق",
+      share: "شارك", copy: "انسخ الرابط", copied: "تم النسخ", postX: "انشر على X",
     },
   },
 } as const;
 
 export type ToolsPageCopy = (typeof TOOLS_PAGE)[ToolLang];
+
+/** A shared answer's page (/r/<id>) and the text a share starts with. */
+export const RESULT_PAGE = {
+  en: {
+    heading: { people: (q: string) => `Who holds “${q}” in Saudi`, company: (q: string) => `${q}, read by Intro`, similar: (q: string) => `Companies like ${q} in Saudi` },
+    eyebrow: "Shared result", updated: "Updated", total: (n: number) => `${n.toLocaleString("en")} found`,
+    yours: "Run your own", yoursSub: "Free, no account. Every tool runs right on intro.sa.", allTools: "All tools",
+    post: (heading: string) => `${heading}. Free on intro.sa, no account:`,
+    gone: "This result isn't here any more. Run it again, it's free.",
+  },
+  ar: {
+    heading: { people: (q: string) => `مين في منصب «${q}» في السعودية`, company: (q: string) => `${q} كما قرأها انترو`, similar: (q: string) => `شركات تشبه ${q} في السعودية` },
+    eyebrow: "نتيجة مشتركة", updated: "آخر تحديث", total: (n: number) => `${n.toLocaleString("ar-SA")} نتيجة`,
+    yours: "جرّبها بنفسك", yoursSub: "مجانية وبدون حساب. كل الأدوات تشتغل مباشرة على intro.sa.", allTools: "كل الأدوات",
+    post: (heading: string) => `${heading}. مجانًا على intro.sa وبدون حساب:`,
+    gone: "هالنتيجة ما عادت موجودة. شغّلها مرة ثانية، مجانًا.",
+  },
+} as const;

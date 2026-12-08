@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { reset, testDb } from "@/lib/db/testing";
 import { previewLog } from "@/lib/db/schema";
 import { PREVIEW_CAPS } from "@/lib/preview";
+import * as repo from "@/lib/db/repo";
 
 /**
  * "Companies like this" is a front-door tool: it runs signed out, under the
@@ -12,14 +13,14 @@ import { PREVIEW_CAPS } from "@/lib/preview";
  */
 vi.mock("@/lib/auth", () => ({ getSessionUser: vi.fn(async () => null) }));
 
-const post = async (ip: string, domain = "foodics.com") => {
+const post = async (ip: string, domain = "foodics.com", extra: Record<string, unknown> = {}) => {
   const { POST } = await import("../route");
   const res = await POST(new Request("http://localhost/api/similar", {
     method: "POST",
     headers: { "content-type": "application/json", "cf-connecting-ip": ip },
-    body: JSON.stringify({ domain, market: "SA" }),
+    body: JSON.stringify({ domain, market: "SA", ...extra }),
   }));
-  return { status: res.status, body: (await res.json()) as { companies?: unknown[]; error?: string } };
+  return { status: res.status, body: (await res.json()) as { companies?: unknown[]; error?: string; shareId?: string } };
 };
 
 describe("POST /api/similar, signed out", () => {
@@ -57,5 +58,14 @@ describe("POST /api/similar, signed out", () => {
   it("refuses something that is not a website before spending a run", async () => {
     expect((await post("10.0.0.5", "not a website")).status).toBe(400);
     expect(await (await testDb()).select().from(previewLog)).toHaveLength(0);
+  });
+
+  it("keeps the answer as a shareable page when the front door asks for it, and not otherwise", async () => {
+    const plain = await post("10.0.0.6");
+    expect(plain.body.shareId).toBeUndefined();
+    const shared = await post("10.0.0.6", "foodics.com", { share: true, lang: "ar" });
+    expect(shared.body.shareId).toMatch(/^[0-9a-f]{12}$/);
+    const row = await repo.getShared(shared.body.shareId!, { count: false });
+    expect(row).toMatchObject({ tool: "similar", query: "foodics.com", market: "SA", lang: "ar" });
   });
 });

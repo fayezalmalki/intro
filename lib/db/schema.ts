@@ -509,3 +509,22 @@ export const previewLog = sqliteTable("preview_log", {
   kind: text("kind").$type<"people" | "company" | "landing" | "gtm">().notNull(),
   at: isoNow("at"),
 }, (t) => [index("preview_log_scope_idx").on(t.scope, t.at)]);
+
+/**
+ * A front-door tool's answer, kept so it can be shared: /r/<id>, with its own
+ * social image. The id is derived from the tool, the normalised input and the
+ * market, so the same question always has the same link and a newer run
+ * replaces the older answer. Only what a signed-out visitor sees is stored:
+ * surnames masked, at most a few rows, no contact data.
+ */
+export const sharedResults = sqliteTable("shared_results", {
+  id: text("id").primaryKey(),
+  tool: text("tool").$type<"people" | "company" | "similar">().notNull(),
+  query: text("query").notNull(),
+  market: text("market").notNull(),
+  lang: text("lang").$type<"ar" | "en">().notNull(),
+  data: text("data", { mode: "json" }).$type<unknown>().notNull(),
+  views: integer("views").notNull().default(0),
+  createdAt: isoNow("created_at"),
+  updatedAt: isoNow("updated_at"),
+});
