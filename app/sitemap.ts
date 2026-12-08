@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     [en, ar].map((url) => ({ url: `${SITE}${url}`, lastModified: now, changeFrequency, priority, alternates: { languages: { en: `${SITE}${en}`, ar: `${SITE}${ar}` } } }));
   return [
     ...pair("/", "/ar", 1, "weekly"),
+    ...pair("/about", "/ar/about", 0.9, "monthly"),
     ...pair("/gtm?lang=en", "/gtm?lang=ar", 0.8, "monthly"),
     ...pair("/privacy?lang=en", "/privacy?lang=ar", 0.2, "yearly"),
     ...pair("/terms?lang=en", "/terms?lang=ar", 0.2, "yearly"),

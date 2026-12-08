@@ -35,7 +35,7 @@ export const pitchEn: Pitch = {
     description: "Type a role or a company's website and see who decides there, free. Get a dated reason to reach them and a verified work email.",
   },
   skip: "Skip to content",
-  nav: { how: "How it works", uses: "Use cases", pricing: "Pricing", faq: "FAQ", signIn: "Sign in", myAccount: "Open the app", cta: "Start free", other: { label: "العربية", href: "/ar" } },
+  nav: { how: "How it works", uses: "Use cases", pricing: "Pricing", faq: "FAQ", signIn: "Sign in", myAccount: "Open the app", cta: "Start free", other: { label: "العربية", href: "/ar/about" } },
   hero: {
     pill: "Built for Saudi Arabia and the Gulf",
     headline: ["The right people.", "A reason to reach them."],
@@ -142,7 +142,7 @@ export const pitchAr: Pitch = {
     description: "اكتب منصبًا أو موقع شركة وشوف أصحاب القرار فيها مجانًا، مع سبب مؤرّخ تتواصل معهم عشانه وبريد عمل موثّق.",
   },
   skip: "انتقل للمحتوى",
-  nav: { how: "كيف يشتغل", uses: "الاستخدامات", pricing: "الأسعار", faq: "الأسئلة", signIn: "دخول", myAccount: "افتح التطبيق", cta: "ابدأ مجانًا", other: { label: "English", href: "/" } },
+  nav: { how: "كيف يشتغل", uses: "الاستخدامات", pricing: "الأسعار", faq: "الأسئلة", signIn: "دخول", myAccount: "افتح التطبيق", cta: "ابدأ مجانًا", other: { label: "English", href: "/about" } },
   hero: {
     pill: "مصمّم للسعودية والخليج",
     headline: ["الشخص الصح،", "وسبب تتواصل معه"],

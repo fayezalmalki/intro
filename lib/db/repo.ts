@@ -4,8 +4,9 @@ import type { Database } from "./index";
 import { db as defaultDb } from "./index";
 import {
   authUsers, accounts, auditEvents, creditOrders, leads, ledger, listMembers, outreach, people, pipelineItems,
-  criteria, emailLog, leadActivity, outbound, pipelines, previewLog, requests, searchCache, searchLog, sendAttempts, signups, suppressions,
+  criteria, emailLog, leadActivity, outbound, pipelines, previewLog, requests, searchCache, searchLog, sendAttempts, sharedResults, signups, suppressions,
 } from "./schema";
+import type { SharedData, SharedResult, ShareTool } from "../share";
 import { seniorityOf } from "../sourcing/vocabulary";
 import { canSend, poolFor, type SendRequest } from "../gate";
 import { generateDraft } from "../sourcing";
@@ -1761,4 +1762,21 @@ export async function deleteAccount(accountId: string, database: Database = defa
     database.delete(authUsers).where(eq(authUsers.id, account.userId)),
   ]);
   return true;
+}
+
+// ── Shared results (/r/<id>) ─────────────────────────────────
+
+/** Saves (or refreshes) a front-door answer under its stable id. */
+export async function saveShared(r: { id: string; tool: ShareTool; query: string; market: string; lang: "ar" | "en"; data: SharedData }, database: Database = defaultDb): Promise<void> {
+  const at = nowIso();
+  await database.insert(sharedResults).values({ ...r, query: r.query.trim().slice(0, 120), createdAt: at, updatedAt: at })
+    .onConflictDoUpdate({ target: sharedResults.id, set: { data: r.data, lang: r.lang, query: r.query.trim().slice(0, 120), updatedAt: at } });
+}
+
+/** A shared answer by id; counts the view unless asked not to (the social image fetch). */
+export async function getShared(id: string, { count = true } = {}, database: Database = defaultDb): Promise<SharedResult | null> {
+  const [row] = await database.select().from(sharedResults).where(eq(sharedResults.id, id)).limit(1);
+  if (!row) return null;
+  if (count) await database.update(sharedResults).set({ views: sql`${sharedResults.views} + 1` }).where(eq(sharedResults.id, id));
+  return { ...row, data: row.data as SharedData };
 }
