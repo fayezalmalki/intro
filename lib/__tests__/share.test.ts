@@ -47,3 +47,19 @@ describe("shared results: storage", () => {
     expect(await repo.getShared("000000000000", {}, db)).toBeNull();
   });
 });
+
+describe("maskSurname", () => {
+  it("keeps the provider's mask and masks a surname the provider left whole", async () => {
+    const { maskSurname } = await import("@/lib/sourcing/treg");
+    expect(maskSurname("Al***n")).toBe("Al***n");
+    expect(maskSurname("Dar")).toBe("D***");
+    expect(maskSurname("")).toBe("");
+    expect(maskSurname(undefined)).toBe("");
+  });
+
+  it("never stores a whole surname in a shared answer", async () => {
+    const { sharePeople } = await import("@/lib/share");
+    const s = sharePeople([{ firstName: "Umar", lastMasked: "Dar", title: "Head of Procurement", company: "Jawar", hasEmail: true }], 1);
+    expect(s.people[0].lastMasked).toBe("D***");
+  });
+});

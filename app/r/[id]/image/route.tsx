@@ -47,7 +47,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   );
 }
 
-const latin = (s: string | undefined) => (s && !hasArabic(s) ? s : undefined);
+/** The Latin part of a name, or nothing: "نادي الهلال - Al-Hilal Saudi Club" → "Al-Hilal Saudi Club". */
+const latin = (s: string | undefined) => {
+  if (!s) return undefined;
+  if (!hasArabic(s)) return s.trim() || undefined;
+  return s.split(/\s[-–|·]\s|[()]/).map((x) => x.trim()).find((x) => x && !hasArabic(x) && /[a-z]/i.test(x));
+};
+const same = (a: string, b: string) => a.trim().toLowerCase().replace(/\s+/g, " ") === b.trim().toLowerCase().replace(/\s+/g, " ");
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 function cardOf(r: SharedResult): { label: string; title: string; lines: string[]; total: string } {
@@ -62,15 +68,18 @@ function cardOf(r: SharedResult): { label: string; title: string; lines: string[
     };
   }
   const d = r.data as SharedPeople;
-  // Roles and companies only: no names on the card.
-  const roles = d.people.map((p) => [latin(p.title), latin(p.company)].filter(Boolean).join(" · ")).filter(Boolean).slice(0, 4).map((x) => clip(x, 64));
+  // Roles and companies only: no names on the card. A role that only repeats
+  // the question is left off, so the line says where it is held.
+  const roles = d.people
+    .map((p) => [latin(p.title), latin(p.company)].filter((x): x is string => Boolean(x) && !(q && same(x!, q))).join(" · "))
+    .filter(Boolean).filter((x, i, all) => all.indexOf(x) === i).slice(0, 4).map((x) => clip(x, 64));
   if (r.tool === "company") {
     const c = d.company;
     const name = latin(c?.name) ?? q ?? "A company";
     return {
       label: "INTRO · READ A COMPANY",
       title: clip(`${name}, read by Intro`, 60),
-      lines: [latin(c?.description) && clip(c!.description!, 90), ...roles].filter((x): x is string => Boolean(x)).slice(0, 4),
+      lines: [(latin(c?.description) ? clip(latin(c?.description)!, 90) : undefined), ...roles].filter((x): x is string => Boolean(x)).slice(0, 4),
       total: [latin(c?.industry), c?.size && `${c.size} people`, c?.founded && `founded ${c.founded}`].filter(Boolean).join(" · "),
     };
   }

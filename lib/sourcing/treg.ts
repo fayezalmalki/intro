@@ -119,7 +119,7 @@ export class TregProvider implements SourcingProvider {
       const first = str(p.first_name);
       if (!first || !str(p.id)) return null;
       return {
-        id: String(p.id), firstName: first, lastMasked: str(p.last_name_obfuscated) ?? "", title: str(p.title) ?? "",
+        id: String(p.id), firstName: first, lastMasked: maskSurname(str(p.last_name_obfuscated)), title: str(p.title) ?? "",
         company: str(org.name) ?? "", companyDomain: str(org.primary_domain) ?? str(org.website_url)?.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, ""),
         hasEmail: Boolean(p.has_email),
       };
@@ -441,6 +441,17 @@ export interface SimilarCompany { name: string; domain: string; industry?: strin
 export interface EmailPerson { name: string; firstName: string; title: string; company: string; companyDomain: string; industry?: string; seniority?: string; department?: string; decisionMaker: boolean }
 
 /** A free preview row: enough to judge fit, nothing to contact. */
+/**
+ * Apollo masks surnames as "Al***n", but leaves a very short one ("Dar")
+ * whole. A preview never shows a full surname, so anything unmasked keeps its
+ * first letter only.
+ */
+export function maskSurname(s: string | undefined): string {
+  const t = (s ?? "").trim();
+  if (!t || t.includes("*")) return t;
+  return `${[...t][0]}***`;
+}
+
 export interface PreviewPerson { id: string; firstName: string; lastMasked: string; title: string; company: string; companyDomain?: string; hasEmail: boolean }
 
 /** What Unlock returns for a previewed person. */

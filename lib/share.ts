@@ -1,4 +1,4 @@
-import type { CompanyRead, SimilarCompany } from "./sourcing/treg";
+import { maskSurname, type CompanyRead, type SimilarCompany } from "./sourcing/treg";
 
 /**
  * Shareable answers from the front-door tools (/r/<id>).
@@ -36,7 +36,7 @@ export async function shareId(tool: ShareTool, query: string, market: string): P
 /** Strips a preview down to what may be shared. */
 export function sharePeople(rows: { firstName: string; lastMasked: string; title: string; company: string; leader?: boolean; hasEmail: boolean }[], total: number, company?: CompanyRead | null): SharedPeople {
   return {
-    people: rows.slice(0, SHARE_ROWS).map((p) => ({ firstName: p.firstName, lastMasked: p.lastMasked, title: p.title, company: p.company, leader: Boolean(p.leader), hasEmail: p.hasEmail })),
+    people: rows.slice(0, SHARE_ROWS).map((p) => ({ firstName: p.firstName, lastMasked: maskSurname(p.lastMasked), title: p.title, company: p.company, leader: Boolean(p.leader), hasEmail: p.hasEmail })),
     total,
     company: company ?? null,
   };
