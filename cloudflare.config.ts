@@ -32,7 +32,10 @@ export default defineConfig({
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
-      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*"],
+      // /_next/static runs through the Worker too, so a file missing just after
+      // a deploy gets an uncached 404 rather than one cached for a year
+      // (worker/index.ts staticAsset).
+      runWorkerFirst: ["/*"],
     },
     exports: {
       // One instance per account: serialises send + credit decisions (replaces SELECT … FOR UPDATE).
