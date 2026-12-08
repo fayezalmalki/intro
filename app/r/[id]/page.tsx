@@ -7,7 +7,7 @@ import { Icon } from "@/components/site/ui";
 import { getSessionUser } from "@/lib/auth";
 import * as repo from "@/lib/db/repo";
 import { SITE } from "@/lib/seo";
-import { isShareId, sharePath, type SharedPeople, type SharedResult, type SharedSimilar } from "@/lib/share";
+import { isIndexable, isShareId, sharePath, type SharedPeople, type SharedResult, type SharedSimilar } from "@/lib/share";
 import { RESULT_PAGE, TOOLS, type ToolLang } from "@/lib/site/tools";
 
 export const dynamic = "force-dynamic";
@@ -20,8 +20,9 @@ const headingOf = (r: SharedResult, lang: ToolLang) => RESULT_PAGE[lang].heading
 /**
  * A front-door answer, shared: /r/<id>. Anyone with the link sees what the
  * person who ran it saw signed out — masked people, companies, counts — with
- * a way to run their own and to unlock. Shareable, never indexed (personal
- * names, see lib/seo.ts); the social card is /r/<id>/image.
+ * a way to run their own and to unlock. Lookalike answers name only
+ * companies and may be indexed; anything with people stays out of the index
+ * (lib/seo.ts, lib/share.ts isIndexable). The social card is /r/<id>/image.
  */
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { id } = await params;
@@ -34,8 +35,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const image = { url: `${SITE}${sharePath(id)}/image`, width: 1200, height: 630, alt: headingOf(r, lang) };
   return {
     title, description,
-    // Not indexed, but followed; X and LinkedIn still read the card (robots.txt allows /r/).
-    robots: { index: false, follow: true },
+    // People answers: not indexed, but followed; X and LinkedIn still read the card (robots.txt allows /r/).
+    robots: { index: isIndexable(r), follow: true },
     alternates: { canonical: url },
     openGraph: { title, description, url, siteName: "Intro", type: "article", locale: lang === "ar" ? "ar_SA" : "en_US", images: [image] },
     twitter: { card: "summary_large_image", title, description, images: [image.url] },

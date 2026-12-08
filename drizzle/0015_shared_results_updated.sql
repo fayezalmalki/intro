@@ -1,0 +1,1 @@
+CREATE INDEX `shared_results_updated_idx` ON `shared_results` (`updated_at`);
