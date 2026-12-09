@@ -121,6 +121,7 @@ export const RESULT_PAGE = {
     yours: "Run your own", yoursSub: "Free, no account. Every tool runs right on intro.sa.", allTools: "All tools",
     post: (heading: string) => `${heading}. Free on intro.sa, no account:`,
     gone: "This result isn't here any more. Run it again, it's free.",
+    recent: "Recently found on Intro", recentSub: "Answers people ran and shared. Open one, or run your own above.",
   },
   ar: {
     heading: { people: (q: string) => `مين في منصب «${q}» في السعودية`, company: (q: string) => `${q} كما قرأها انترو`, similar: (q: string) => `شركات تشبه ${q} في السعودية` },
@@ -128,5 +129,6 @@ export const RESULT_PAGE = {
     yours: "جرّبها بنفسك", yoursSub: "مجانية وبدون حساب. كل الأدوات تشتغل مباشرة على intro.sa.", allTools: "كل الأدوات",
     post: (heading: string) => `${heading}. مجانًا على intro.sa وبدون حساب:`,
     gone: "هالنتيجة ما عادت موجودة. شغّلها مرة ثانية، مجانًا.",
+    recent: "آخر ما لقاه انترو", recentSub: "نتائج شغّلها ناس وشاركوها. افتح وحدة، أو شغّل أداتك من فوق.",
   },
 } as const;

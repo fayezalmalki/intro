@@ -527,4 +527,4 @@ export const sharedResults = sqliteTable("shared_results", {
   views: integer("views").notNull().default(0),
   createdAt: isoNow("created_at"),
   updatedAt: isoNow("updated_at"),
-});
+}, (t) => [index("shared_results_updated_idx").on(t.updatedAt)]);

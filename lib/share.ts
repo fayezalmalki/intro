@@ -6,9 +6,10 @@ import { maskSurname, type CompanyRead, type SimilarCompany } from "./sourcing/t
  *
  * What is kept is what a signed-out visitor sees, and less: at most
  * SHARE_ROWS people, first name and masked surname only, no provider ids, no
- * contact data. The page is shareable but never indexed (lib/seo.ts: no
- * personal names on indexable pages), and its social image carries roles,
- * companies and counts only.
+ * contact data. Its social image carries roles, companies and counts only.
+ *
+ * Who sees a result beyond its link (listable, indexable) follows lib/seo.ts:
+ * no personal names on any page search engines can index.
  */
 
 export type ShareTool = "people" | "company" | "similar";
@@ -65,4 +66,38 @@ export function latinPart(s: string | undefined): string | undefined {
     .map((x) => x.trim())
     .filter((x) => x && !hasArabic(x) && /[A-Za-z0-9]/.test(x));
   return kept.length ? kept.join(" ") : undefined;
+}
+
+/** At least this many found before a result is listed anywhere but its own link. */
+export const LIST_MIN = 3;
+
+const DOMAIN = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/;
+/** A people question that reads as a job title, so a typed person's name is never listed. */
+const TITLE_WORD = /\b(head|director|manager|chief|officer|president|vp|lead|leader|founder|partner|owner|specialist|engineer|analyst|consultant|executive|coordinator|supervisor|buyer|recruiter|accountant|controller|architect|designer|ceo|cto|cfo|coo|cmo|cio|ciso|chro|gm)\b|(مدير|مديرة|رئيس|رئيسة|مسؤول|مسؤولة|مؤسس|شريك|أخصائي|اخصائي|مهندس|محلل|مستشار|منسق|مشرف|محاسب|مصمم|قائد)/i;
+
+/**
+ * May this result be listed beyond its own link: in "Recently found" on the
+ * front door and, for lookalikes, in the sitemap. The question must be a
+ * company website or a job title (never a free phrase that could be a
+ * person's name), and the answer must hold enough to be worth a visit.
+ */
+export function isListable(r: Pick<SharedResult, "tool" | "query" | "data">): boolean {
+  const q = normaliseQuery(r.query);
+  if (r.tool === "similar") {
+    const d = r.data as SharedSimilar;
+    return DOMAIN.test(q) && d.companies.length >= LIST_MIN;
+  }
+  const d = r.data as SharedPeople;
+  if (d.people.length < LIST_MIN) return false;
+  if (r.tool === "company") return DOMAIN.test(q);
+  return TITLE_WORD.test(q) && q.split(" ").length <= 6;
+}
+
+/**
+ * May search engines index it. Only lookalikes: they name companies, never
+ * people. A people answer carries first names, masked or not, so it stays
+ * shareable and followed but out of the index.
+ */
+export function isIndexable(r: Pick<SharedResult, "tool" | "query" | "data">): boolean {
+  return r.tool === "similar" && isListable(r);
 }

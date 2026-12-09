@@ -6,7 +6,7 @@ import {
   authUsers, accounts, auditEvents, creditOrders, leads, ledger, listMembers, outreach, people, pipelineItems,
   criteria, emailLog, leadActivity, outbound, pipelines, previewLog, requests, searchCache, searchLog, sendAttempts, sharedResults, signups, suppressions,
 } from "./schema";
-import type { SharedData, SharedResult, ShareTool } from "../share";
+import { isIndexable, isListable, type SharedData, type SharedResult, type ShareTool } from "../share";
 import { seniorityOf } from "../sourcing/vocabulary";
 import { canSend, poolFor, type SendRequest } from "../gate";
 import { generateDraft } from "../sourcing";
@@ -1779,4 +1779,16 @@ export async function getShared(id: string, { count = true } = {}, database: Dat
   if (!row) return null;
   if (count) await database.update(sharedResults).set({ views: sql`${sharedResults.views} + 1` }).where(eq(sharedResults.id, id));
   return { ...row, data: row.data as SharedData };
+}
+
+/** The newest shared answers that may be listed (lib/share.ts isListable), for "Recently found". */
+export async function recentShared(limit = 6, database: Database = defaultDb): Promise<SharedResult[]> {
+  const rows = await database.select().from(sharedResults).orderBy(sql`${sharedResults.updatedAt} desc`).limit(limit * 8);
+  return rows.map((r) => ({ ...r, data: r.data as SharedData })).filter(isListable).slice(0, limit);
+}
+
+/** Shared answers search engines may index (lookalikes only), for the sitemap. */
+export async function indexableShared(limit = 500, database: Database = defaultDb): Promise<Pick<SharedResult, "id" | "updatedAt">[]> {
+  const rows = await database.select().from(sharedResults).where(eq(sharedResults.tool, "similar")).orderBy(sql`${sharedResults.updatedAt} desc`).limit(limit * 2);
+  return rows.map((r) => ({ ...r, data: r.data as SharedData })).filter(isIndexable).slice(0, limit).map(({ id, updatedAt }) => ({ id, updatedAt }));
 }
