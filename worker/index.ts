@@ -1,4 +1,5 @@
 import vinext from "vinext/server/fetch-handler";
+import { staticAsset } from "./static-asset";
 
 export { AccountGate } from "./account-gate";
 export { RequestWorkflow } from "./request-workflow";
@@ -18,6 +19,7 @@ export default {
       url.hostname = "intro.sa";
       return Response.redirect(url.toString(), 301);
     }
+    if (url.pathname.startsWith("/_next/static/")) return staticAsset(request, (env as { ASSETS: Fetcher }).ASSETS);
     return vinext.fetch!(request, env, ctx);
   },
   /** Daily at 06:00 UTC (09:00 Riyadh): follow-up reminders, the company watch (news and jobs for saved leads), and an admin alert if anything failed. */

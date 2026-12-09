@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { reloadOnceForStaleBuild } from "@/lib/stale-build";
 import { StatusPage, statusBtn } from "@/components/app/StatusPage";
 
 /**
@@ -9,6 +10,7 @@ import { StatusPage, statusBtn } from "@/components/app/StatusPage";
  */
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
+    if (reloadOnceForStaleBuild(error)) return;
     console.error("[app error]", error.digest ?? "", error.message, error.stack);
   }, [error]);
   return (
