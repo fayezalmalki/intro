@@ -14,7 +14,7 @@ export const SEO_BUDGET_USD_PER_MONTH = 25;
 
 /** App and preview paths that never belong in search. */
 export const PRIVATE_PATHS = [
-  "/api/", "/am", "/home", "/search", "/new", "/company/", "/person", "/leads", "/requests", "/billing", "/settings",
+  "/api/", "/am", "/home", "/search", "/new", "/company/", "/person", "/leads", "/outreach", "/requests", "/billing", "/settings",
   "/welcome", "/activate", "/unlock", "/start", "/resume", "/login", "/signout", "/optout", "/v2", "/ar/v2",
 ];
 

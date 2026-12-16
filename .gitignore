@@ -16,3 +16,9 @@ node_modules/
 .cloudflare/
 .dev.vars
 drizzle/seed/
+
+# Licensed font files: embedded on the site, never committed (public repo)
+public/fonts/*.woff2
+public/fonts/*.woff
+public/fonts/*.ttf
+public/fonts/*.otf

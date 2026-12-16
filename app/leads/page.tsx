@@ -3,9 +3,7 @@ import { AppShell } from "@/components/app/AppShell";
 import { pickLang } from "@/components/site/AuthShell";
 import { Illustration } from "@/components/site/Illustration";
 import { Icon, cx } from "@/components/site/ui";
-import { AutoSubmitSelect } from "@/components/app/AutoSubmitSelect";
-import { updateLeadAction } from "@/lib/actions";
-import { STAGES, STAGE_LABEL } from "@/lib/crm";
+import { LeadsWorkspace, type LeadsView, type WsLead } from "@/components/app/LeadsWorkspace";
 import * as repo from "@/lib/db/repo";
 import { loadMyRequests } from "@/lib/db/loaders";
 import { pageAccount } from "@/lib/session";
@@ -23,7 +21,7 @@ const C = {
     head: { person: "Person", company: "Company", email: "Email", saved: "Saved" },
     lockedCell: "Not revealed", verified: "Verified", unconfirmed: "Unconfirmed", notFound: "Not found",
     suggestTitle: "Find more people like these", suggestBody: "A full list picks the best-fit people for your goal, with why now and a first line. 5 credits, refunded if we find no one.", suggestCta: "Start a full list",
-    add: "Add a lead", import: "Import", board: "Board", list: "List", tag: "Tag", nextStep: "Next",
+    add: "Add a lead", import: "Import", outreach: "Outreach", board: "Board", list: "List", tag: "Tag", nextStep: "Next",
     imported: (n: number, k: number) => `Imported ${n} lead${n === 1 ? "" : "s"}${k ? ` · ${k} row(s) skipped (need a name and a company)` : ""}.`,
     emptyCrm: "Your leads work without sending anything from Intro.",
     due: "Follow-up due", stages: { saved: "", contacted: "Contacted", replied: "Replied", meeting: "Meeting", closed: "Closed" } as Record<string, string>,
@@ -37,7 +35,7 @@ const C = {
     head: { person: "الشخص", company: "الشركة", email: "البريد", saved: "تاريخ الحفظ" },
     lockedCell: "لم يُكشف بعد", verified: "موثّق", unconfirmed: "غير مؤكد", notFound: "ما لقيناه",
     suggestTitle: "تبي ناس زي هؤلاء؟", suggestBody: "القائمة الكاملة تختار أنسب الأشخاص لهدفك، ومع كل واحد ليش الحين وأول سطر. ٥ أرصدة، وترجع إذا ما لقينا أحد.", suggestCta: "ابدأ قائمة كاملة",
-    add: "أضف عميلًا", import: "استيراد", board: "لوحة", list: "قائمة", tag: "وسم", nextStep: "التالي",
+    add: "أضف عميلًا", import: "استيراد", outreach: "التواصل", board: "لوحة", list: "قائمة", tag: "وسم", nextStep: "التالي",
     imported: (n: number, k: number) => `استوردنا ${n} عميل${k ? ` · تخطينا ${k} صف (يلزم الاسم والشركة)` : ""}.`,
     emptyCrm: "قائمة عملائك تشتغل بدون ما ترسل شيئًا من انترو",
     due: "حان موعد المتابعة", stages: { saved: "", contacted: "تواصلت", replied: "ردّ", meeting: "اجتماع", closed: "مغلق" } as Record<string, string>,
@@ -57,15 +55,14 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const show: Show = rawShow === "revealed" || rawShow === "locked" ? rawShow : "all";
   const q = (rawQ ?? "").trim().toLowerCase().slice(0, 80);
   const revealedCount = all.filter((r) => r.email).length;
-  const view = rawView === "list" ? "list" : "board";
+  const view: LeadsView = rawView === "list" || rawView === "companies" ? rawView : "board";
   const tags = [...new Set(all.flatMap((r) => r.tags ?? []))].sort();
   const rows = all
     .filter((r) => !tag || (r.tags ?? []).includes(tag))
     .filter((r) => (show === "revealed" ? r.email : show === "locked" ? !r.email : true))
     .filter((r) => !q || [r.person.latin, r.person.title, r.person.company, r.person.companyDomain].some((v) => v?.toLowerCase().includes(q)));
   const href = (s: Show, withQ = true, v: string = view, tg: string | undefined = tag) =>
-    `/leads?${new URLSearchParams({ lang, ...(v === "list" && { view: "list" }), ...(s !== "all" && { show: s }), ...(withQ && q && { q }), ...(tg && { tag: tg }) })}`;
-  const stageOptions = STAGES.map((st) => ({ value: st, label: STAGE_LABEL[st][lang] }));
+    `/leads?${new URLSearchParams({ lang, ...(v !== "board" && { view: v }), ...(s !== "all" && { show: s }), ...(withQ && q && { q }), ...(tg && { tag: tg }) })}`;
 
   return (
     <AppShell account={account} lang={lang} on="leads" credits={credits}>
@@ -83,6 +80,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
             )}
             <a href={`/leads/import?lang=${lang}`} className="flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface"><Icon name="inbox" size={14} />{t.import}</a>
             <a href={`/leads/new?lang=${lang}`} data-testid="add-lead" className="flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface"><Icon name="plus" size={14} />{t.add}</a>
+            <a href={`/outreach?lang=${lang}`} data-testid="open-outreach" className="flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface"><Icon name="send" size={14} />{t.outreach}</a>
             <a href={`/search?lang=${lang}`} className="flex h-10 items-center gap-2 rounded-full bg-brand px-4 text-[14px] font-medium text-white hover:bg-brand-2"><Icon name="search" size={14} />{t.start}</a>
           </div>}
         </div>
@@ -110,21 +108,17 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
               </a>
             )}
             {imported && <p role="status" className="rounded-[12px] bg-success-soft px-4 py-3 text-[14px] text-success-ink">{t.imported(Number(imported), Number(skipped ?? 0))}</p>}
-            <div className="flex flex-wrap items-center gap-2">
-              <nav aria-label={t.board} className="flex gap-0.5 rounded-[12px] bg-surface p-1">
-                {(["board", "list"] as const).map((v) => (
-                  <a key={v} href={href(show, true, v)} aria-current={view === v ? "true" : undefined} data-testid={`view-${v}`}
-                    className={cx("rounded-[9px] px-3 py-1.5 text-[13px] font-medium", view === v ? "bg-white text-ink shadow-[0_1px_2px_#0000001a]" : "text-muted hover:text-ink")}>{t[v]}</a>
+            {tags.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                {tags.map((tg) => (
+                  <a key={tg} href={href(show, true, view, tag === tg ? undefined : tg)} className={cx("rounded-full px-3 py-1.5 text-[12.5px] font-medium", tag === tg ? "bg-brand text-white" : "bg-white text-ink outline outline-1 -outline-offset-1 outline-line")}>#{tg}</a>
                 ))}
-              </nav>
-              {tags.map((tg) => (
-                <a key={tg} href={href(show, true, view, tag === tg ? undefined : tg)} className={cx("rounded-full px-3 py-1.5 text-[12.5px] font-medium", tag === tg ? "bg-brand text-white" : "bg-white text-ink outline outline-1 -outline-offset-1 outline-line")}>#{tg}</a>
-              ))}
-            </div>
+              </div>
+            )}
             <div className="flex flex-wrap items-center gap-2">
               <form action="/leads" method="get" className="flex h-10 min-w-0 flex-1 basis-[240px] items-center gap-2 rounded-[12px] bg-white px-3 outline outline-1 -outline-offset-1 outline-line sm:max-w-[340px]">
                 <input type="hidden" name="lang" value={lang} />
-                {view === "list" && <input type="hidden" name="view" value="list" />}
+                {view !== "board" && <input type="hidden" name="view" value={view} />}
                 {tag && <input type="hidden" name="tag" value={tag} />}
                 {show !== "all" && <input type="hidden" name="show" value={show} />}
                 <Icon name="search" size={14} className="text-subtle" />
@@ -140,86 +134,11 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                 ))}
               </nav>
             </div>
-
             {rows.length === 0 ? (
               <p className="rounded-[14px] bg-white px-4 py-6 text-center text-[14.5px] text-muted outline outline-1 -outline-offset-1 outline-line">{t.none}</p>
-            ) : view === "board" ? (
-              <div className="-mx-4 overflow-x-auto px-4 pb-2" data-testid="board">
-                <div className="grid min-w-[1000px] grid-cols-5 gap-3">
-                  {STAGES.map((st) => {
-                    const col = rows.filter((r) => r.stage === st);
-                    return (
-                      <section key={st} className="flex flex-col gap-2 rounded-[16px] bg-surface p-2.5">
-                        <h2 className="flex items-center justify-between px-1.5 pt-1 text-[13px] font-semibold text-ink">{STAGE_LABEL[st][lang]}<span className="text-subtle">{col.length}</span></h2>
-                        {col.map((r) => (
-                          <article key={r.id} className="flex flex-col gap-2 rounded-[12px] bg-white p-3 outline outline-1 -outline-offset-1 outline-line">
-                            <a href={`/leads/${r.id}?lang=${lang}`} className="flex flex-col gap-0.5">
-                              <span className="truncate text-[14px] font-semibold text-ink" dir="auto">{r.person.latin}</span>
-                              <span className="truncate text-[12px] text-muted" dir="auto">{[r.person.title, r.person.company].filter(Boolean).join(" · ")}</span>
-                            </a>
-                            {(r.nextStep || r.nextStepAt) && (
-                              <span className={cx("rounded-[8px] px-2 py-1 text-[12px]", isDue(r.nextStepAt) ? "bg-accent-soft text-accent-ink" : "bg-surface-3 text-ink-2")} dir="auto">
-                                {t.nextStep}: {r.nextStep ?? "—"}{r.nextStepAt ? ` · ${r.nextStepAt.slice(0, 10)}` : ""}
-                              </span>
-                            )}
-                            {st === "contacted" && isDue(r.followUpAt) && <span className="w-fit rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent-ink">{t.due}</span>}
-                            {(r.tags ?? []).length > 0 && <span className="flex flex-wrap gap-1">{r.tags.map((tg) => <span key={tg} className="rounded-full bg-mint px-2 py-0.5 text-[11px] text-brand">#{tg}</span>)}</span>}
-                            <form action={updateLeadAction}>
-                              <input type="hidden" name="leadId" value={r.id} /><input type="hidden" name="lang" value={lang} />
-                              <input type="hidden" name="back" value={href(show)} />
-                              <AutoSubmitSelect name="stage" defaultValue={r.stage} options={stageOptions} label={t.head.person}
-                                className="h-8 w-full cursor-pointer rounded-[8px] bg-surface-3 px-2 text-[12.5px] text-ink outline-none" />
-                            </form>
-                          </article>
-                        ))}
-                      </section>
-                    );
-                  })}
-                </div>
-              </div>
             ) : (
-              <div className="overflow-hidden rounded-[16px] bg-white outline outline-1 -outline-offset-1 outline-line">
-                <div className="hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.1fr)_90px_20px] gap-4 border-b border-line bg-surface-3 px-4 py-2.5 text-[12px] font-medium text-subtle md:grid">
-                  <span>{t.head.person}</span><span>{t.head.company}</span><span>{t.head.email}</span><span>{t.head.saved}</span><span />
-                </div>
-                <ul>
-                  {rows.map((r) => (
-                    <li key={r.id} className="border-b border-line-2 last:border-0">
-                      <a href={`/leads/${r.id}?lang=${lang}`} className="grid grid-cols-[minmax(0,1fr)_20px] items-center gap-x-4 gap-y-1.5 px-4 py-3.5 hover:bg-surface-3 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.1fr)_90px_20px]">
-                        <span className="flex min-w-0 items-center gap-3">
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-avatar text-[13px] font-semibold text-ink">{r.person.latin[0]}</span>
-                          <span className="flex min-w-0 flex-col">
-                            <span className="truncate text-[14.5px] font-semibold text-ink" dir="auto">{r.person.latin}</span>
-                            <span className="truncate text-[12.5px] text-muted" dir="auto">{r.person.title}</span>
-                            {(r.stage !== "saved" || isDue(r.followUpAt)) && (
-                              <span className="flex flex-wrap gap-1 pt-1">
-                                {r.stage !== "saved" && <span className="rounded-full bg-mint px-2 py-0.5 text-[11px] font-medium text-brand">{t.stages[r.stage]}</span>}
-                                {r.stage === "contacted" && isDue(r.followUpAt) && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent-ink">{t.due}</span>}
-                              </span>
-                            )}
-                          </span>
-                        </span>
-                        <Icon name="arrow-right" flip className="text-subtle md:order-last" />
-                        <span className="col-span-2 flex min-w-0 flex-col ps-12 md:col-span-1 md:ps-0">
-                          <span className="truncate text-[13.5px] text-ink" dir="auto">{r.person.company}</span>
-                          {r.person.companyDomain && <span className="truncate font-latin text-[12px] text-subtle" dir="ltr">{r.person.companyDomain}</span>}
-                        </span>
-                        <span className="col-span-2 flex min-w-0 items-center gap-2 ps-12 md:col-span-1 md:ps-0">
-                          {r.email ? (
-                            <>
-                              <span className="truncate font-latin text-[13px] text-ink" dir="ltr">{r.email}</span>
-                              <span className={cx("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", r.emailStatus === "valid" ? "bg-success-soft text-success-ink" : "bg-sand text-ink-2")}>{r.emailStatus === "valid" ? t.verified : t.unconfirmed}</span>
-                            </>
-                          ) : (
-                            <span className="text-[12.5px] text-subtle">{r.emailStatus === "not_found" ? t.notFound : t.lockedCell}</span>
-                          )}
-                        </span>
-                        <span className="hidden font-latin text-[12.5px] text-subtle md:block" dir="ltr">{r.createdAt.slice(0, 10)}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              // Keyed on the filter so a new search starts from the server's rows.
+              <LeadsWorkspace key={`${q}|${show}|${tag ?? ""}`} lang={lang} initialView={view} leads={rows.map(toWs)} />
             )}
           </>
         )}
@@ -228,4 +147,11 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   );
 }
 
-const isDue = (at: string | null) => Boolean(at && new Date(at) <= new Date());
+/** The plain shape the client workspace takes: no Date objects or joined rows. */
+function toWs(r: repo.LeadRow): WsLead {
+  return {
+    id: r.id, name: r.person.latin, title: r.person.title, company: r.person.company, domain: r.person.companyDomain,
+    stage: r.stage, email: r.email, emailStatus: r.emailStatus, value: r.value, tags: r.tags ?? [],
+    signal: r.signals?.[0]?.title ?? null, nextStep: r.nextStep, nextStepAt: r.nextStepAt, followUpAt: r.followUpAt, createdAt: r.createdAt,
+  };
+}
