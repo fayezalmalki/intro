@@ -2,17 +2,20 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { captcha } from "better-auth/plugins/captcha";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { env } from "cloudflare:workers";
 import { resolveDb } from "./db";
 import { authAccounts, authRateLimits, authSessions, authUsers, authVerifications } from "./db/schema";
 import { sendOtpEmail } from "./mailer";
+import { CODE_ENDPOINTS, TURNSTILE_ACTION } from "./turnstile";
 
 type AuthEnv = {
   BETTER_AUTH_SECRET?: string;
   BETTER_AUTH_URL?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  TURNSTILE_SECRET?: string;
 };
 
 const OTP_TTL_SECONDS = 10 * 60;
@@ -55,6 +58,17 @@ function createAuth() {
       },
     },
     plugins: [
+      // No code is emailed until Cloudflare says a real browser asked.
+      // Without the secret (local, tests, before setup) the check is off.
+      ...(e.TURNSTILE_SECRET
+        ? [captcha({
+            provider: "cloudflare-turnstile",
+            secretKey: e.TURNSTILE_SECRET,
+            endpoints: CODE_ENDPOINTS,
+            expectedAction: TURNSTILE_ACTION,
+            allowedHostnames: ["intro.sa"],
+          })]
+        : []),
       emailOTP({
         otpLength: 6,
         expiresIn: OTP_TTL_SECONDS,
