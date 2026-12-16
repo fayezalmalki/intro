@@ -81,7 +81,8 @@ Cloudflare Workers, deployed with `npm run deploy` (`vinext-cloudflare deploy`).
 1. `npx cf auth login` (CI: `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`).
 2. Set the Worker secrets declared in `cloudflare.config.ts`: `BETTER_AUTH_SECRET`,
    `BETTER_AUTH_URL`, `ADMIN_EMAILS`, and optionally `ANTHROPIC_API_KEY`,
-   `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+   `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. `TURNSTILE_SECRET` (the "intro.sa sign-in"
+   Turnstile widget) turns on the bot check before a sign-in code is emailed.
 3. Onboard `intro.sa` to Cloudflare Email Service so `noreply@intro.sa` can send.
 4. `npm run deploy`. The first deploy provisions the `intro-db` D1 database.
 5. Put its id in `D1_DATABASE_ID`, then `npm run db:migrate:remote` and

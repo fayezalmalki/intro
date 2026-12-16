@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { TURNSTILE_HEADER } from "@/lib/turnstile";
+import { useTurnstile } from "./use-turnstile";
 import { inputCls, labelCls, primaryBtn, type Lang } from "@/components/site/AuthShell";
 
 type Providers = { google: boolean };
@@ -25,6 +27,7 @@ const COPY = {
     resent: "A new code is on its way.",
     tooSoon: "We just sent a code. Give it a minute, then try again.",
     sendFail: "We couldn't send the code. Check the address and try again.",
+    blocked: "We couldn't confirm this is a real browser. Refresh the page and try again.",
     offline: "We couldn't reach Intro. Check your connection and try again.",
     bad: "That code didn't work, or it's expired. Try again or resend it.",
     fine: "New here? Signing in creates your account and means you agree to our terms and privacy policy.",
@@ -47,6 +50,7 @@ const COPY = {
     resent: "أرسلنا لك رمزًا جديدًا.",
     tooSoon: "أرسلنا لك رمزًا للتو. انتظر دقيقة وجرّب مرة ثانية.",
     sendFail: "ما قدرنا نرسل الرمز. تأكد من البريد وجرّب مرة ثانية.",
+    blocked: "ما قدرنا نتحقق من متصفحك. حدّث الصفحة وجرّب مرة ثانية.",
     offline: "ما قدرنا نتصل بانترو. تأكد من اتصالك وجرّب مرة ثانية.",
     bad: "الرمز غير صحيح أو انتهت صلاحيته. جرّب مرة ثانية أو اطلب رمزًا جديدًا.",
     fine: "أول مرة هنا؟ الدخول ينشئ حسابك، ويعني موافقتك على الشروط وسياسة الخصوصية.",
@@ -65,6 +69,8 @@ export function LoginForm({ target, providers, lang }: { target: string; provide
   const [notice, setNotice] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
 
+  const { box, getToken } = useTurnstile(lang);
+
   const address = email.trim().toLowerCase();
   const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address);
 
@@ -79,8 +85,13 @@ export function LoginForm({ target, providers, lang }: { target: string; provide
     setError(null);
     setNotice(null);
     try {
-      const { error: failure } = await authClient.emailOtp.sendVerificationOtp({ email: address, type: "sign-in" });
+      const token = await getToken();
+      const { error: failure } = await authClient.emailOtp.sendVerificationOtp(
+        { email: address, type: "sign-in" },
+        { headers: token ? { [TURNSTILE_HEADER]: token } : {} },
+      );
       if (failure?.status === 429) setError(t.tooSoon);
+      else if (failure?.code === "VERIFICATION_FAILED" || failure?.code === "MISSING_RESPONSE") setError(t.blocked);
       else if (failure) setError(t.sendFail);
       else {
         setStage("code");
@@ -222,6 +233,9 @@ export function LoginForm({ target, providers, lang }: { target: string; provide
           </div>
         </>
       )}
+
+      {/* Outside both stages, so "Resend code" can use it too. Empty unless Cloudflare needs a click. */}
+      <div ref={box} className="empty:hidden" />
 
       {notice && !error && <p role="status" className="rounded-xl bg-success-soft px-3.5 py-2.5 text-[13.5px] text-success-ink">{notice}</p>}
       {error && <p role="alert" className="rounded-xl bg-accent-soft px-3.5 py-2.5 text-[13.5px] text-accent-ink">{error}</p>}

@@ -69,6 +69,8 @@ export default defineConfig({
       OUTREACH_SMTP_PASSWORD: bindings.secret(),
       BETTER_AUTH_SECRET: bindings.secret(),
       BETTER_AUTH_URL: bindings.secret(),
+      // Turns on the bot check before a sign-in code is emailed (lib/turnstile.ts).
+      TURNSTILE_SECRET: bindings.secret(),
       // Comma-separated emails provisioned as admin on first sign-in (lib/session.ts).
       ADMIN_EMAILS: bindings.secret(),
       GOOGLE_CLIENT_ID: bindings.secret(),
