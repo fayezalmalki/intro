@@ -246,7 +246,14 @@ await shot("15-search-revealed");
 // 11. the lead page: email, news, a drafted opener
 await page.getByRole("link", { name: "Open lead" }).first().click();
 await page.waitForURL(/\/leads\/[^/?]+/);
-await page.getByRole("button", { name: "Find recent news" }).click();
+// On a cold dev server the new page can still be hydrating (or reloading
+// while Vite compiles it): wait until it settles, then check the click
+// really reached the server before looking for the news.
+await page.waitForLoadState("networkidle");
+await Promise.all([
+  page.waitForResponse((r) => r.url().endsWith("/signals") && r.request().method() === "POST" && r.ok()),
+  page.getByRole("button", { name: "Find recent news" }).click(),
+]);
 await page.locator("main section a[target=_blank]").first().waitFor();
 step("lead page", `${await page.locator("main section a[target=_blank]").count()} news items · opener ${(await page.locator("textarea:not([data-testid=activity-body])").first().inputValue()).length} chars`);
 await shot("16-lead");

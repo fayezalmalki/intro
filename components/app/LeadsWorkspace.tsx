@@ -12,6 +12,7 @@ import {
 } from "@tanstack/react-table";
 import { Icon, cx } from "@/components/site/ui";
 import { STAGES, STAGE_LABEL, type Stage } from "@/lib/crm";
+import { EnrichRun, type EnrichUpdate } from "./EnrichRun";
 
 type Lang = "ar" | "en";
 export type LeadsView = "board" | "list" | "companies";
@@ -46,6 +47,7 @@ const C = {
     notRevealed: "Not revealed", verified: "Verified", unconfirmed: "Unconfirmed", notFound: "Not found",
     next: "Next", due: "Follow-up due", dragHint: "Drag a card to another stage.",
     people: (n: number) => `${n} ${n === 1 ? "person" : "people"}`, openCompany: "Company page", sar: "SAR",
+    enrich: (n: number) => `Enrich ${n}`, fillMissing: (n: number) => `Find ${n} missing ${n === 1 ? "email" : "emails"}`,
   },
   ar: {
     board: "لوحة", list: "جدول", companies: "الشركات",
@@ -57,6 +59,7 @@ const C = {
     notRevealed: "لم يُكشف بعد", verified: "موثّق", unconfirmed: "غير مؤكد", notFound: "ما لقيناه",
     next: "التالي", due: "حان موعد المتابعة", dragHint: "اسحب البطاقة لمرحلة ثانية.",
     people: (n: number) => `${n} ${n === 1 ? "شخص" : "أشخاص"}`, openCompany: "صفحة الشركة", sar: "ر.س",
+    enrich: (n: number) => `أكمل بيانات ${n}`, fillMissing: (n: number) => `دوّر على ${n} بريد ناقص`,
   },
 };
 
@@ -76,12 +79,18 @@ async function bulk(body: { ids: string[]; op: "stage" | "tag"; stage?: Stage; t
  * same people grouped by company. Changes show at once and save in the
  * background; a failed save puts the lead back and says so.
  */
-export function LeadsWorkspace({ lang, leads, initialView }: { lang: Lang; leads: WsLead[]; initialView: LeadsView }) {
+export function LeadsWorkspace({ lang, leads, initialView, credits }: { lang: Lang; leads: WsLead[]; initialView: LeadsView; credits: number }) {
   const t = C[lang];
   const router = useRouter();
   const [rows, setRows] = useState(leads);
   const [view, setView] = useState<LeadsView>(initialView);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [enriching, setEnriching] = useState<WsLead[] | null>(null);
+  const missing = rows.filter((r) => !r.email || r.emailStatus === "not_found");
+
+  function applyEnrich(u: EnrichUpdate) {
+    setRows((rs) => rs.map((r) => (r.id === u.id ? { ...r, email: u.email ?? r.email, emailStatus: u.emailStatus, domain: u.domain ?? r.domain } : r)));
+  }
 
   const say = (ok: boolean, text: string) => { setNote({ ok, text }); setTimeout(() => setNote(null), 3000); };
 
@@ -124,11 +133,22 @@ export function LeadsWorkspace({ lang, leads, initialView }: { lang: Lang; leads
           ))}
         </nav>
         {view === "board" && <span className="text-[12.5px] text-subtle">{t.dragHint}</span>}
+        {missing.length > 0 && (
+          <button type="button" onClick={() => setEnriching(missing)} data-testid="fill-missing"
+            className="ms-auto flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-[13px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface">
+            <Icon name="sparkles" size={14} />{t.fillMissing(missing.length)}
+          </button>
+        )}
       </div>
 
-      {view === "list" && <LeadTable lang={lang} rows={rows} onMove={moveTo} onTag={addTag} />}
+      {view === "list" && <LeadTable lang={lang} rows={rows} onMove={moveTo} onTag={addTag} onEnrich={setEnriching} />}
       {view === "board" && <LeadBoard lang={lang} rows={rows} onMove={moveTo} />}
       {view === "companies" && <CompanyGroups lang={lang} rows={rows} />}
+
+      {enriching && (
+        <EnrichRun lang={lang} leads={enriching} credits={credits} onUpdate={applyEnrich}
+          onClose={(changed) => { setEnriching(null); if (changed) router.refresh(); }} />
+      )}
 
       {note && (
         <p role="status" className={cx("fixed bottom-24 start-1/2 z-40 -translate-x-1/2 rounded-[12px] px-4 py-2.5 text-[14px] shadow-[var(--shadow-note)] rtl:translate-x-1/2 lg:bottom-6",
@@ -142,8 +162,9 @@ export function LeadsWorkspace({ lang, leads, initialView }: { lang: Lang; leads
 
 const col = createColumnHelper<WsLead>();
 
-function LeadTable({ lang, rows, onMove, onTag }: {
+function LeadTable({ lang, rows, onMove, onTag, onEnrich }: {
   lang: Lang; rows: WsLead[]; onMove: (ids: string[], s: Stage) => Promise<boolean>; onTag: (ids: string[], tag: string) => Promise<void>;
+  onEnrich: (picked: WsLead[]) => void;
 }) {
   const t = C[lang];
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -281,6 +302,7 @@ function LeadTable({ lang, rows, onMove, onTag }: {
               className="h-9 w-24 rounded-full bg-white/10 px-3 text-[13px] text-white outline-none placeholder:text-white/50" />
             <button type="submit" className="h-9 rounded-full bg-white/10 px-3 text-[13px] hover:bg-white/20">{t.addTag}</button>
           </form>
+          <button type="button" onClick={() => onEnrich(picked)} data-testid="bulk-enrich" className="flex h-9 items-center gap-1.5 rounded-full bg-white/10 px-3 text-[13px] hover:bg-white/20"><Icon name="sparkles" size={13} />{t.enrich(ids.length)}</button>
           <button type="button" onClick={exportSelected} className="h-9 rounded-full bg-white/10 px-3 text-[13px] hover:bg-white/20">{t.exportSel}</button>
           <a href={`/outreach?lang=${lang}&ids=${ids.join(",")}`} className="flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-[13px] font-medium text-ink hover:bg-surface">
             <Icon name="send" size={13} />{t.write(ids.length)}

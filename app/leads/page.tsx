@@ -138,7 +138,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
               <p className="rounded-[14px] bg-white px-4 py-6 text-center text-[14.5px] text-muted outline outline-1 -outline-offset-1 outline-line">{t.none}</p>
             ) : (
               // Keyed on the filter so a new search starts from the server's rows.
-              <LeadsWorkspace key={`${q}|${show}|${tag ?? ""}`} lang={lang} initialView={view} leads={rows.map(toWs)} />
+              <LeadsWorkspace key={`${q}|${show}|${tag ?? ""}`} lang={lang} initialView={view} leads={rows.map(toWs)} credits={credits} />
             )}
           </>
         )}
