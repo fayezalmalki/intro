@@ -73,13 +73,7 @@
   --font-display: "AzmX", var(--font-arabic), var(--font-geist), system-ui, sans-serif;
 }
 
-@font-face {
-  font-family: "AzmX";
-  src: url("/fonts/AzmXVariable.woff2") format("woff2-variations"), url("/fonts/AzmXVariable.woff2") format("woff2");
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
+/* The AzmX @font-face is declared in app/layout.tsx, only when the font file is present. */
 
 /* Neutralise the app's element rules (globals.css) inside the site. */
 .site a,

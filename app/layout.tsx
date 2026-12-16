@@ -39,9 +39,12 @@ export const metadata: Metadata = {
 
 export const viewport = { themeColor: "#1D3D33" };
 
+const AZMX_FACE = `@font-face{font-family:"AzmX";src:url("/fonts/AzmXVariable.woff2") format("woff2-variations"),url("/fonts/AzmXVariable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ar" dir="rtl" className={`${arabic.variable} ${latin.variable}`}>
+      {__HAS_AZMX__ && <head><style>{AZMX_FACE}</style></head>}
       <body style={{ fontFamily: "var(--font-arabic), system-ui, sans-serif" }}>
         {children}
       </body>
