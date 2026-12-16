@@ -12,7 +12,7 @@ export const PENDING_COOKIE = "intro_pending";
 export const PENDING_MAX_AGE = 60 * 60 * 24 * 7;
 
 /** Only these app paths may be resumed: never an arbitrary or external URL. */
-const RESUMABLE = ["/search", "/new", "/home", "/leads", "/requests", "/unlock"];
+const RESUMABLE = ["/search", "/new", "/home", "/leads", "/outreach", "/requests", "/unlock"];
 
 export function isResumable(path: string | null | undefined): path is string {
   if (!path || !path.startsWith("/") || path.startsWith("//") || path.length > 1000) return false;

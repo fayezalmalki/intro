@@ -46,10 +46,14 @@
   --color-peach: #f7ddd2;
   --color-sand: #f3ecdf;
 
-  --font-sans: var(--font-geist), system-ui, sans-serif;
-  --font-display: var(--font-inter-tight), var(--font-geist), system-ui, sans-serif;
-  --font-ar: var(--font-arabic), var(--font-geist), system-ui, sans-serif;
-  --font-latin: var(--font-geist), system-ui, sans-serif;
+  /* AzmX first: one variable file (wght 100–900) that covers Arabic and Latin,
+     so both directions share one voice. Its file is NOT in git (the licence
+     bars redistributing it and this repo is public): see public/fonts/README.md.
+     Without the file every stack falls through to the faces below. */
+  --font-sans: "AzmX", var(--font-geist), system-ui, sans-serif;
+  --font-display: "AzmX", var(--font-inter-tight), var(--font-geist), system-ui, sans-serif;
+  --font-ar: "AzmX", var(--font-arabic), var(--font-geist), system-ui, sans-serif;
+  --font-latin: "AzmX", var(--font-geist), system-ui, sans-serif;
 
   --shadow-card: 0 14px 40px #1416131a;
   --shadow-note: 0 18px 48px #1416131f;
@@ -65,8 +69,16 @@
   overflow-x: clip;
 }
 .site[data-dir="rtl"] {
-  --font-sans: var(--font-arabic), var(--font-geist), system-ui, sans-serif;
-  --font-display: var(--font-arabic), var(--font-geist), system-ui, sans-serif;
+  --font-sans: "AzmX", var(--font-arabic), var(--font-geist), system-ui, sans-serif;
+  --font-display: "AzmX", var(--font-arabic), var(--font-geist), system-ui, sans-serif;
+}
+
+@font-face {
+  font-family: "AzmX";
+  src: url("/fonts/AzmXVariable.woff2") format("woff2-variations"), url("/fonts/AzmXVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
 }
 
 /* Neutralise the app's element rules (globals.css) inside the site. */
