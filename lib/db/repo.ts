@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, sql, type SQL } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { Database } from "./index";
 import { db as defaultDb } from "./index";
@@ -800,6 +800,15 @@ export async function saveLead(
   const [lead] = await database.select({ id: leads.id }).from(leads)
     .where(and(eq(leads.accountId, input.accountId), eq(leads.personId, personId))).limit(1);
   return lead!.id;
+}
+
+/**
+ * Fills the website of a person typed in by hand (an import) once we found it.
+ * Never overwrites one already known, and never touches a provider's row.
+ */
+export async function fillPersonDomain(personId: string, domain: string, database: Database = defaultDb): Promise<void> {
+  await database.update(people).set({ companyDomain: domain, updatedAt: nowIso() })
+    .where(and(eq(people.id, personId), eq(people.source, "import"), isNull(people.companyDomain)));
 }
 
 export type LeadRow = typeof leads.$inferSelect & { person: typeof people.$inferSelect };

@@ -200,6 +200,26 @@ async function resolveDomain(accountId: string, typed: string, market: Market): 
   return (exact ?? hits[0])?.domain ?? null;
 }
 
+/**
+ * The website for a company typed by hand (an imported row): a domain as is,
+ * otherwise the provider's best match for the name. Never charged.
+ */
+export async function companyDomainFor(accountId: string, company: string, market: Market): Promise<string | null> {
+  const typed = asDomain(clean(company));
+  if (!typed) return null;
+  if (looksLikeDomain(typed)) return typed;
+  // Only a company whose name matches what was typed: a loose hit would find
+  // the wrong person's email at the wrong company.
+  const name = clean(company);
+  const norm = (v: string) => v.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  const want = norm(name);
+  if (want.length < 2) return null;
+  const query = { name, country: market, limit: 5 };
+  const hits = (await run<Company>(accountId, "companies", { resolve: name, market }, (s, o) => s.findCompanies(query, o), (v) => (v as Company[]).length, { charge: false, providerQuery: query })) as Company[];
+  const match = hits.find((c) => norm(c.name) === want) ?? hits.find((c) => norm(c.name).startsWith(want) || want.startsWith(norm(c.name)));
+  return match?.domain ?? null;
+}
+
 export async function searchPeople(
   accountId: string,
   input: { companyDomain?: string; title?: string; keywords?: string; describe?: string; market: Market },
