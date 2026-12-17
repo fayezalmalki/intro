@@ -9,7 +9,7 @@ import { Icon } from "./ui";
 export type ToolResult =
   | { kind: "people"; rows: PreviewRow[]; total: number; more: number; company?: CompanyRead | null; shareId?: string }
   | { kind: "similar"; companies: SimilarCompany[]; total: number; shareId?: string }
-  | { kind: "places"; places: Place[] }
+  | { kind: "places"; places: Place[]; q?: string }
   | { kind: "none" }
   | { kind: "cap" }
   | { kind: "error" };
@@ -32,7 +32,7 @@ export function ToolAnswer({ result, lang, startUrl, signedIn }: { result: ToolR
   if (result.kind === "error") return note(r.error);
   if (result.kind === "cap") return note(r.cap, [`/login?lang=${lang}`, r.capCta]);
 
-  if (result.kind === "places") return <PlacesAnswer places={result.places} lang={lang} startUrl={startUrl} />;
+  if (result.kind === "places") return <PlacesAnswer places={result.places} q={result.q} lang={lang} startUrl={startUrl} signedIn={signedIn} />;
 
   if (result.kind === "similar") {
     return (
@@ -86,9 +86,20 @@ export function ToolAnswer({ result, lang, startUrl, signedIn }: { result: ToolR
  * coordinates (no map tiles, so no third-party requests), and the list beside
  * it with rating, reviews, phone and links. Hovering a row lights its pin.
  */
-function PlacesAnswer({ places, lang, startUrl }: { places: Place[]; lang: ToolLang; startUrl: string }) {
+function PlacesAnswer({ places, q, lang, startUrl, signedIn }: { places: Place[]; q?: string; lang: ToolLang; startUrl: string; signedIn: boolean }) {
   const r = TOOLS_PAGE[lang].run;
   const [hot, setHot] = useState<number | null>(null);
+  const [save, setSave] = useState<"idle" | "busy" | "fail" | number>("idle");
+  async function saveAll() {
+    setSave("busy");
+    try {
+      const res = await fetch("/api/leads/places", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ places, q }) });
+      if (!res.ok) throw new Error(String(res.status));
+      setSave(((await res.json()) as { saved: number }).saved);
+    } catch {
+      setSave("fail");
+    }
+  }
   const pinned = places.map((p, i) => ({ p, i })).filter(({ p }) => p.lat !== undefined && p.lng !== undefined);
   const lats = pinned.map(({ p }) => p.lat!), lngs = pinned.map(({ p }) => p.lng!);
   const [minLat, maxLat, minLng, maxLng] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];
@@ -136,9 +147,27 @@ function PlacesAnswer({ places, lang, startUrl }: { places: Place[]; lang: ToolL
           ))}
         </ol>
       </div>
-      <a href={startUrl} data-testid="tool-unlock" className="flex h-11 w-fit items-center gap-2 rounded-full px-5 text-[14.5px] font-medium" style={{ background: "#f4f4f1", color: "#141613" }}>
-        {r.placesCta}<Icon name="arrow-right" size={14} flip={lang === "ar"} />
-      </a>
+      <div className="flex flex-wrap items-center gap-3">
+        <a href={startUrl} data-testid="tool-unlock" className="flex h-11 w-fit items-center gap-2 rounded-full px-5 text-[14.5px] font-medium" style={{ background: "#f4f4f1", color: "#141613" }}>
+          {r.placesCta}<Icon name="arrow-right" size={14} flip={lang === "ar"} />
+        </a>
+        {typeof save === "number" ? (
+          <span className="flex items-center gap-2 text-[14px]" data-testid="places-saved">
+            <Icon name="check-circle" size={15} />{r.saved(save)}
+            <a href={`/leads?lang=${lang}`} className="underline underline-offset-4">{r.openLeads}</a>
+          </span>
+        ) : signedIn ? (
+          <button type="button" onClick={() => void saveAll()} disabled={save === "busy"} data-testid="places-save"
+            className="flex h-11 cursor-pointer items-center gap-2 rounded-full px-5 text-[14.5px] font-medium disabled:opacity-60" style={panel}>
+            <Icon name="plus" size={14} />{save === "busy" ? r.saving : r.saveAll(places.length)}
+          </button>
+        ) : (
+          <a href={`/login?lang=${lang}`} data-testid="places-save" className="flex h-11 items-center gap-2 rounded-full px-5 text-[14.5px] font-medium" style={panel}>
+            <Icon name="plus" size={14} />{r.saveAll(places.length)}
+          </a>
+        )}
+        {save === "fail" && <span className="text-[13px] opacity-70">{r.saveFail}</span>}
+      </div>
     </div>
   );
 }

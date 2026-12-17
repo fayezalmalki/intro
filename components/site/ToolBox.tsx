@@ -51,7 +51,7 @@ export function ToolBox({ tool, lang, signedIn }: { tool: Tool; lang: ToolLang; 
         if (r.status === 429) { setResult({ kind: "cap" }); return; }
         if (!r.ok) { setResult({ kind: r.status === 400 ? "none" : "error" }); return; }
         const j = (await r.json()) as { places: Place[] };
-        setResult(j.places.length ? { kind: "places", places: j.places } : { kind: "none" });
+        setResult(j.places.length ? { kind: "places", places: j.places, q: q.trim() } : { kind: "none" });
         return;
       }
       const similar = tool.kind === "similar";

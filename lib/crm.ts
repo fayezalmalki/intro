@@ -29,6 +29,8 @@ export const ACTIVITY_LABEL: Record<ActivityKind | "stage" | "created", { en: st
 export interface ManualLead {
   name: string; company: string; title?: string; email?: string; phone?: string;
   linkedinUrl?: string; tags?: string[]; note?: string; stage?: Stage; value?: number;
+  /** The company's website, when known (a saved place's own site). */
+  companyDomain?: string;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
