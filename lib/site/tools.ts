@@ -9,7 +9,7 @@
  */
 
 export type ToolLang = "ar" | "en";
-export type ToolKind = "gtm" | "people" | "company" | "similar";
+export type ToolKind = "gtm" | "places" | "people" | "company" | "similar";
 
 export interface ToolCopy {
   title: string;
@@ -34,6 +34,13 @@ export const TOOLS: Tool[] = [
     copy: {
       en: { title: "Go-to-market plan", desc: "From a website: who buys from it, target companies in Saudi, and who decides at each.", placeholder: "foodics.com", go: "Build plan" },
       ar: { title: "خطة دخول السوق", desc: "من موقع الشركة: مين يشتري منها، والشركات المستهدفة في السعودية، وصاحب القرار في كل وحدة.", placeholder: "foodics.com", go: "ابنِ الخطة" },
+    },
+  },
+  {
+    slug: "places", status: "live", kind: "places",
+    copy: {
+      en: { title: "Find places", desc: "Cafés, clinics, shops: what and where. See them on a map with ratings, phone and website.", placeholder: "Specialty coffee in Riyadh", go: "Find" },
+      ar: { title: "لقّ الأماكن", desc: "مقاهي، عيادات، محلات: وش ووين. تشوفها على الخريطة بتقييمها ورقمها وموقعها.", placeholder: "مقهى مختص في الرياض", go: "ابحث" },
     },
   },
   {
@@ -76,7 +83,7 @@ export const TOOLS: Tool[] = [
 /** The page's own words, outside the boxes. */
 export const TOOLS_PAGE = {
   en: {
-    meta: { title: "Intro · Tools for reaching the right people in Saudi", description: "Free tools: a go-to-market plan from a website, who holds a role, a company read, and lookalike companies in Saudi Arabia. No account needed." },
+    meta: { title: "Intro · Tools for reaching the right people in Saudi", description: "Free tools: a go-to-market plan from a website, places on a map, who holds a role, a company read, and lookalike companies in Saudi Arabia. No account needed." },
     eyebrow: "Tools",
     heading: "Find who to talk to in Saudi.",
     sub: "Small tools that run right here. Free, no account. Sign in only when you want full names and contacts.",
@@ -90,10 +97,12 @@ export const TOOLS_PAGE = {
       unlock: (n: number) => (n > 0 ? `See all ${n} and unlock contacts` : "Unlock contacts"),
       plan: "Open plan", founded: "Founded", size: "Size", close: "Close", openApp: "Open in the app",
       share: "Share", copy: "Copy link", copied: "Link copied", postX: "Post on X",
+      reviews: (n: number) => `${n.toLocaleString("en")} reviews`, website: "Website", map: "Map",
+      placesCta: "Find who decides at these", placesSeed: (q: string) => `Find the owner or decision maker at each of these places: ${q}. Then draft an intro message for each.`,
     },
   },
   ar: {
-    meta: { title: "انترو · أدوات توصلك للناس الصح في السعودية", description: "أدوات مجانية: خطة دخول السوق من موقع، ومين في المنصب، وقراءة شركة، والشركات الشبيهة في السعودية. بدون حساب." },
+    meta: { title: "انترو · أدوات توصلك للناس الصح في السعودية", description: "أدوات مجانية: خطة دخول السوق من موقع، والأماكن على الخريطة، ومين في المنصب، وقراءة شركة، والشركات الشبيهة في السعودية. بدون حساب." },
     eyebrow: "الأدوات",
     heading: "اعرف مين تكلّم في السعودية.",
     sub: "أدوات صغيرة تشتغل هنا مباشرة. مجانية وبدون حساب، وتسجّل بس إذا تبغى الأسماء الكاملة والتواصل.",
@@ -107,6 +116,8 @@ export const TOOLS_PAGE = {
       unlock: (n: number) => (n > 0 ? `شوف الـ${n} كلهم واكشف التواصل` : "اكشف التواصل"),
       plan: "افتح الخطة", founded: "التأسيس", size: "الحجم", close: "إغلاق", openApp: "افتحها في التطبيق",
       share: "شارك", copy: "انسخ الرابط", copied: "تم النسخ", postX: "انشر على X",
+      reviews: (n: number) => `${n.toLocaleString("ar-SA")} تقييم`, website: "الموقع", map: "الخريطة",
+      placesCta: "اعرف مين يقرّر فيها", placesSeed: (q: string) => `طلّع لي المالك أو صاحب القرار في كل مكان من هالأماكن: ${q}. واكتب رسالة تعريف لكل واحد.`,
     },
   },
 } as const;

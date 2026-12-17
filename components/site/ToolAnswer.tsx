@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { PreviewList, type PreviewRow } from "@/components/app/PreviewList";
-import type { CompanyRead, SimilarCompany } from "@/lib/sourcing/treg";
+import type { CompanyRead, Place, SimilarCompany } from "@/lib/sourcing/treg";
 import { TOOLS_PAGE, type ToolLang } from "@/lib/site/tools";
 import { Icon } from "./ui";
 
 export type ToolResult =
   | { kind: "people"; rows: PreviewRow[]; total: number; more: number; company?: CompanyRead | null; shareId?: string }
   | { kind: "similar"; companies: SimilarCompany[]; total: number; shareId?: string }
+  | { kind: "places"; places: Place[] }
   | { kind: "none" }
   | { kind: "cap" }
   | { kind: "error" };
@@ -30,6 +31,8 @@ export function ToolAnswer({ result, lang, startUrl, signedIn }: { result: ToolR
   if (result.kind === "none") return note(r.none);
   if (result.kind === "error") return note(r.error);
   if (result.kind === "cap") return note(r.cap, [`/login?lang=${lang}`, r.capCta]);
+
+  if (result.kind === "places") return <PlacesAnswer places={result.places} lang={lang} startUrl={startUrl} />;
 
   if (result.kind === "similar") {
     return (
@@ -74,6 +77,68 @@ export function ToolAnswer({ result, lang, startUrl, signedIn }: { result: ToolR
         </a>
         {result.more > 0 && <span className="text-[13px] opacity-60">{r.more(result.more)}</span>}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Places from a maps search: pins on a plain map, drawn from their own
+ * coordinates (no map tiles, so no third-party requests), and the list beside
+ * it with rating, reviews, phone and links. Hovering a row lights its pin.
+ */
+function PlacesAnswer({ places, lang, startUrl }: { places: Place[]; lang: ToolLang; startUrl: string }) {
+  const r = TOOLS_PAGE[lang].run;
+  const [hot, setHot] = useState<number | null>(null);
+  const pinned = places.map((p, i) => ({ p, i })).filter(({ p }) => p.lat !== undefined && p.lng !== undefined);
+  const lats = pinned.map(({ p }) => p.lat!), lngs = pinned.map(({ p }) => p.lng!);
+  const [minLat, maxLat, minLng, maxLng] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];
+  const pos = (p: Place) => ({
+    left: `${8 + 84 * (maxLng === minLng ? 0.5 : (p.lng! - minLng) / (maxLng - minLng))}%`,
+    top: `${16 + 76 * (maxLat === minLat ? 0.5 : (maxLat - p.lat!) / (maxLat - minLat))}%`,
+  });
+  return (
+    <div className="mt-4 flex flex-col gap-3" data-testid="tool-answer">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        {pinned.length > 0 && (
+          <div aria-label={r.map} role="img" dir="ltr" className="relative aspect-[4/3] overflow-hidden rounded-[14px] lg:sticky lg:top-24 lg:aspect-auto lg:h-[420px]" style={{ background: "#20241f", outline: "1px solid rgba(244,244,241,0.12)" }}>
+            <svg aria-hidden className="absolute inset-0 h-full w-full" preserveAspectRatio="none" viewBox="0 0 100 100">
+              {[14, 32, 50, 68, 86].map((v) => <line key={`h${v}`} x1="0" x2="100" y1={v} y2={v} stroke="rgba(244,244,241,0.06)" strokeWidth="0.4" />)}
+              {[14, 32, 50, 68, 86].map((v) => <line key={`v${v}`} y1="0" y2="100" x1={v} x2={v} stroke="rgba(244,244,241,0.06)" strokeWidth="0.4" />)}
+            </svg>
+            {pinned.map(({ p, i }) => (
+              <a key={i} href={p.mapsUrl} target="_blank" rel="noreferrer" title={p.name} onMouseEnter={() => setHot(i)} onMouseLeave={() => setHot(null)}
+                className="absolute flex flex-col items-center transition-transform" style={{ ...pos(p), transform: `translate(-50%, -100%) scale(${hot === i ? 1.25 : 1})`, zIndex: hot === i ? 2 : 1 }}>
+                <span className="rounded-full px-1.5 text-[10.5px] font-medium" style={{ background: hot === i ? "#9fd3b9" : "#f4f4f1", color: "#141613" }}>{i + 1}</span>
+                <span className="h-2 w-px" style={{ background: "#f4f4f1" }} />
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: "#e2583e" }} />
+              </a>
+            ))}
+          </div>
+        )}
+        <ol className="flex flex-col gap-2">
+          {places.map((p, i) => (
+            <li key={`${p.placeId ?? p.name}-${i}`} onMouseEnter={() => setHot(i)} onMouseLeave={() => setHot(null)}
+              className="flex items-start gap-3 rounded-[14px] p-3.5 transition-colors" style={{ ...panel, background: hot === i ? "rgba(244,244,241,0.1)" : panel.background }}>
+              <span className="mt-0.5 rounded-full px-1.5 text-[10.5px] font-medium" style={{ background: "#f4f4f1", color: "#141613" }}>{i + 1}</span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span dir="auto" className="text-[15px] font-medium">{p.name}</span>
+                <span className="text-[12.5px] opacity-65">
+                  {[p.rating !== undefined && `★ ${p.rating}`, p.reviews !== undefined && r.reviews(p.reviews), p.category].filter(Boolean).join(" · ")}
+                </span>
+                {p.address && <span dir="auto" className="truncate text-[12.5px] opacity-50">{p.address}</span>}
+                <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[12.5px]">
+                  {p.phone && <a href={`tel:${p.phone}`} dir="ltr" className="font-latin opacity-80 hover:opacity-100">{p.phone}</a>}
+                  {p.website && <a href={p.website} target="_blank" rel="noreferrer" className="underline underline-offset-4 opacity-80 hover:opacity-100">{r.website}</a>}
+                  {p.mapsUrl && <a href={p.mapsUrl} target="_blank" rel="noreferrer" className="underline underline-offset-4 opacity-80 hover:opacity-100">Google Maps</a>}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <a href={startUrl} data-testid="tool-unlock" className="flex h-11 w-fit items-center gap-2 rounded-full px-5 text-[14.5px] font-medium" style={{ background: "#f4f4f1", color: "#141613" }}>
+        {r.placesCta}<Icon name="arrow-right" size={14} flip={lang === "ar"} />
+      </a>
     </div>
   );
 }

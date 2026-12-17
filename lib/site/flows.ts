@@ -81,7 +81,7 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
       steps: [
         {
           label: "Map", title: "Map the cafés", body: "Intro searches places by area and type, then keeps the independents with good ratings and drops the big chains.",
-          prompt: "Independent specialty cafés in north Riyadh, rated 4.3+", uses: ["Places search", "Reviews"],
+          prompt: "Independent specialty cafés in north Riyadh, rated 4.3+", uses: ["Find places", "Reviews"],
           visual: { kind: "map", city: "North Riyadh", pins: [
             { name: "Halfmoon Roastery", meta: "Al Yasmin · 4.7 · 1.2k reviews", tag: "Roasts in-house", x: 28, y: 30 },
             { name: "Sard Coffee", meta: "Al Malqa · 4.6 · 860 reviews", tag: "Buys beans", x: 52, y: 22 },
@@ -125,7 +125,7 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
       steps: [
         {
           label: "Map", title: "Find the new cafés", body: "Places opened recently, with few reviews and a small Instagram. These are the ones that need to be found.",
-          prompt: "Cafés in Jeddah opened since June, under 5k followers", uses: ["Places search", "Social profiles"],
+          prompt: "Cafés in Jeddah opened since June, under 5k followers", uses: ["Find places", "Social profiles"],
           visual: { kind: "map", city: "Jeddah", pins: [
             { name: "Corniche Brew", meta: "Al Shati · opened Aug · 1.8k followers", tag: "Few reviews", x: 22, y: 40 },
             { name: "Tamr Lab", meta: "Al Rawdah · opened Jul · 3.1k followers", tag: "No reels yet", x: 54, y: 30 },
@@ -297,7 +297,7 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
       steps: [
         {
           label: "خريطة", title: "حدّد المقاهي", body: "يبحث انترو في الأماكن حسب الحي والنوع، ويبقي المستقلة بتقييم عالي ويستبعد السلاسل الكبيرة.",
-          prompt: "مقاهي مختصة مستقلة شمال الرياض، تقييم ٤٫٣ وفوق", uses: ["بحث الأماكن", "التقييمات"],
+          prompt: "مقاهي مختصة مستقلة شمال الرياض، تقييم ٤٫٣ وفوق", uses: ["لقّ الأماكن", "التقييمات"],
           visual: { kind: "map", city: "شمال الرياض", pins: [
             { name: "محمصة هلال", meta: "الياسمين · ٤٫٧ · ١٢٠٠ تقييم", tag: "تحمّص بنفسها", x: 28, y: 30 },
             { name: "سرد كوفي", meta: "الملقا · ٤٫٦ · ٨٦٠ تقييم", tag: "تشتري بن", x: 52, y: 22 },
@@ -341,7 +341,7 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
       steps: [
         {
           label: "خريطة", title: "لقّ المقاهي الجديدة", body: "أماكن افتتحت قريب، تقييماتها قليلة وانستقرامها صغير. هذي اللي تحتاج أحد يعرّف فيها.",
-          prompt: "مقاهي جدة اللي افتتحت من يونيو، أقل من ٥ آلاف متابع", uses: ["بحث الأماكن", "الحسابات الاجتماعية"],
+          prompt: "مقاهي جدة اللي افتتحت من يونيو، أقل من ٥ آلاف متابع", uses: ["لقّ الأماكن", "الحسابات الاجتماعية"],
           visual: { kind: "map", city: "جدة", pins: [
             { name: "كورنيش برو", meta: "الشاطئ · افتتح أغسطس · ١٨٠٠ متابع", tag: "تقييمات قليلة", x: 22, y: 40 },
             { name: "معمل التمر", meta: "الروضة · افتتح يوليو · ٣١٠٠ متابع", tag: "بدون ريلز", x: 54, y: 30 },

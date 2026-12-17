@@ -2,7 +2,7 @@
 
 import { Fragment, useState, type FormEvent } from "react";
 import type { PreviewRow } from "@/components/app/PreviewList";
-import type { CompanyRead, SimilarCompany } from "@/lib/sourcing/treg";
+import type { CompanyRead, Place, SimilarCompany } from "@/lib/sourcing/treg";
 import { RESULT_PAGE, TOOLS_PAGE, type Tool, type ToolLang } from "@/lib/site/tools";
 import { sharePath } from "@/lib/share";
 import { ShareBar, ToolAnswer, type ToolResult } from "./ToolAnswer";
@@ -36,7 +36,9 @@ export function ToolBox({ tool, lang, signedIn }: { tool: Tool; lang: ToolLang; 
   const [asked, setAsked] = useState("");
 
   // Where the visitor goes to see everything: sign in, then the same search runs on arrival.
-  const startUrl = () => `/start?${new URLSearchParams(tool.kind === "people" ? { lang, mode: "people", q, market: "SA" } : { lang, to: "company", domain: q })}`;
+  const startUrl = () => tool.kind === "places"
+    ? `/start?${new URLSearchParams({ lang, to: "new", q: page.run.placesSeed(q) })}`
+    : `/start?${new URLSearchParams(tool.kind === "people" ? { lang, mode: "people", q, market: "SA" } : { lang, to: "company", domain: q })}`;
 
   async function run(e: FormEvent<HTMLFormElement>) {
     if (tool.kind === "gtm") return; // a plain GET to /gtm, which redirects to the plan
@@ -44,6 +46,14 @@ export function ToolBox({ tool, lang, signedIn }: { tool: Tool; lang: ToolLang; 
     if (!q.trim() || busy) return;
     setBusy(true); setResult(null); setAsked(q.trim());
     try {
+      if (tool.kind === "places") {
+        const r = await fetch("/api/places", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q, market: "SA", lang }) });
+        if (r.status === 429) { setResult({ kind: "cap" }); return; }
+        if (!r.ok) { setResult({ kind: r.status === 400 ? "none" : "error" }); return; }
+        const j = (await r.json()) as { places: Place[] };
+        setResult(j.places.length ? { kind: "places", places: j.places } : { kind: "none" });
+        return;
+      }
       const similar = tool.kind === "similar";
       const r = await fetch(similar ? "/api/similar" : "/api/preview", {
         method: "POST", headers: { "content-type": "application/json" },
@@ -94,7 +104,7 @@ export function ToolBox({ tool, lang, signedIn }: { tool: Tool; lang: ToolLang; 
           <form action={tool.kind === "gtm" ? "/gtm" : undefined} method="get" onSubmit={(e) => void run(e)} className="mt-auto flex items-center gap-2 pt-7">
             {tool.kind === "gtm" && <input type="hidden" name="lang" value={lang} />}
             <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[12px] px-3" style={{ background: "rgba(244,244,241,0.06)", outline: "1px solid rgba(244,244,241,0.14)" }}>
-              <Icon name={tool.domainInput ? "globe" : "search"} size={15} className="shrink-0 opacity-60" />
+              <Icon name={tool.domainInput ? "globe" : tool.kind === "places" ? "map-pin" : "search"} size={15} className="shrink-0 opacity-60" />
               <span className="sr-only">{t.title}</span>
               <input
                 name={tool.kind === "gtm" ? "d" : "q"} required value={q} onChange={(e) => setQ(e.target.value)} maxLength={300}
@@ -122,7 +132,7 @@ export function ToolBox({ tool, lang, signedIn }: { tool: Tool; lang: ToolLang; 
         <div className="flex flex-wrap items-center gap-3">
           <span className="font-mono text-[10.5px] tracking-[0.2em] uppercase" style={{ color: "#9fd3b9" }}>{t.title}</span>
           <span className="flex-1" />
-          {"shareId" in result && result.shareId && tool.kind && tool.kind !== "gtm" && (
+          {"shareId" in result && result.shareId && tool.kind && tool.kind !== "gtm" && tool.kind !== "places" && (
             <ShareBar path={sharePath(result.shareId)} lang={lang} text={RESULT_PAGE[lang].post(RESULT_PAGE[lang].heading[tool.kind](asked))} />
           )}
           <button type="button" onClick={() => setResult(null)} aria-label={page.run.close} className="cursor-pointer rounded-full p-1.5 opacity-60 hover:opacity-100">
