@@ -1,7 +1,7 @@
 import { creditsAr } from "@/lib/app-copy";
 import type { ReactNode } from "react";
 import { Geist, Inter_Tight } from "next/font/google";
-import { Icon, Wordmark, cx } from "@/components/site/ui";
+import { BrandBadge, Icon, cx } from "@/components/site/ui";
 import { NAV, SEARCH_MODES, navItems, type NavId } from "@/lib/nav";
 import type { Account } from "@/lib/types";
 import "../../app/site.css";
@@ -32,7 +32,7 @@ export function AppShell({
       {/* ── Sidebar (desktop) ── */}
       <aside className="fixed inset-y-0 start-0 z-30 hidden w-[256px] flex-col border-e border-line bg-white lg:flex" aria-label={L("App", "التطبيق")}>
         <div className="flex h-16 items-center px-5">
-          <a href={`/home?${q}`} aria-label={L("Home", "الرئيسية")}><Wordmark lang={lang} className={rtl ? "h-[32px]" : "h-[24px]"} /></a>
+          <a href={`/home?${q}`} aria-label={L("Home", "الرئيسية")}><BrandBadge lang={lang} /></a>
         </div>
         <div className="flex gap-2 px-4 pb-4">
           <a href={`/search?${q}`} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand text-[13.5px] font-medium text-white hover:bg-brand-2">
@@ -87,7 +87,7 @@ export function AppShell({
       {/* ── Top bar (phones, tablets) ── */}
       <header className="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur lg:hidden">
         <div className="flex h-14 items-center gap-3 px-4">
-          <a href={`/home?${q}`} aria-label={L("Home", "الرئيسية")}><Wordmark lang={lang} className={rtl ? "h-[28px]" : "h-[21px]"} /></a>
+          <a href={`/home?${q}`} aria-label={L("Home", "الرئيسية")}><BrandBadge lang={lang} size="sm" /></a>
           <span className="flex-1" />
           <a href={`/billing?${q}`} className="flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-[13px] font-medium text-ink-2" title={L("Credits · top up", "الرصيد · اشحن")}>
             <Icon name="sparkles" size={13} className="text-accent" /><span data-credits>{credits}</span>

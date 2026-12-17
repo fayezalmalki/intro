@@ -1,4 +1,5 @@
-import { Wordmark } from "./ui";
+import { BrandBadge } from "./ui";
+import { SiteFooter } from "./SiteChrome";
 import "../../app/site.css";
 
 export interface LegalDoc { title: string; updated: string; intro: string; sections: { h: string; p: string[] }[]; contact: string }
@@ -9,7 +10,7 @@ export function Legal({ doc, lang, other }: { doc: LegalDoc; lang: "ar" | "en"; 
     <div lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} data-dir={lang === "ar" ? "rtl" : "ltr"} className="site min-h-dvh bg-surface-3">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-[760px] items-center gap-4 px-5">
-          <a href={lang === "ar" ? "/ar" : "/"}><Wordmark lang={lang} className={lang === "ar" ? "h-[28px]" : "h-[22px]"} /></a>
+          <a href={lang === "ar" ? "/ar" : "/"} aria-label={lang === "ar" ? "انترو" : "Intro"}><BrandBadge lang={lang} /></a>
           <span className="flex-1" />
           <a href={other.href} className="text-[13.5px] font-medium text-muted hover:text-ink">{other.label}</a>
         </div>
@@ -28,6 +29,7 @@ export function Legal({ doc, lang, other }: { doc: LegalDoc; lang: "ar" | "en"; 
         ))}
         <p className="border-t border-line pt-5 text-[14.5px] text-muted">{doc.contact}</p>
       </main>
+      <SiteFooter lang={lang} otherHref={other.href} />
     </div>
   );
 }

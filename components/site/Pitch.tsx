@@ -3,7 +3,8 @@ import { PACKAGES } from "@/lib/billing/packages";
 import type { Pitch as PitchCopy } from "@/lib/site/pitch";
 import { Illustration, type IllustrationKind } from "./Illustration";
 import { PitchSearch } from "./PitchSearch";
-import { Container, Contour, Icon, PillLink, Wordmark, cx } from "./ui";
+import { SiteFooter, SiteHeader } from "./SiteChrome";
+import { Container, Contour, Icon, PillLink, cx } from "./ui";
 import "../../app/site.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
@@ -19,7 +20,7 @@ export function Pitch({ t, signedIn }: { t: PitchCopy; signedIn: boolean }) {
   return (
     <div lang={t.locale} dir={t.dir} data-dir={t.dir} className={`site ${geist.variable} ${interTight.variable} bg-white`}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:text-white">{t.skip}</a>
-      <Header t={t} signedIn={signedIn} />
+      <SiteHeader lang={t.locale} signedIn={signedIn} active="product" otherHref={t.nav.other.href} />
       <main id="main">
         <Hero t={t} />
         <How t={t} />
@@ -32,39 +33,12 @@ export function Pitch({ t, signedIn }: { t: PitchCopy; signedIn: boolean }) {
         <Faq t={t} />
         <Close t={t} />
       </main>
-      <Footer t={t} />
+      <SiteFooter lang={t.locale} otherHref={t.nav.other.href} />
     </div>
   );
 }
 
 const start = (t: PitchCopy, extra: Record<string, string> = {}) => `/start?${new URLSearchParams({ lang: t.locale, ...extra })}`;
-
-function Header({ t, signedIn }: { t: PitchCopy; signedIn: boolean }) {
-  const n = t.nav;
-  const home = t.locale === "ar" ? "/ar" : "/";
-  return (
-    <header className="sticky top-0 z-30 border-b border-line/70 bg-white/90 backdrop-blur">
-      <Container className="flex h-16 items-center gap-3 sm:gap-6">
-        <a href={home} aria-label={t.locale === "ar" ? "انترو" : "Intro"}><Wordmark lang={t.locale} className={t.locale === "ar" ? "h-[30px] sm:h-[34px]" : "h-[22px] sm:h-[26px]"} /></a>
-        <nav aria-label={t.locale === "ar" ? "أقسام الصفحة" : "Page sections"} className="hidden items-center gap-1 md:flex">
-          {([[home, t.locale === "ar" ? "الأدوات" : "Tools"], ["#how", n.how], ["#products", t.locale === "ar" ? "المنتجات" : "Products"], [`/gtm?lang=${t.locale}`, t.locale === "ar" ? "خطة السوق" : "GTM plan"], ["#pricing", n.pricing], ["#faq", n.faq]]).map(([href, label]) => (
-            <a key={href} href={href} className="rounded-full px-3 py-1.5 text-[14px] font-medium text-muted hover:bg-surface hover:text-ink">{label}</a>
-          ))}
-        </nav>
-        <span className="flex-1" />
-        <a href={n.other.href} lang={t.locale === "ar" ? "en" : "ar"} className={cx("text-[13.5px] font-medium text-muted hover:text-ink", t.locale === "ar" ? "font-latin" : "font-ar")}>{n.other.label}</a>
-        {signedIn ? (
-          <PillLink href={`/home?lang=${t.locale}`} className="px-4 py-2 text-[14px]">{n.myAccount}</PillLink>
-        ) : (
-          <>
-            <a href={`/login?lang=${t.locale}`} className="hidden text-[14px] font-medium text-ink hover:text-brand sm:block">{n.signIn}</a>
-            <PillLink href={start(t, { to: "new" })} className="px-4 py-2 text-[14px]">{n.cta}</PillLink>
-          </>
-        )}
-      </Container>
-    </header>
-  );
-}
 
 function SectionHead({ eyebrow, heading, body, id }: { eyebrow: string; heading: string; body?: string; id: string }) {
   return (
@@ -443,19 +417,3 @@ function Close({ t }: { t: PitchCopy }) {
   );
 }
 
-function Footer({ t }: { t: PitchCopy }) {
-  return (
-    <footer className="border-t border-line bg-white py-10">
-      <Container className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Wordmark lang={t.locale} className={t.locale === "ar" ? "h-[28px]" : "h-[20px]"} />
-        <span className="text-[14px] text-muted">{t.footer.tagline}</span>
-        <span className="flex-1" />
-        <a href={t.nav.other.href} className="text-[13.5px] font-medium text-muted hover:text-ink">{t.nav.other.label}</a>
-        <a href={`/privacy?lang=${t.locale}`} className="text-[13.5px] font-medium text-muted hover:text-ink">{t.locale === "ar" ? "الخصوصية" : "Privacy"}</a>
-        <a href={`/terms?lang=${t.locale}`} className="text-[13.5px] font-medium text-muted hover:text-ink">{t.locale === "ar" ? "الشروط" : "Terms"}</a>
-        <a href={`/login?lang=${t.locale}`} className="text-[13.5px] font-medium text-muted hover:text-ink">{t.nav.signIn}</a>
-        <span className="text-[13px] text-subtle">{t.footer.rights}</span>
-      </Container>
-    </footer>
-  );
-}

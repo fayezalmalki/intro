@@ -1,5 +1,5 @@
 import type { V2Copy } from "@/lib/site/v2";
-import { Icon, Wordmark, cx } from "../ui";
+import { BrandBadge, Icon, cx } from "../ui";
 import { NavShell } from "./NavShell";
 
 export const wrap = "mx-auto w-full max-w-[1152px] px-4 sm:px-6";
@@ -22,7 +22,7 @@ export function V2Nav({ t, signedIn, other, current }: { t: V2Copy; signedIn: bo
   const cta = signedIn ? { href: `/home?lang=${t.locale}`, label: n.myAccount } : { href: start, label: n.cta };
   return (
     <NavShell label={ar ? "الرئيسية" : "Main"}>
-      <a href={base} aria-label={ar ? "انترو" : "Intro"} className="flex shrink-0 items-center ps-2 pe-1"><Wordmark lang={t.locale} tone="paper" className={ar ? "h-[24px]" : "h-[19px]"} /></a>
+      <a href={base} aria-label={ar ? "انترو" : "Intro"} className="flex shrink-0 items-center ps-0.5 pe-1"><BrandBadge lang={t.locale} tone="dark" size="sm" /></a>
       <span className="mx-1 hidden h-5 w-px bg-white/15 md:block" aria-hidden />
       <div className="hidden items-center md:flex">
         {links.map(([href, label, key]) => (
@@ -57,7 +57,7 @@ export function V2FooterBar({ t, other }: { t: V2Copy; other: string }) {
   return (
     <div className="border-t border-white/10">
       <div className={cx(wrap, "flex flex-wrap items-center gap-x-5 gap-y-3 py-6 text-[13.5px] text-white/60")}>
-        <Wordmark lang={t.locale} tone="paper" className={ar ? "h-[24px]" : "h-[18px]"} />
+        <BrandBadge lang={t.locale} tone="dark" size="sm" />
         <span>{t.footer.rights}</span>
         <span className="flex-1" />
         <a href={`${base}/product`} className="hover:text-white">{t.nav.product}</a>
