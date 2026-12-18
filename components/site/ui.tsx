@@ -1,4 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
+import { Logo } from "./Logo";
+export { BrandBadge, Logo } from "./Logo";
 
 export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(" ");
@@ -84,17 +86,16 @@ export function Mark({ className }: { className?: string }) {
 }
 
 /**
- * The traced intro wordmark — the same mark as the dashboard (public/logo).
- * Arabic pages carry «انترو», English pages «Intro»; the language decides,
- * not the layout direction.
+ * The intro wordmark, bare (no badge): «انترو» on Arabic pages, «Intro» on
+ * English ones; the language decides, not the layout direction. Inline SVG
+ * (components/site/Logo.tsx), so it is crisp at any size. For headers and
+ * footers use <BrandBadge> instead.
  */
 export function Wordmark({ className, lang = "en", tone = "ink" }: { className?: string; lang?: "ar" | "en"; tone?: "ink" | "paper" }) {
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={`/logo/intro-${lang}-${tone}.svg`}
-      alt={lang === "ar" ? "انترو" : "Intro"}
-      className={cx("block w-auto shrink-0", className ?? (lang === "ar" ? "h-[34px]" : "h-[26px]"))}
+    <Logo
+      lang={lang}
+      className={cx("block w-auto shrink-0", tone === "paper" ? "text-[#fafaf7]" : "text-[#0c0c0b]", className ?? (lang === "ar" ? "h-[34px]" : "h-[26px]"))}
     />
   );
 }
