@@ -106,3 +106,19 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Front-door flows (components/site/Flows.tsx) */
+@keyframes flow-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes flow-pin { from { opacity: 0; scale: 0.6; } to { opacity: 1; scale: 1; } }
+@keyframes flow-progress { from { width: 0; } to { width: 100%; } }
+@keyframes flow-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.site .flow-in { animation: flow-in 420ms ease-out both; }
+.site .flow-pin { animation: flow-pin 380ms ease-out both; }
+.site .flow-progress { animation-name: flow-progress; animation-timing-function: linear; animation-fill-mode: both; }
+.site .flow-type { animation: flow-type 700ms steps(28, end) both; }
+.site[dir="rtl"] .flow-type { animation-name: flow-type-rtl; }
+@keyframes flow-type-rtl { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .site .flow-in, .site .flow-pin, .site .flow-type { animation: none; }
+  .site .flow-progress { display: none; }
+}

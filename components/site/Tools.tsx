@@ -1,4 +1,6 @@
 import { TOOLS, TOOLS_PAGE, type ToolLang } from "@/lib/site/tools";
+import { FLOWS_PAGE } from "@/lib/site/flows";
+import { Flows } from "./Flows";
 import { ToolBox } from "./ToolBox";
 import { ToolsShell } from "./ToolsShell";
 
@@ -6,7 +8,8 @@ import { ToolsShell } from "./ToolsShell";
  * The front door (/ and /ar): the tools, not a pitch. Each box runs signed
  * out; the pitch lives at /about, and signing in is one link away for whoever
  * wants the app. The look follows ffm.sa: warm paper ground, dark boxes with a
- * soft glow, small mono labels.
+ * soft glow, small mono labels. Above the tools, "See it run" plays whole
+ * flows (components/site/Flows.tsx) so visitors see where the steps lead.
  */
 export function Tools({ lang, signedIn }: { lang: ToolLang; signedIn: boolean }) {
   const t = TOOLS_PAGE[lang];
@@ -18,6 +21,12 @@ export function Tools({ lang, signedIn }: { lang: ToolLang; signedIn: boolean })
         <p className="text-[16.5px] leading-[1.65] sm:text-[18px] rtl:leading-[1.85]" style={{ color: "#5f5c54" }}>{t.sub}</p>
       </section>
 
+      <Flows lang={lang} />
+
+      <div className="mb-6 flex max-w-[720px] flex-col gap-2">
+        <h2 className="display font-display text-[24px] leading-[1.15] font-medium tracking-[-0.6px] text-ink sm:text-[28px]">{FLOWS_PAGE[lang].tools}</h2>
+        <p className="text-[15px] leading-[1.65]" style={{ color: "#5f5c54" }}>{FLOWS_PAGE[lang].toolsSub}</p>
+      </div>
       <div className="grid grid-flow-row-dense gap-4 sm:grid-cols-2" data-testid="tools-grid">
         {TOOLS.map((tool) => <ToolBox key={tool.slug} tool={tool} lang={lang} signedIn={signedIn} />)}
       </div>

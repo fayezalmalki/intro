@@ -75,6 +75,17 @@ export class TregProvider implements SourcingProvider {
   }
 
   /**
+   * Places on Google Maps by what and where ("specialty coffee in Riyadh"),
+   * through treg's routed maps search (treg.google.serp.maps), which falls
+   * through providers on a miss. About $0.0003 a search: names, address,
+   * rating, reviews, category, coordinates, and often phone and website.
+   */
+  async places(q: string, country: string, lang: "ar" | "en", options: CallOptions): Promise<Priced<Place[]>> {
+    const r = await this.call<unknown>("treg.google.serp.maps", { q, country: country.toLowerCase(), language: lang }, { ...options, maxCostUsd: Math.min(options.maxCostUsd, 0.005) });
+    return { value: placesFrom(r.output, r.body), costMicro: r.costMicro };
+  }
+
+  /**
    * A member's public LinkedIn profile, for onboarding. The routed contract
    * gives name, headline, location and about; the current employer is only in
    * some providers' raw answers, so it is read best-effort.
@@ -434,6 +445,86 @@ function isoDate(value?: string): string | undefined {
 
 export interface ProfileRead { name: string; headline?: string; location?: string; about?: string; company?: string; linkedinUrl: string }
 export interface CompanyRead { name: string; domain: string; description?: string; industry?: string; employees?: number; size?: string; location?: string; linkedinUrl?: string; logo?: string; founded?: number }
+
+/** A place from a maps search: a café, a shop, a clinic. */
+export interface Place {
+  name: string; address?: string; city?: string; category?: string;
+  rating?: number; reviews?: number;
+  phone?: string; website?: string;
+  lat?: number; lng?: number;
+  mapsUrl?: string; placeId?: string;
+}
+
+/**
+ * Maps answers differ by provider (results / places / local_results, title or
+ * name, gps_coordinates or latitude…); this reads any of them, and skips a row
+ * without a name rather than failing the search.
+ */
+export function placesFrom(...answers: unknown[]): Place[] {
+  for (const a of answers) {
+    const o = (a ?? {}) as Record<string, unknown>;
+    const list = [o, o.output, o.data].flatMap((x) => {
+      const r = (x ?? {}) as Record<string, unknown>;
+      return [Array.isArray(x) ? x : undefined, r.places, r.results, r.local_results, r.items, r.organic].filter(Array.isArray) as unknown[][];
+    })[0];
+    if (!list?.length) continue;
+    const seen = new Set<string>();
+    return list.map((row): Place | null => {
+      const p = (row ?? {}) as Record<string, unknown>;
+      const name = str(p.title) ?? str(p.name) ?? str((p.displayName as { text?: unknown })?.text);
+      if (!name) return null;
+      const gps = (p.gps_coordinates ?? p.coordinates ?? p.location ?? {}) as Record<string, unknown>;
+      const lat = num(p.latitude ?? p.lat ?? gps.latitude ?? gps.lat);
+      const lng = num(p.longitude ?? p.lng ?? p.lon ?? gps.longitude ?? gps.lng ?? gps.lon);
+      const info = (p.address_info ?? {}) as Record<string, unknown>;
+      const ratingObj = (typeof p.rating === "object" && p.rating ? p.rating : {}) as Record<string, unknown>;
+      const placeId = str(p.place_id) ?? str(p.placeId) ?? str(p.cid) ?? str(p.data_id);
+      const key = placeId ?? `${name}|${str(p.address)}`;
+      if (seen.has(key)) return null;
+      seen.add(key);
+      return {
+        name,
+        address: str(p.address) ?? str(p.formatted_address) ?? str(p.formattedAddress),
+        city: str(info.city),
+        category: str(p.category) ?? str(p.type) ?? str(p.types) ?? str(p.categories),
+        rating: num(typeof p.rating === "object" ? ratingObj.value : p.rating),
+        reviews: num(p.reviews ?? p.reviews_count ?? p.review_count ?? p.reviewsCount ?? p.ratingCount ?? p.user_ratings_total ?? p.userRatingCount ?? ratingObj.votes_count),
+        phone: str(p.phone) ?? str(p.phone_number) ?? str(p.phoneNumber) ?? str(p.nationalPhoneNumber),
+        // DataForSEO's `url` is the place's own website; others name it website.
+        website: str(p.website) ?? str(p.site) ?? str(p.websiteUri) ?? (p.domain ? str(p.url) : undefined),
+        lat, lng,
+        mapsUrl: str(p.maps_url) ?? str(p.mapsUrl) ?? str(p.googleMapsUri) ?? ((str(p.place_id) ?? str(p.placeId)) ? `https://www.google.com/maps/place/?q=place_id:${str(p.place_id) ?? str(p.placeId)}` : undefined),
+        placeId,
+      };
+    }).filter((x): x is Place => x !== null);
+  }
+  return [];
+}
+
+/** Saudi cities by their English and Arabic names, to keep a search to the city it asked for. */
+const CITIES: string[][] = [
+  ["riyadh", "الرياض"], ["jeddah", "jidda", "جدة", "جده"], ["mecca", "makkah", "مكة"], ["medina", "madinah", "المدينة"],
+  ["dammam", "الدمام"], ["khobar", "الخبر"], ["dhahran", "الظهران"], ["taif", "الطائف"], ["abha", "أبها"], ["tabuk", "تبوك"],
+  ["buraidah", "بريدة"], ["hail", "حائل"], ["jazan", "jizan", "جازان"], ["najran", "نجران"], ["al kharj", "الخرج"], ["qatif", "القطيف"],
+  ["jubail", "الجبيل"], ["yanbu", "ينبع"], ["al ula", "alula", "العلا"], ["khamis mushait", "خميس مشيط"], ["al ahsa", "hofuf", "الأحساء", "الهفوف"],
+];
+
+/**
+ * Drop places a maps search returned from another city than the one the query
+ * names ("cafés in Riyadh" also brings back a few in Al Kharj). Places with no
+ * city, and queries naming none, are kept as they are.
+ */
+export function placesInCity(places: Place[], q: string): Place[] {
+  const query = q.toLowerCase();
+  const city = CITIES.find((names) => names.some((n) => query.includes(n)));
+  if (!city) return places;
+  return places.filter((p) => !p.city || city.some((n) => p.city!.toLowerCase().includes(n)));
+}
+
+function num(v: unknown): number | undefined {
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v.replace(/[,\s]/g, "")) : NaN;
+  return Number.isFinite(n) ? n : undefined;
+}
 
 export interface SimilarCompany { name: string; domain: string; industry?: string; keywords: string[] }
 

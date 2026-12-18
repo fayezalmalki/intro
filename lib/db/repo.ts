@@ -1628,7 +1628,7 @@ export async function createManualLeads(
   for (const r of rows) {
     const leadId = await saveLead({
       accountId, source,
-      person: { name: r.name, title: r.title ?? "", company: r.company, linkedinUrl: r.linkedinUrl, seniority: "", industries: [] },
+      person: { name: r.name, title: r.title ?? "", company: r.company, companyDomain: r.companyDomain, linkedinUrl: r.linkedinUrl, seniority: "", industries: [] },
     }, database);
     const now = nowIso();
     await commit(database, [
