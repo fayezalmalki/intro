@@ -6,7 +6,7 @@ import type { IconKey } from "@/components/site/ui";
  * layout change: the sidebar, the phone tab bar and Home's flow all read it.
  */
 
-export type NavId = "home" | "search" | "leads" | "outreach" | "requests" | "billing" | "settings";
+export type NavId = "home" | "search" | "campaigns" | "leads" | "outreach" | "requests" | "billing" | "settings";
 
 export interface NavItem {
   id: NavId;
@@ -38,6 +38,7 @@ export const NAV: NavGroup[] = [
     id: "find", en: "Find", ar: "ابحث",
     items: [
       { id: "search", href: "/search", icon: "search", en: "Search", ar: "البحث", tab: true, hint: { en: "Companies, people, a person, news", ar: "شركات، أشخاص، شخص محدد، أخبار" } },
+      { id: "campaigns", href: "/campaigns", icon: "target", en: "Campaigns", ar: "الحملات", hint: { en: "Ready company lists and one message", ar: "قوائم شركات جاهزة ورسالة واحدة" } },
       { id: "requests", href: "/requests", icon: "file-text", en: "Lists", ar: "القوائم", tab: true, hint: { en: "Describe a goal — we source it", ar: "اكتب هدفك ونجهّزه لك" } },
     ],
   },

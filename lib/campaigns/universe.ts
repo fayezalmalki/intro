@@ -1,0 +1,58 @@
+import "server-only";
+import directory from "@/data/companies-sa.json";
+import * as repo from "@/lib/db/repo";
+import type { Database } from "@/lib/db";
+import { cleanDomain, mergeCompanies, sectorKeyOf, sizeBandOf, type DirectoryCompany, type SectorKey, type SizeBand } from "./directory";
+import type { Company } from "@/lib/sourcing/provider";
+import type { Place } from "@/lib/sourcing/treg";
+import { CITIES } from "./goals";
+
+/** The bundled careers.sa directory, read once per isolate. */
+const BUNDLED: DirectoryCompany[] = (directory as { companies: DirectoryCompany[] }).companies.map((c) => ({ ...c, source: "careers" as const }));
+
+/**
+ * Every company a campaign can draw from in a market: the careers.sa
+ * directory (Saudi only) on top, then every company searches and Find places
+ * have returned to anyone (company_cache), most seen first.
+ */
+export async function campaignUniverse(market: string, database?: Database): Promise<DirectoryCompany[]> {
+  const cached = await repo.cachedCompanies(market, 5000, database).catch(() => []);
+  const fromCache: DirectoryCompany[] = cached.map((r) => ({
+    domain: r.domain,
+    name: r.name,
+    ...(r.nameAr ? { nameAr: r.nameAr } : {}),
+    sector: r.sector as SectorKey,
+    size: r.size as SizeBand,
+    ...(r.category ? { category: r.category } : {}),
+    ...(r.city ? { city: r.city } : {}),
+    source: r.source,
+  }));
+  return mergeCompanies(market === "SA" ? BUNDLED : [], fromCache);
+}
+
+/** How many companies the bundled directory holds (for the page's count). */
+export const BUNDLED_COUNT = BUNDLED.length;
+
+/**
+ * Keep what a company search returned. Never throws: caching is a side
+ * effect of a search and must not fail one.
+ */
+export async function cacheSearchCompanies(found: Company[], market: string, sectorHint?: string): Promise<void> {
+  const rows = found.flatMap((c) => {
+    const domain = cleanDomain(c.domain);
+    return domain ? [{ domain, name: c.name, sector: sectorKeyOf(c.industry || sectorHint || ""), size: sizeBandOf(c.size) }] : [];
+  });
+  await repo.cacheCompanies(rows, "search", market).catch((error) => console.error(`[company-cache] search: ${String(error).slice(0, 200)}`));
+}
+
+/** Keep the places Find places returned that have a website. Never throws. */
+export async function cachePlaces(places: Place[], market: string, query = ""): Promise<void> {
+  const queryCity = CITIES.find((c) => query.toLowerCase().includes(c.en.toLowerCase()) || query.includes(c.ar))?.en;
+  const rows = places.flatMap((p) => {
+    const domain = cleanDomain(p.website);
+    // Social pages and link-in-bio hosts are not the business's own site.
+    if (!domain || /(^|\.)(instagram|facebook|twitter|x|tiktok|snapchat|linktr|wa|whatsapp|google)\.(com|ee|me)$/.test(domain)) return [];
+    return [{ domain, name: p.name, sector: sectorKeyOf(p.category ?? ""), size: "small", category: p.category, city: p.city || queryCity }];
+  });
+  await repo.cacheCompanies(rows, "places", market).catch((error) => console.error(`[company-cache] places: ${String(error).slice(0, 200)}`));
+}

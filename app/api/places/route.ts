@@ -1,4 +1,5 @@
 import { getSessionUser } from "@/lib/auth";
+import { cachePlaces } from "@/lib/campaigns/universe";
 import * as repo from "@/lib/db/repo";
 import { publicPreviewGate } from "@/lib/preview-gate";
 import { isMarket } from "@/lib/search/markets";
@@ -35,6 +36,8 @@ export async function POST(request: Request) {
     try {
       const r = await gate.treg.places(q, market, lang, { maxCostUsd: 0.005, idempotencyKey: `places:${gate.key}:${market}:${lang}:${q.toLowerCase()}` });
       places = placesInCity(r.value, q).slice(0, 20);
+      // Businesses with a website join the campaign directory (lib/campaigns).
+      await cachePlaces(places, market, q);
     } catch (error) {
       console.error(`[places] ${q} failed: ${String((error as Error)?.message ?? error).slice(0, 200)}`);
       return Response.json({ error: "upstream" }, { status: 502 });

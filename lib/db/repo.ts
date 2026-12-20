@@ -4,7 +4,7 @@ import type { Database } from "./index";
 import { db as defaultDb } from "./index";
 import {
   authUsers, accounts, auditEvents, creditOrders, leads, ledger, listMembers, outreach, people, pipelineItems,
-  criteria, emailLog, leadActivity, outbound, pipelines, previewLog, requests, searchCache, searchLog, sendAttempts, sharedResults, signups, suppressions,
+  companyCache, criteria, emailLog, leadActivity, outbound, pipelines, previewLog, requests, searchCache, searchLog, sendAttempts, sharedResults, signups, suppressions,
 } from "./schema";
 import type { SharedData, SharedResult, ShareTool } from "../share";
 import { seniorityOf } from "../sourcing/vocabulary";
@@ -729,6 +729,47 @@ export async function putCached(key: string, kind: string, results: unknown[], c
   const expiresAt = new Date(Date.now() + ttlHours * 3600_000).toISOString();
   await database.insert(searchCache).values({ key, kind, results, count: results.length, costMicro, expiresAt, createdAt: nowIso(), hits: 0 })
     .onConflictDoUpdate({ target: searchCache.key, set: { results, count: results.length, costMicro, expiresAt, createdAt: nowIso(), hits: 0 } });
+}
+
+/** A company row for the campaign directory cache (lib/campaigns/universe.ts). */
+export interface CachedCompanyInput {
+  domain: string; name: string; nameAr?: string; sector: string; size?: string;
+  category?: string; city?: string;
+}
+
+/**
+ * Keeps companies a search or Find places returned (company facts only). A
+ * repeat bumps `seen` and fills what was missing, never overwrites a known
+ * fact with a blank. One statement per row keeps D1 under its parameter cap.
+ */
+export async function cacheCompanies(rows: CachedCompanyInput[], source: "search" | "places" | "import", market: string, database: Database = defaultDb): Promise<number> {
+  const at = nowIso();
+  const unique = [...new Map(rows.filter((r) => r.domain && r.name).map((r) => [r.domain, r])).values()].slice(0, 100);
+  if (!unique.length) return 0;
+  const writes = unique.map((r) => database.insert(companyCache).values({
+    domain: r.domain, market, name: r.name.slice(0, 160), nameAr: r.nameAr?.slice(0, 160) ?? null, sector: r.sector,
+    size: r.size ?? "unknown", category: r.category?.slice(0, 80) ?? null, city: r.city?.slice(0, 80) ?? null,
+    source, seen: 1, firstSeen: at, lastSeen: at,
+  }).onConflictDoUpdate({
+    target: [companyCache.domain, companyCache.market],
+    set: {
+      seen: sql`${companyCache.seen} + 1`,
+      lastSeen: at,
+      nameAr: sql`coalesce(${companyCache.nameAr}, excluded.name_ar)`,
+      category: sql`coalesce(${companyCache.category}, excluded.category)`,
+      city: sql`coalesce(${companyCache.city}, excluded.city)`,
+      sector: sql`case when ${companyCache.sector} = 'other' then excluded.sector else ${companyCache.sector} end`,
+      size: sql`case when ${companyCache.size} = 'unknown' then excluded.size else ${companyCache.size} end`,
+    },
+  }));
+  await commit(database, writes);
+  return unique.length;
+}
+
+/** The cached companies in a market, most seen first (at most `limit`). */
+export async function cachedCompanies(market: string, limit = 5000, database: Database = defaultDb) {
+  return database.select().from(companyCache).where(eq(companyCache.market, market))
+    .orderBy(sql`${companyCache.seen} desc`).limit(limit);
 }
 
 /** Did this account already pay for (or get) this exact question within the window? Then it's free. */
