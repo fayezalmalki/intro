@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon, cx } from "@/components/site/ui";
+import { waLink } from "@/lib/whatsapp";
 
 type Lang = "ar" | "en";
 interface Draft { subject: string; body: string }
@@ -13,6 +14,8 @@ export interface StudioLead {
   title: string | null;
   company: string;
   email: string | null;
+  /** Their phone as WhatsApp digits (lib/whatsapp.ts), when there is one. */
+  whatsapp?: string | null;
   signal: string | null;
   stage: string;
   /** 0 = first message, 1 and 2 = follow-ups. */
@@ -34,7 +37,7 @@ export interface StudioVia {
 const PACE_MS = [6_000, 14_000] as const;
 const pause = () => new Promise((r) => setTimeout(r, PACE_MS[0] + Math.random() * (PACE_MS[1] - PACE_MS[0])));
 
-type Status = "ready" | "opened" | "sending" | "sent" | "failed";
+type Status = "ready" | "opened" | "wa_opened" | "sending" | "sent" | "failed";
 
 const C = {
   en: {
@@ -52,6 +55,8 @@ const C = {
     done: (n: number) => `${n} sent. Follow-ups will show up on Home when they're due.`,
     empty: "No one to write to yet", emptySub: "Reveal an email on a saved lead, or pick people in the leads table and choose “Write to”.", toLeads: "Go to leads",
     sentOne: "Marked as sent. The follow-up is scheduled.", failedOne: "That didn't go through.",
+    wa: "Send via WhatsApp", waTag: "WhatsApp", waSentIt: "I sent it on WhatsApp",
+    waHint: "Opens WhatsApp with this message typed. Press send there, then come back and mark it sent.",
     fromMine: (e: string) => `Send from ${e}`, batchMine: (n: number, e: string) => `Send ${n} from ${e}`,
     batchMineHint: "From your own Gmail, one every few seconds. Replies land in your inbox. Up to 50 a day; follow-ups are drafted for day 3 and day 7.",
     connect: "Connect Gmail", connectHint: "Connect your Gmail or Google Workspace to send the whole list from your own address. Intro can only send, never read your mail.",
@@ -73,6 +78,8 @@ const C = {
     done: (n: number) => `انرسلت ${n}. المتابعات تطلع في الرئيسية لما يحين وقتها.`,
     empty: "ما فيه أحد تكتب له الحين", emptySub: "اكشف بريد عميل محفوظ، أو حدّد أشخاص من جدول العملاء واختر «اكتب لـ».", toLeads: "روح للعملاء",
     sentOne: "علّمناها مرسلة، وجدولنا المتابعة.", failedOne: "ما مشت.",
+    wa: "أرسلها واتساب", waTag: "واتساب", waSentIt: "أرسلتها واتساب",
+    waHint: "يفتح واتساب والرسالة مكتوبة. اضغط إرسال هناك، وارجع علّمها مرسلة.",
     fromMine: (e: string) => `أرسل من ${e}`, batchMine: (n: number, e: string) => `أرسل ${n} من ${e}`,
     batchMineHint: "من Gmail حقك، وحدة كل كم ثانية. الردود توصل بريدك. حتى ٥٠ باليوم، ونجهّز المتابعات لليوم ٣ واليوم ٧.",
     connect: "اربط Gmail", connectHint: "اربط Gmail أو Google Workspace عشان ترسل القائمة كاملة من بريدك. انترو يرسل فقط، وما يقرأ بريدك أبدًا.",
@@ -121,7 +128,7 @@ export function OutreachStudio({ lang, leads, via }: { lang: Lang; leads: Studio
   }
 
   const edit = (patch: Partial<Draft>) => lead && setEdits((e) => ({ ...e, [lead.id]: { ...e[lead.id], [writeLang]: { ...draftOf(lead), ...patch } } }));
-  const nextOpen = (from: string) => leads.find((l) => l.id !== from && l.email && stOf(l) !== "sent")?.id;
+  const nextOpen = (from: string) => leads.find((l) => l.id !== from && (l.email || l.whatsapp) && stOf(l) !== "sent")?.id;
 
   async function post(url: string, body: unknown) {
     const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -129,9 +136,9 @@ export function OutreachStudio({ lang, leads, via }: { lang: Lang; leads: Studio
     return { ok: r.ok, json };
   }
 
-  async function markSent(l: StudioLead) {
+  async function markSent(l: StudioLead, channel: "email" | "whatsapp" = "email") {
     setStatus((s) => ({ ...s, [l.id]: "sending" }));
-    const { ok } = await post(`/api/leads/${l.id}/stage`, { action: "sent" });
+    const { ok } = await post(`/api/leads/${l.id}/stage`, { action: "sent", channel });
     setStatus((s) => ({ ...s, [l.id]: ok ? "sent" : "failed" }));
     setNote({ ok, text: ok ? t.sentOne : t.failedOne });
     if (ok) { const n = nextOpen(l.id); if (n) setCur(n); router.refresh(); }
@@ -176,6 +183,8 @@ export function OutreachStudio({ lang, leads, via }: { lang: Lang; leads: Studio
   const d = lead ? draftOf(lead) : null;
   const mailto = lead?.email && d ? `mailto:${lead.email}?subject=${encodeURIComponent(d.subject)}&body=${encodeURIComponent(d.body)}` : undefined;
   const st = lead ? stOf(lead) : "ready";
+  // WhatsApp has no subject line: the message is the body alone.
+  const wa = lead?.whatsapp && d ? waLink(lead.whatsapp, d.body) : undefined;
   const rtlBody = writeLang === "ar";
 
   return (
@@ -215,8 +224,8 @@ export function OutreachStudio({ lang, leads, via }: { lang: Lang; leads: Studio
                     <span className="flex items-center justify-between gap-2">
                       <span className="truncate text-[14px] font-semibold text-ink" dir="auto">{l.name}</span>
                       <span className={cx("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium",
-                        s === "sent" ? "bg-success-soft text-success-ink" : s === "failed" ? "bg-accent-soft text-accent-ink" : !l.email ? "bg-sand text-ink-2" : "bg-mint text-brand")}>
-                        {s === "sent" ? t.sent : s === "failed" ? t.failed : !l.email ? t.needsEmail : t.draft}
+                        s === "sent" ? "bg-success-soft text-success-ink" : s === "failed" ? "bg-accent-soft text-accent-ink" : !l.email && !l.whatsapp ? "bg-sand text-ink-2" : "bg-mint text-brand")}>
+                        {s === "sent" ? t.sent : s === "failed" ? t.failed : l.email ? t.draft : l.whatsapp ? t.waTag : t.needsEmail}
                       </span>
                     </span>
                     <span className="truncate text-[12.5px] text-muted" dir="auto">{[l.title, l.company].filter(Boolean).join(" · ")}</span>
@@ -236,7 +245,7 @@ export function OutreachStudio({ lang, leads, via }: { lang: Lang; leads: Studio
             </div>
             <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-x-3 border-b border-line-2 px-4 py-2.5 text-[14px]">
               <span className="text-[13px] text-subtle">{t.to}</span>
-              <span className="truncate text-ink" dir="auto">{lead.name}{lead.email && <span className="font-latin text-muted" dir="ltr"> &lt;{lead.email}&gt;</span>}</span>
+              <span className="truncate text-ink" dir="auto">{lead.name}{lead.email ? <span className="font-latin text-muted" dir="ltr"> &lt;{lead.email}&gt;</span> : lead.whatsapp ? <span className="font-latin text-muted" dir="ltr"> · +{lead.whatsapp}</span> : null}</span>
             </div>
             <label className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-x-3 border-b border-line-2 px-4 py-2.5 text-[14px]">
               <span className="text-[13px] text-subtle">{t.subject}</span>
@@ -248,13 +257,23 @@ export function OutreachStudio({ lang, leads, via }: { lang: Lang; leads: Studio
               <button type="button" onClick={() => setEdits((e) => ({ ...e, [lead.id]: { ...e[lead.id], [writeLang]: undefined } }))}
                 className="h-9 rounded-full px-3 text-[13px] text-muted hover:bg-surface hover:text-ink">{t.reset}</button>
               <div className="flex flex-wrap items-center gap-2">
-                {!lead.email ? (
+                {st === "sent" && !lead.email ? (
+                  <span className="flex h-10 items-center gap-1.5 px-2 text-[13.5px] font-medium text-success-ink"><Icon name="check" size={14} />{t.sent}</span>
+                ) : !lead.email && wa ? (
+                  <>
+                    <span className="me-auto max-w-[300px] text-[12.5px] text-subtle">{t.waHint}</span>
+                    <a href={wa} target="_blank" rel="noopener noreferrer" data-testid="send-whatsapp" onClick={() => setStatus((s) => ({ ...s, [lead.id]: "wa_opened" }))} className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13.5px] font-medium text-white hover:bg-brand-2"><Icon name="send" size={14} />{t.wa}</a>
+                    {st === "wa_opened" && <button type="button" onClick={() => markSent(lead, "whatsapp")} data-testid="whatsapp-sent" className="flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13.5px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface"><Icon name="check" size={14} />{t.waSentIt}</button>}
+                  </>
+                ) : !lead.email ? (
                   <a href={`/leads/${lead.id}?lang=${lang}`} className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13.5px] font-medium text-white hover:bg-brand-2"><Icon name="lock" size={13} />{t.unlock}</a>
                 ) : st === "sent" ? (
                   <span className="flex h-10 items-center gap-1.5 px-2 text-[13.5px] font-medium text-success-ink"><Icon name="check" size={14} />{t.sent}</span>
                 ) : (
                   <>
                     {mailto && <a href={mailto} onClick={() => setStatus((s) => ({ ...s, [lead.id]: "opened" }))} className="flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13.5px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface"><Icon name="mail" size={14} />{t.open}</a>}
+                    {wa && <a href={wa} target="_blank" rel="noopener noreferrer" data-testid="send-whatsapp" onClick={() => setStatus((s) => ({ ...s, [lead.id]: "wa_opened" }))} className="flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13.5px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface"><Icon name="send" size={14} />{t.wa}</a>}
+                    {st === "wa_opened" && <button type="button" onClick={() => markSent(lead, "whatsapp")} data-testid="whatsapp-sent" className="flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13.5px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface"><Icon name="check" size={14} />{t.waSentIt}</button>}
                     {st === "opened" && <button type="button" onClick={() => markSent(lead)} className="flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13.5px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface"><Icon name="check" size={14} />{t.markSent}</button>}
                     {mine && <button type="button" disabled={st === "sending" || Boolean(batch)} onClick={() => sendOneVia(lead, "gmail")} data-testid="send-mine" className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13.5px] font-medium text-white hover:bg-brand-2 disabled:opacity-50"><Icon name="send" size={14} />{st === "sending" ? t.sending : t.fromMine(mine)}</button>}
                     {canVia && !mine && <button type="button" disabled={st === "sending" || Boolean(batch)} onClick={() => sendOneVia(lead)} className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13.5px] font-medium text-white hover:bg-brand-2 disabled:opacity-50"><Icon name="send" size={14} />{st === "sending" ? t.sending : t.via}</button>}

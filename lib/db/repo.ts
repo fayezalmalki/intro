@@ -4,7 +4,7 @@ import type { Database } from "./index";
 import { db as defaultDb } from "./index";
 import {
   authUsers, accounts, auditEvents, creditOrders, leads, ledger, listMembers, outreach, people, pipelineItems,
-  companyCache, criteria, emailLog, leadLists, leadActivity, mailConnections, outbound, pipelines, previewLog, requests, searchCache, searchLog, sendAttempts, sharedResults, signups, suppressions,
+  companyCache, criteria, emailLog, leadLists, leadActivity, mailConnections, outbound, pipelines, previewLog, requests, searchCache, searchLog, sendAttempts, sharedResults, signups, suppressions, placePages,
 } from "./schema";
 import type { SharedData, SharedResult, ShareTool } from "../share";
 import { seniorityOf } from "../sourcing/vocabulary";
@@ -1393,7 +1393,7 @@ export type LeadAction = "sent" | "replied" | "meeting" | "closed" | "reopen";
  * follow-ups. Returns the updated lead, or null if it isn't theirs.
  */
 export async function updateLeadStage(
-  accountId: string, leadId: string, action: LeadAction, database: Database = defaultDb,
+  accountId: string, leadId: string, action: LeadAction, database: Database = defaultDb, channel: "email" | "whatsapp" = "email",
 ): Promise<LeadRow | null> {
   const lead = await getLead(accountId, leadId, database);
   if (!lead) return null;
@@ -1416,7 +1416,12 @@ export async function updateLeadStage(
   await commit(database, [
     database.update(leads).set(set).where(and(eq(leads.id, leadId), eq(leads.accountId, accountId))),
     audit(database, accountId, `lead:${leadId}`, `lead.${action}`),
-    database.insert(leadActivity).values({ leadId, accountId, kind: action === "sent" ? "email" : "stage", body: action === "sent" ? (lead.contactedAt ? "follow-up" : "first message") : `${lead.stage}→${set.stage ?? lead.stage}`, at: iso }),
+    database.insert(leadActivity).values({
+      leadId, accountId,
+      kind: action !== "sent" ? "stage" : channel === "whatsapp" ? "message" : "email",
+      body: action === "sent" ? `${channel === "whatsapp" ? "WhatsApp · " : ""}${lead.contactedAt ? "follow-up" : "first message"}` : `${lead.stage}→${set.stage ?? lead.stage}`,
+      at: iso,
+    }),
   ]);
   return getLead(accountId, leadId, database);
 }
@@ -1977,4 +1982,24 @@ export async function expireDueCredits(now = new Date(), database: Database = de
     if (inserted.length) { accountsN += 1; creditsN += Number(balance); }
   }
   return { accounts: accountsN, credits: creditsN };
+}
+
+// ── Directory pages (lib/site/place-pages.ts) ──────────────────
+
+export interface PlacePageRow { city: string; category: string; lang: "ar" | "en"; places: unknown[]; count: number; builtAt: string }
+
+/** A built directory page in one language, or null before its first build. */
+export async function placePage(city: string, category: string, lang: "ar" | "en", database: Database = defaultDb): Promise<PlacePageRow | null> {
+  const [row] = await database.select().from(placePages).where(and(eq(placePages.city, city), eq(placePages.category, category), eq(placePages.lang, lang))).limit(1);
+  return (row as PlacePageRow | undefined) ?? null;
+}
+
+/** Every built page's size and date, without the places: for the sitemap, the hub and the build queue. */
+export async function placePageIndex(database: Database = defaultDb): Promise<Omit<PlacePageRow, "places">[]> {
+  return database.select({ city: placePages.city, category: placePages.category, lang: placePages.lang, count: placePages.count, builtAt: placePages.builtAt }).from(placePages);
+}
+
+export async function savePlacePage(row: { city: string; category: string; lang: "ar" | "en"; places: unknown[] }, at = nowIso(), database: Database = defaultDb): Promise<void> {
+  await database.insert(placePages).values({ ...row, count: row.places.length, builtAt: at })
+    .onConflictDoUpdate({ target: [placePages.city, placePages.category, placePages.lang], set: { places: row.places, count: row.places.length, builtAt: at } });
 }

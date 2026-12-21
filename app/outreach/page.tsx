@@ -7,6 +7,7 @@ import { followUpFor } from "@/lib/followup";
 import { mailboxConfigured } from "@/lib/mailbox";
 import { outreachConfigured } from "@/lib/mailer";
 import { openerFor } from "@/lib/search/opener";
+import { waNumber } from "@/lib/whatsapp";
 import { pageAccount } from "@/lib/session";
 import type { Account } from "@/lib/types";
 
@@ -24,7 +25,8 @@ const SUBJECT = {
 /**
  * Outreach studio: the people to write to on the left, each one's next message
  * on the right. Opened from the leads table with ?ids=, or on its own, when it
- * gathers saved leads with an email and contacted leads whose follow-up is due.
+ * gathers saved leads with an email (or a phone, for WhatsApp) and contacted
+ * leads whose follow-up is due.
  */
 export default async function OutreachPage({ searchParams }: { searchParams: Promise<{ lang?: string; ids?: string; mailbox?: string }> }) {
   const { lang: l, ids: rawIds, mailbox: mailboxNote } = await searchParams;
@@ -36,7 +38,7 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
   const wanted = rawIds ? new Set(rawIds.split(",").map((s) => s.trim()).filter(Boolean)) : null;
   const picked = (wanted
     ? all.filter((r) => wanted.has(r.id))
-    : all.filter((r) => (r.email && r.stage === "saved") || (r.stage === "contacted" && r.followUpAt && new Date(r.followUpAt) <= now))
+    : all.filter((r) => ((r.email || waNumber(r.phone)) && r.stage === "saved") || (r.stage === "contacted" && r.followUpAt && new Date(r.followUpAt) <= now))
   ).slice(0, MAX);
 
   return (
@@ -65,7 +67,7 @@ function toStudio(r: repo.LeadRow, me: Account): StudioLead {
       : followUpFor({ lang, name: p.latin, company: p.company, step: step as 1 | 2, me }),
   });
   return {
-    id: r.id, name: p.latin, title: p.title, company: p.company, email: r.email,
+    id: r.id, name: p.latin, title: p.title, company: p.company, email: r.email, whatsapp: waNumber(r.phone),
     signal: r.signals?.[0]?.title ?? null, stage: r.stage, step,
     drafts: { en: draft("en"), ar: draft("ar") },
   };
