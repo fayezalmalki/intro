@@ -27,6 +27,14 @@ export class FakeSearch implements Searcher {
     return priced(hits.length ? hits : COMPANIES);
   }
 
+  /** Filtered company search offline: fictional companies placed in the first city asked for. */
+  async searchCompaniesByFilters(q: { locations: string[]; sizes?: string[]; tags?: string[] }) {
+    const city = q.locations[0]?.split(",")[0] ?? "Riyadh";
+    const headcount = (size?: string) => { const m = /(\d+)(K?)/.exec(size ?? ""); return m ? Number(m[1]) * (m[2] ? 1000 : 1) : 100; };
+    const rows = COMPANIES.map((c) => ({ ...c, city, employees: headcount(c.size) }));
+    return { ...priced(rows), total: rows.length };
+  }
+
   async searchPeople(q: { companyDomain?: string; title?: string; fullName?: string }) {
     const companies = q.companyDomain ? COMPANIES.filter((c) => c.domain === q.companyDomain) : COMPANIES;
     const pool = companies.length ? companies : COMPANIES;

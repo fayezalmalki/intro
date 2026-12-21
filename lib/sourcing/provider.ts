@@ -11,6 +11,10 @@ export interface Company {
   industry?: string;
   size?: string;
   linkedinUrl?: string;
+  /** Headquarters city, when the provider gives one. */
+  city?: string;
+  /** Headcount, when the provider gives a number. */
+  employees?: number;
 }
 
 export interface FoundPerson {

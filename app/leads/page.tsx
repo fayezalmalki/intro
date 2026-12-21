@@ -24,6 +24,8 @@ const C = {
     add: "Add a lead", import: "Import", outreach: "Outreach", board: "Board", list: "List", tag: "Tag", nextStep: "Next",
     imported: (n: number, k: number) => `Imported ${n} lead${n === 1 ? "" : "s"}${k ? ` · ${k} row(s) skipped (need a name and a company)` : ""}.`,
     emptyCrm: "Your leads work without sending anything from Intro.",
+    lists: "Your lists", allLeads: "All leads", newList: "+ New list", listTargeting: "Its targeting",
+    listEmpty: "No leads on this list yet. Select leads under All leads and use \"Add to list\", or save places to it.",
     due: "Follow-up due", stages: { saved: "", contacted: "Contacted", replied: "Replied", meeting: "Meeting", closed: "Closed" } as Record<string, string>,
   },
   ar: {
@@ -38,18 +40,23 @@ const C = {
     add: "أضف عميلًا", import: "استيراد", outreach: "التواصل", board: "لوحة", list: "قائمة", tag: "وسم", nextStep: "التالي",
     imported: (n: number, k: number) => `استوردنا ${n} عميل${k ? ` · تخطينا ${k} صف (يلزم الاسم والشركة)` : ""}.`,
     emptyCrm: "قائمة عملائك تشتغل بدون ما ترسل شيئًا من انترو",
+    lists: "قوائمك", allLeads: "كل العملاء", newList: "+ قائمة جديدة", listTargeting: "استهدافها",
+    listEmpty: "ما فيه عملاء في هذه القائمة بعد. حدد عملاء من «كل العملاء» واختر «أضف إلى قائمة»، أو احفظ أنشطة فيها.",
     due: "حان موعد المتابعة", stages: { saved: "", contacted: "تواصلت", replied: "ردّ", meeting: "اجتماع", closed: "مغلق" } as Record<string, string>,
   },
 };
 
 type Show = "all" | "revealed" | "locked";
 
-export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ lang?: string; q?: string; show?: string; view?: string; tag?: string; imported?: string; skipped?: string }> }) {
-  const { lang: l, q: rawQ, show: rawShow, view: rawView, tag, imported, skipped } = await searchParams;
+export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ lang?: string; q?: string; show?: string; view?: string; tag?: string; list?: string; imported?: string; skipped?: string }> }) {
+  const { lang: l, q: rawQ, show: rawShow, view: rawView, tag, list: rawList, imported, skipped } = await searchParams;
   const account = await pageAccount("/leads");
   const lang = pickLang(l, undefined, account.locale ?? "ar");
   const t = C[lang];
-  const [all, credits, mine] = await Promise.all([repo.listLeads(account.id), repo.creditBalance(account.id), loadMyRequests(account.id)]);
+  const [everyone, credits, mine, lists] = await Promise.all([repo.listLeads(account.id), repo.creditBalance(account.id), loadMyRequests(account.id), repo.listLeadLists(account.id)]);
+  // ?list=<id>: one list's own board; the counts and filters below are that list's.
+  const list = rawList ? lists.find((x) => x.id === rawList) ?? null : null;
+  const all = list ? everyone.filter((r) => r.listId === list.id) : everyone;
   const suggestList = all.length >= 5 && mine.requests.length === 0;
 
   const show: Show = rawShow === "revealed" || rawShow === "locked" ? rawShow : "all";
@@ -61,18 +68,18 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     .filter((r) => !tag || (r.tags ?? []).includes(tag))
     .filter((r) => (show === "revealed" ? r.email : show === "locked" ? !r.email : true))
     .filter((r) => !q || [r.person.latin, r.person.title, r.person.company, r.person.companyDomain].some((v) => v?.toLowerCase().includes(q)));
-  const href = (s: Show, withQ = true, v: string = view, tg: string | undefined = tag) =>
-    `/leads?${new URLSearchParams({ lang, ...(v !== "board" && { view: v }), ...(s !== "all" && { show: s }), ...(withQ && q && { q }), ...(tg && { tag: tg }) })}`;
+  const href = (s: Show, withQ = true, v: string = view, tg: string | undefined = tag, li: string | undefined = list?.id) =>
+    `/leads?${new URLSearchParams({ lang, ...(v !== "board" && { view: v }), ...(s !== "all" && { show: s }), ...(withQ && q && { q }), ...(tg && { tag: tg }), ...(li && { list: li }) })}`;
 
   return (
     <AppShell account={account} lang={lang} on="leads" credits={credits}>
       <div className="flex flex-col gap-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-col gap-1.5">
-            <h1 className="display font-display text-[30px] leading-[1.1] font-medium tracking-[-1px] text-ink">{t.title}</h1>
+            <h1 className="display font-display text-[30px] leading-[1.1] font-medium tracking-[-1px] text-ink">{list ? list.name : t.title}</h1>
             <p className="text-[15px] text-muted">{t.sub(all.length, revealedCount)}</p>
           </div>
-          {all.length > 0 && <div className="flex flex-wrap gap-2">
+          {everyone.length > 0 && <div className="flex flex-wrap gap-2">
             {all.length > 0 && (
               <a href="/api/leads/export" title={t.exportHint} className="flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface">
                 <Icon name="file-text" size={14} />{t.export}
@@ -85,7 +92,26 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           </div>}
         </div>
 
-        {all.length === 0 ? (
+        {lists.length > 0 && (
+          <nav aria-label={t.lists} className="flex flex-wrap items-center gap-2" data-testid="lead-lists">
+            <a href={href("all", false, view, undefined, "")} aria-current={!list ? "true" : undefined}
+              className={cx("rounded-full px-3 py-1.5 text-[13px] font-medium", !list ? "bg-ink text-white" : "bg-white text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface")}>
+              {t.allLeads} <span className="opacity-70">{everyone.length}</span>
+            </a>
+            {lists.map((x) => (
+              <a key={x.id} href={href("all", false, view, undefined, x.id)} aria-current={list?.id === x.id ? "true" : undefined}
+                className={cx("rounded-full px-3 py-1.5 text-[13px] font-medium", list?.id === x.id ? "bg-ink text-white" : "bg-white text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface")}>
+                {x.name} <span className="opacity-70">{x.leads}</span>
+              </a>
+            ))}
+            <a href={`/campaigns?lang=${lang}`} className="rounded-full px-3 py-1.5 text-[13px] font-medium text-brand hover:bg-mint">{t.newList}</a>
+            {list && <a href={`/campaigns?${new URLSearchParams({ list: list.id, lang })}`} className="rounded-full px-3 py-1.5 text-[13px] font-medium text-brand hover:bg-mint">{t.listTargeting}</a>}
+          </nav>
+        )}
+
+        {list && all.length === 0 ? (
+          <p className="rounded-[14px] bg-white px-4 py-6 text-center text-[14.5px] text-muted outline outline-1 -outline-offset-1 outline-line" data-testid="list-empty">{t.listEmpty}</p>
+        ) : all.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-[24px] bg-white px-6 py-10 text-center outline outline-1 -outline-offset-1 outline-line" data-testid="leads-empty">
             <Illustration kind="relationships" width={300} className="-my-3" />
             <strong className="font-display text-[22px] font-medium text-ink">{t.empty}</strong>
@@ -138,7 +164,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
               <p className="rounded-[14px] bg-white px-4 py-6 text-center text-[14.5px] text-muted outline outline-1 -outline-offset-1 outline-line">{t.none}</p>
             ) : (
               // Keyed on the filter so a new search starts from the server's rows.
-              <LeadsWorkspace key={`${q}|${show}|${tag ?? ""}`} lang={lang} initialView={view} leads={rows.map(toWs)} credits={credits} />
+              <LeadsWorkspace key={`${q}|${show}|${tag ?? ""}|${list?.id ?? ""}`} lang={lang} initialView={view} leads={rows.map(toWs)} credits={credits} lists={lists.map((x) => ({ id: x.id, name: x.name }))} />
             )}
           </>
         )}

@@ -31,6 +31,8 @@ export interface ManualLead {
   linkedinUrl?: string; tags?: string[]; note?: string; stage?: Stage; value?: number;
   /** The company's website, when known (a saved place's own site). */
   companyDomain?: string;
+  /** The account's own list to put it on (checked by the caller). */
+  listId?: string;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

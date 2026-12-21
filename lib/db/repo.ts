@@ -4,7 +4,7 @@ import type { Database } from "./index";
 import { db as defaultDb } from "./index";
 import {
   authUsers, accounts, auditEvents, creditOrders, leads, ledger, listMembers, outreach, people, pipelineItems,
-  companyCache, criteria, emailLog, leadActivity, mailConnections, outbound, pipelines, previewLog, requests, searchCache, searchLog, sendAttempts, sharedResults, signups, suppressions,
+  companyCache, criteria, emailLog, leadLists, leadActivity, mailConnections, outbound, pipelines, previewLog, requests, searchCache, searchLog, sendAttempts, sharedResults, signups, suppressions,
 } from "./schema";
 import type { SharedData, SharedResult, ShareTool } from "../share";
 import { seniorityOf } from "../sourcing/vocabulary";
@@ -1319,6 +1319,67 @@ export async function deleteCriteria(accountId: string, id: string, database: Da
   await database.delete(criteria).where(and(eq(criteria.id, id), eq(criteria.accountId, accountId)));
 }
 
+// ── Lead lists: many per account, one targeting each ──────────
+
+export type LeadList = typeof leadLists.$inferSelect;
+export const MAX_LISTS = 50;
+
+/** The account's lists, newest first, with how many leads each holds. */
+export async function listLeadLists(accountId: string, database: Database = defaultDb): Promise<(LeadList & { leads: number })[]> {
+  const [lists, counts] = await Promise.all([
+    database.select().from(leadLists).where(eq(leadLists.accountId, accountId)).orderBy(sql`${leadLists.updatedAt} desc`),
+    database.select({ listId: leads.listId, n: sql<number>`count(*)` }).from(leads)
+      .where(and(eq(leads.accountId, accountId), sql`${leads.listId} is not null`)).groupBy(leads.listId),
+  ]);
+  const byList = new Map(counts.map((c) => [c.listId, Number(c.n)]));
+  return lists.map((l) => ({ ...l, leads: byList.get(l.id) ?? 0 }));
+}
+
+export async function getLeadList(accountId: string, id: string, database: Database = defaultDb): Promise<LeadList | null> {
+  const [row] = await database.select().from(leadLists).where(and(eq(leadLists.id, id), eq(leadLists.accountId, accountId))).limit(1);
+  return row ?? null;
+}
+
+type ListInput = { name: string; market?: string; goal?: string | null; targeting?: LeadList["targeting"]; companies?: string[]; expected?: number | null };
+
+/** Creates a list; null when the account already keeps the maximum. */
+export async function createLeadList(accountId: string, input: ListInput, database: Database = defaultDb): Promise<string | null> {
+  const [n] = await database.select({ n: sql<number>`count(*)` }).from(leadLists).where(eq(leadLists.accountId, accountId));
+  if (Number(n?.n ?? 0) >= MAX_LISTS) return null;
+  const id = crypto.randomUUID();
+  await database.insert(leadLists).values({
+    id, accountId, name: input.name.slice(0, 80), market: input.market ?? "SA", goal: input.goal ?? null,
+    targeting: input.targeting ?? {}, companies: (input.companies ?? []).slice(0, 500), expected: input.expected ?? null,
+  });
+  return id;
+}
+
+export async function updateLeadList(accountId: string, id: string, input: Partial<ListInput>, database: Database = defaultDb): Promise<boolean> {
+  const set: Partial<typeof leadLists.$inferInsert> = { updatedAt: nowIso() };
+  if (input.name !== undefined) set.name = input.name.slice(0, 80);
+  if (input.goal !== undefined) set.goal = input.goal;
+  if (input.targeting !== undefined) set.targeting = input.targeting;
+  if (input.companies !== undefined) set.companies = input.companies.slice(0, 500);
+  if (input.expected !== undefined) set.expected = input.expected;
+  const rows = await database.update(leadLists).set(set).where(and(eq(leadLists.id, id), eq(leadLists.accountId, accountId))).returning({ id: leadLists.id });
+  return rows.length > 0;
+}
+
+/** Deletes a list. Its leads stay, under "All leads". */
+export async function deleteLeadList(accountId: string, id: string, database: Database = defaultDb): Promise<void> {
+  await commit(database, [
+    database.update(leads).set({ listId: null }).where(and(eq(leads.accountId, accountId), eq(leads.listId, id))),
+    database.delete(leadLists).where(and(eq(leadLists.id, id), eq(leadLists.accountId, accountId))),
+  ]);
+}
+
+/** Puts a lead on a list (or takes it off with null). Both must be the account's own. */
+export async function setLeadList(accountId: string, leadId: string, listId: string | null, database: Database = defaultDb): Promise<boolean> {
+  if (listId && !(await getLeadList(accountId, listId, database))) return false;
+  const rows = await database.update(leads).set({ listId }).where(and(eq(leads.id, leadId), eq(leads.accountId, accountId))).returning({ id: leads.id });
+  return rows.length > 0;
+}
+
 // ── The CRM: stages and follow-ups ────────────────────────────
 
 export type LeadStage = "saved" | "contacted" | "replied" | "meeting" | "closed";
@@ -1715,7 +1776,7 @@ export async function createManualLeads(
     await commit(database, [
       database.update(leads).set({
         source, email: r.email ?? null, emailStatus: null, phone: r.phone ?? null, tags: r.tags ?? [], value: r.value ?? null,
-        stage: r.stage ?? "saved", note: r.note ?? null,
+        stage: r.stage ?? "saved", note: r.note ?? null, ...(r.listId ? { listId: r.listId } : {}),
       }).where(and(eq(leads.id, leadId), eq(leads.accountId, accountId))),
       database.insert(leadActivity).values({ leadId, accountId, kind: "created", body: source === "import" ? "import" : "manual", at: now }),
       ...(r.note ? [database.insert(leadActivity).values({ leadId, accountId, kind: "note", body: r.note, at: now })] : []),
@@ -1814,13 +1875,14 @@ export async function updateProfile(
 /** Everything we hold about this account, for "download my data" (PDPL). */
 export async function exportAccountData(accountId: string, database: Database = defaultDb) {
   const [account] = await database.select().from(accounts).where(eq(accounts.id, accountId)).limit(1);
-  const [leadRows, activity, reqs, saved, credits, orders] = await Promise.all([
+  const [leadRows, activity, reqs, saved, credits, orders, lists] = await Promise.all([
     listLeads(accountId, database),
     database.select().from(leadActivity).where(eq(leadActivity.accountId, accountId)),
     database.select({ id: requests.id, rawText: requests.rawText, brief: requests.brief, status: requests.status, createdAt: requests.createdAt }).from(requests).where(eq(requests.accountId, accountId)),
     database.select().from(criteria).where(eq(criteria.accountId, accountId)),
     database.select().from(ledger).where(eq(ledger.accountId, accountId)),
     database.select().from(creditOrders).where(eq(creditOrders.accountId, accountId)),
+    database.select().from(leadLists).where(eq(leadLists.accountId, accountId)),
   ]);
   return {
     exportedAt: nowIso(),
@@ -1831,7 +1893,9 @@ export async function exportAccountData(accountId: string, database: Database = 
     leads: leadRows.map((l) => ({
       name: l.person.latin, title: l.person.title, company: l.person.company, linkedin: l.person.linkedinUrl, email: l.email, phone: l.phone,
       stage: l.stage, tags: l.tags, nextStep: l.nextStep, nextStepAt: l.nextStepAt, value: l.value, note: l.note, savedAt: l.createdAt,
+      list: lists.find((x) => x.id === l.listId)?.name ?? null,
     })),
+    lists: lists.map((x) => ({ name: x.name, goal: x.goal, targeting: x.targeting, companies: x.companies, createdAt: x.createdAt })),
     activity: activity.map((a) => ({ leadId: a.leadId, kind: a.kind, body: a.body, at: a.at })),
     requests: reqs, savedSearches: saved, credits, payments: orders,
   };

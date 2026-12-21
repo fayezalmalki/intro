@@ -104,7 +104,17 @@ export const CAMPAIGN_GOALS: CampaignGoal[] = [
   local("hotels", "Hotels", "الفنادق", { en: "hotels", ar: "فنادق", match: ["hotel", "resort", "suites", "فندق", "فنادق", "منتجع"] }),
 ];
 
+/**
+ * A list built from the targeting filters alone (city, sector, size, kind),
+ * with no ready-made goal under it. Not in the goal grid; /campaigns?t=custom.
+ */
+export const CUSTOM_GOAL: CampaignGoal = {
+  id: "custom", group: "segment", en: "Your own targeting", ar: "استهداف من اختيارك",
+  hintEn: "Any city, sector, size and kind of company", hintAr: "أي مدينة وقطاع وحجم ونوع شركة", icon: "search", query: {}, role: "Head",
+};
+
 export function goalById(id: string | null | undefined): CampaignGoal | null {
+  if (id === CUSTOM_GOAL.id) return CUSTOM_GOAL;
   return CAMPAIGN_GOALS.find((g) => g.id === id) ?? null;
 }
 
@@ -116,6 +126,12 @@ export const CITIES: { id: string; en: string; ar: string }[] = [
   { id: "khobar", en: "Khobar", ar: "الخبر" },
   { id: "makkah", en: "Makkah", ar: "مكة" },
   { id: "madinah", en: "Madinah", ar: "المدينة" },
+  { id: "taif", en: "Taif", ar: "الطائف" },
+  { id: "abha", en: "Abha", ar: "أبها" },
+  { id: "tabuk", en: "Tabuk", ar: "تبوك" },
+  { id: "buraidah", en: "Buraidah", ar: "بريدة" },
+  { id: "alahsa", en: "Al Ahsa", ar: "الأحساء" },
+  { id: "jubail", en: "Jubail", ar: "الجبيل" },
 ];
 
 /**

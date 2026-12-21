@@ -9,6 +9,8 @@ import { hasArabic, toProviderTerms } from "./arabic";
 import { MARKETS, type Market } from "./markets";
 import { FakeSearch } from "./fake";
 import { chargeThroughGate } from "../charge";
+import { sectorKeyOf } from "../campaigns/directory";
+import { apolloFilters, cleanTargeting, isEmptyTargeting, type Targeting } from "../campaigns/targeting";
 
 /** One credit per search, through the account's AccountGate (no races on the last credit). */
 const chargeSearch = (accountId: string, ref: string) => chargeThroughGate({ accountId, reason: "search", ref });
@@ -32,6 +34,7 @@ export class SearchError extends Error {
 
 export interface Searcher {
   findCompanies(q: { industry?: string; q?: string; name?: string; country: string; limit: number }, o: Opts): Promise<Priced<Company[]>>;
+  searchCompaniesByFilters?(q: { locations: string[]; sizes?: string[]; tags?: string[]; perPage?: number; page?: number }, o: Opts): Promise<Priced<Company[]> & { total?: number }>;
   searchPeople(q: { companyDomain?: string; title?: string; q?: string; fullName?: string; keywords?: string[]; country?: string; location?: string; limit: number }, o: Opts): Promise<Priced<FoundPerson[]>>;
   findSignals(q: { q: string; limit: number }, o: Opts): Promise<Priced<Signal[]>>;
   findCompanySignals?(q: { domain: string; limit: number }, o: Opts): Promise<Priced<Signal[]>>;
@@ -154,7 +157,39 @@ const withSeniority = (people: FoundPerson[]): PersonResult[] =>
     // Decision makers first; providers return them in no particular order.
     .sort((a, b) => Number(b.leader) - Number(a.leader));
 
-export async function searchCompanies(accountId: string, input: { sector?: string; keywords?: string; name?: string; market: Market }, trail?: Outcome[]) {
+/**
+ * Companies by city, size and sector (lib/campaigns/targeting.ts): one page of
+ * treg's apollo.companies.search, charged like any company search (one
+ * credit, refunded when empty, free on a repeat). `total` is how many fit in
+ * all, for the list's expected count. Saudi Arabia only for now: the city
+ * list is Saudi.
+ */
+export async function searchCompaniesTargeted(
+  accountId: string, input: { targeting: Targeting; keywords?: string; market: Market; page?: number }, trail?: Outcome[],
+): Promise<{ companies: Company[]; total: number }> {
+  const targeting = cleanTargeting(input.targeting);
+  const keywords = clean(input.keywords).split(/[,،]/).map((k) => k.trim().toLowerCase()).filter((k) => k.length >= 2 && !hasArabic(k)).slice(0, 10);
+  if (isEmptyTargeting(targeting) && !keywords.length) throw new SearchError("bad_query", "a city, sector, size or keywords");
+  const f = apolloFilters(targeting, MARKETS[input.market].location);
+  const query = { locations: f.locations, sizes: f.sizes, tags: [...f.tags, ...keywords], perPage: 50, page: Math.max(1, Math.min(input.page ?? 1, 20)) };
+  let total = 0;
+  const found = (await run<Company>(accountId, "companies", { targeting, keywords, market: input.market, page: query.page }, async (s, o) => {
+    if (!s.searchCompaniesByFilters) throw new SearchError("unavailable", "targeted company search");
+    const r = await s.searchCompaniesByFilters(query, o);
+    total = r.total ?? r.value.length;
+    return r;
+  }, (v) => (v as Company[]).length, { providerQuery: { targeted: query }, trail })) as Company[];
+  if (found.length) await cacheSearchCompanies(found, input.market, targeting.sectors?.length === 1 ? targeting.sectors[0] : undefined);
+  return { companies: found, total: Math.max(total, found.length) };
+}
+
+export async function searchCompanies(accountId: string, input: { sector?: string; keywords?: string; name?: string; market: Market; cities?: string[]; sizes?: string[] }, trail?: Outcome[]) {
+  // A city or a size needs the filtered search; the sector and keywords ride along.
+  if (!clean(input.name) && (input.cities?.length || input.sizes?.length)) {
+    const sector = clean(input.sector);
+    const targeting = cleanTargeting({ cities: input.cities, sizes: input.sizes, sectors: sector ? [sectorKeyOf(sector)] : undefined });
+    return (await searchCompaniesTargeted(accountId, { targeting, keywords: input.keywords, market: input.market }, trail)).companies;
+  }
   const name = clean(input.name);
   let sector = clean(input.sector);
   let keywords = clean(input.keywords);

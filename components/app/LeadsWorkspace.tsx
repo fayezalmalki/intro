@@ -41,6 +41,7 @@ const C = {
     board: "Board", list: "Table", companies: "Companies",
     person: "Person", company: "Company", stage: "Stage", email: "Email", why: "Why now", value: "Deal", saved: "Saved",
     selectAll: "Select all", select: (n: string) => `Select ${n}`,
+    toList: "Add to list…", offList: "Take off its list", listed: (n: number, l: string) => `${n} added to ${l}`, unlisted: (n: number) => `${n} taken off their list`,
     selected: (n: number) => `${n} selected`, moveTo: "Move to…", addTag: "Add tag", tagPh: "tag",
     write: (n: number) => `Write to ${n}`, exportSel: "Export", clear: "Clear",
     moved: (n: number, s: string) => `${n} moved to ${s}`, tagged: (n: number, t: string) => `${n} tagged #${t}`, failed: "That didn't save. Try again.",
@@ -53,6 +54,7 @@ const C = {
     board: "لوحة", list: "جدول", companies: "الشركات",
     person: "الشخص", company: "الشركة", stage: "المرحلة", email: "البريد", why: "ليش الحين", value: "الصفقة", saved: "تاريخ الحفظ",
     selectAll: "تحديد الكل", select: (n: string) => `تحديد ${n}`,
+    toList: "أضف إلى قائمة…", offList: "أخرجه من قائمته", listed: (n: number, l: string) => `أضفنا ${n} إلى ${l}`, unlisted: (n: number) => `أخرجنا ${n} من قائمتهم`,
     selected: (n: number) => `${n} محدد`, moveTo: "انقل إلى…", addTag: "أضف وسم", tagPh: "وسم",
     write: (n: number) => `اكتب لـ ${n}`, exportSel: "تنزيل", clear: "إلغاء",
     moved: (n: number, s: string) => `نقلنا ${n} إلى ${s}`, tagged: (n: number, t: string) => `وسمنا ${n} بـ #${t}`, failed: "ما انحفظ التغيير. جرّب مرة ثانية.",
@@ -66,7 +68,7 @@ const C = {
 const isDue = (at: string | null) => Boolean(at && new Date(at) <= new Date());
 const money = (n: number, lang: Lang) => `${C[lang].sar} ${n.toLocaleString(lang === "ar" ? "ar-SA" : "en-US")}`;
 
-async function bulk(body: { ids: string[]; op: "stage" | "tag"; stage?: Stage; tag?: string }): Promise<boolean> {
+async function bulk(body: { ids: string[]; op: "stage" | "tag" | "list"; stage?: Stage; tag?: string; listId?: string | null }): Promise<boolean> {
   try {
     const r = await fetch("/api/leads/bulk", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     return r.ok;
@@ -79,7 +81,10 @@ async function bulk(body: { ids: string[]; op: "stage" | "tag"; stage?: Stage; t
  * same people grouped by company. Changes show at once and save in the
  * background; a failed save puts the lead back and says so.
  */
-export function LeadsWorkspace({ lang, leads, initialView, credits }: { lang: Lang; leads: WsLead[]; initialView: LeadsView; credits: number }) {
+/** One of the account's lists, for "Add to list". */
+export type WsList = { id: string; name: string };
+
+export function LeadsWorkspace({ lang, leads, initialView, credits, lists = [] }: { lang: Lang; leads: WsLead[]; initialView: LeadsView; credits: number; lists?: WsList[] }) {
   const t = C[lang];
   const router = useRouter();
   const [rows, setRows] = useState(leads);
@@ -123,6 +128,15 @@ export function LeadsWorkspace({ lang, leads, initialView, credits }: { lang: La
     router.refresh();
   }
 
+  /** Puts leads on one of the account's lists (its own board), or takes them off with null. */
+  async function toList(ids: string[], listId: string | null) {
+    const ok = await bulk({ ids, op: "list", listId });
+    if (!ok) { say(false, t.failed); return false; }
+    say(true, listId ? t.listed(ids.length, lists.find((l) => l.id === listId)?.name ?? "") : t.unlisted(ids.length));
+    router.refresh();
+    return true;
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -141,7 +155,7 @@ export function LeadsWorkspace({ lang, leads, initialView, credits }: { lang: La
         )}
       </div>
 
-      {view === "list" && <LeadTable lang={lang} rows={rows} onMove={moveTo} onTag={addTag} onEnrich={setEnriching} />}
+      {view === "list" && <LeadTable lang={lang} rows={rows} onMove={moveTo} onTag={addTag} onEnrich={setEnriching} lists={lists} onList={toList} />}
       {view === "board" && <LeadBoard lang={lang} rows={rows} onMove={moveTo} />}
       {view === "companies" && <CompanyGroups lang={lang} rows={rows} />}
 
@@ -162,7 +176,8 @@ export function LeadsWorkspace({ lang, leads, initialView, credits }: { lang: La
 
 const col = createColumnHelper<WsLead>();
 
-function LeadTable({ lang, rows, onMove, onTag, onEnrich }: {
+function LeadTable({ lang, rows, onMove, onTag, onEnrich, lists, onList }: {
+  lists: WsList[]; onList: (ids: string[], listId: string | null) => Promise<boolean>;
   lang: Lang; rows: WsLead[]; onMove: (ids: string[], s: Stage) => Promise<boolean>; onTag: (ids: string[], tag: string) => Promise<void>;
   onEnrich: (picked: WsLead[]) => void;
 }) {
@@ -297,6 +312,14 @@ function LeadTable({ lang, rows, onMove, onTag, onEnrich }: {
             <option value="" className="text-ink">{t.moveTo}</option>
             {STAGES.map((s) => <option key={s} value={s} className="text-ink">{STAGE_LABEL[s][lang]}</option>)}
           </select>
+          {lists.length > 0 && (
+            <select aria-label={t.toList} value="" data-testid="bulk-list" onChange={async (e) => { const v = e.target.value; if (v && await onList(ids, v === "-" ? null : v)) setSelection({}); }}
+              className="h-9 max-w-[180px] rounded-full bg-white/10 px-3 text-[13px] text-white outline-none">
+              <option value="" className="text-ink">{t.toList}</option>
+              {lists.map((l) => <option key={l.id} value={l.id} className="text-ink">{l.name}</option>)}
+              <option value="-" className="text-ink">{t.offList}</option>
+            </select>
+          )}
           <form className="flex items-center gap-1" onSubmit={async (e) => { e.preventDefault(); await onTag(ids, tag); setTag(""); }}>
             <input value={tag} onChange={(e) => setTag(e.target.value)} placeholder={t.tagPh} aria-label={t.addTag} dir="auto"
               className="h-9 w-24 rounded-full bg-white/10 px-3 text-[13px] text-white outline-none placeholder:text-white/50" />
