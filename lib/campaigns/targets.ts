@@ -1,5 +1,6 @@
 import type { DirectoryCompany, SizeBand } from "./directory";
 import type { CampaignGoal } from "./goals";
+import { cityMatches, fits, type Targeting } from "./targeting";
 
 const SIZE_RANK: Record<SizeBand, number> = { large: 0, mid: 1, small: 2, unknown: 3 };
 
@@ -7,6 +8,8 @@ export interface TargetResult {
   companies: DirectoryCompany[];
   /** Every company that fits, before the limit. */
   total: number;
+  /** Companies that fit everything but a city filter, because we don't know their city yet. */
+  unknownCity: number;
 }
 
 const norm = (v: string) => v.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -18,7 +21,9 @@ const norm = (v: string) => v.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").tri
  * A local-business goal reads the places cached from Find places, kept to
  * the city asked for.
  */
-export function findTargets(all: DirectoryCompany[], goal: CampaignGoal, opts: { city?: string; limit?: number } = {}): TargetResult {
+export function findTargets(all: DirectoryCompany[], goal: CampaignGoal, opts: { city?: string; limit?: number; filter?: Targeting } = {}): TargetResult {
+  const filter = opts.filter ?? {};
+  let unknownCity = 0;
   const q = goal.query;
   const sectors = new Set(q.sectors ?? []);
   const kinds = new Set(q.kinds ?? []);
@@ -32,6 +37,7 @@ export function findTargets(all: DirectoryCompany[], goal: CampaignGoal, opts: {
       const text = norm(`${c.category ?? ""} ${c.name}`);
       if (!placeWords.some((w) => text.includes(w))) return false;
       if (city && !norm(c.city ?? "").includes(city)) return false;
+      if (filter.cities?.length && !cityMatches(c.city, filter.cities)) return false;
       return true;
     }
     if (c.source === "places") return false;
@@ -40,7 +46,9 @@ export function findTargets(all: DirectoryCompany[], goal: CampaignGoal, opts: {
     if (sizes.size && !sizes.has(c.size)) return false;
     if (q.topBrands && !(c.tier && c.tier <= 2)) return false;
     if (q.hiring && !(c.openJobs && c.openJobs > 0)) return false;
-    return true;
+    const f = fits(c, filter);
+    if (f.unknownCity) unknownCity++;
+    return f.ok;
   });
 
   const ranked = matches.sort(
@@ -52,5 +60,5 @@ export function findTargets(all: DirectoryCompany[], goal: CampaignGoal, opts: {
       a.name.localeCompare(b.name),
   );
   const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
-  return { companies: ranked.slice(0, limit), total: ranked.length };
+  return { companies: ranked.slice(0, limit), total: ranked.length, unknownCity };
 }

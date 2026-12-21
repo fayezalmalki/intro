@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * POST { kind, market, ...fields } → { results }.
- *   companies: sector | keywords | name
+ *   companies: sector | keywords | name (+ cities, sizes: city ids and size bands)
  *   people:    companyDomain + title | describe (+ keywords)
  *   person:    fullName (+ company)
  *   news:      company | topic
@@ -15,13 +15,14 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const account = await apiAccount(request);
   if (account instanceof Response) return account;
-  const body = (await request.json().catch(() => ({}))) as Record<string, string>;
+  const raw = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const body = raw as Record<string, string>;
   const market = isMarket(body.market) ? body.market : "SA";
   const trail: Outcome[] = [];
   try {
     switch (body.kind) {
       case "companies":
-        return withBalance(account.id, trail, await searchCompanies(account.id, { sector: body.sector, keywords: body.keywords, name: body.name, market }, trail));
+        return withBalance(account.id, trail, await searchCompanies(account.id, { sector: body.sector, keywords: body.keywords, name: body.name, market, cities: list(raw.cities), sizes: list(raw.sizes) }, trail));
       case "people":
         return withBalance(account.id, trail, await searchPeople(account.id, { companyDomain: body.companyDomain, title: body.title, keywords: body.keywords, describe: body.describe, market }, trail));
       case "person":
@@ -35,6 +36,9 @@ export async function POST(request: Request) {
     return apiError(error);
   }
 }
+
+/** A string array from the body, or nothing. */
+const list = (v: unknown): string[] | undefined => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 12) : undefined);
 
 /** Every search costs a credit, so every answer carries the new balance. */
 async function withBalance(accountId: string, trail: Outcome[], results: unknown) {

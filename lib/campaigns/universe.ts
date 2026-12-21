@@ -2,10 +2,11 @@ import "server-only";
 import directory from "@/data/companies-sa.json";
 import * as repo from "@/lib/db/repo";
 import type { Database } from "@/lib/db";
-import { cleanDomain, mergeCompanies, sectorKeyOf, sizeBandOf, type DirectoryCompany, type SectorKey, type SizeBand } from "./directory";
+import { SECTORS, cleanDomain, mergeCompanies, sectorKeyOf, sizeBandOf, type DirectoryCompany, type SectorKey, type SizeBand } from "./directory";
 import type { Company } from "@/lib/sourcing/provider";
 import type { Place } from "@/lib/sourcing/treg";
 import { CITIES } from "./goals";
+import { sizeBandOfCount } from "./targeting";
 
 /** The bundled careers.sa directory, read once per isolate. */
 const BUNDLED: DirectoryCompany[] = (directory as { companies: DirectoryCompany[] }).companies.map((c) => ({ ...c, source: "careers" as const }));
@@ -40,7 +41,12 @@ export const BUNDLED_COUNT = BUNDLED.length;
 export async function cacheSearchCompanies(found: Company[], market: string, sectorHint?: string): Promise<void> {
   const rows = found.flatMap((c) => {
     const domain = cleanDomain(c.domain);
-    return domain ? [{ domain, name: c.name, sector: sectorKeyOf(c.industry || sectorHint || ""), size: sizeBandOf(c.size) }] : [];
+    if (!domain) return [];
+    const size = c.employees ? sizeBandOfCount(c.employees) : sizeBandOf(c.size);
+    const sector = sectorKeyOf(c.industry || "") === "other"
+      ? (sectorHint && sectorHint in SECTORS ? (sectorHint as SectorKey) : sectorKeyOf(sectorHint || ""))
+      : sectorKeyOf(c.industry || "");
+    return [{ domain, name: c.name, sector, size, ...(c.city ? { city: c.city } : {}) }];
   });
   await repo.cacheCompanies(rows, "search", market).catch((error) => console.error(`[company-cache] search: ${String(error).slice(0, 200)}`));
 }

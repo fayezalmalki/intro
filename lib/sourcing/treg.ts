@@ -249,6 +249,27 @@ export class TregProvider implements SourcingProvider {
     return { value: companies, costMicro: r.costMicro };
   }
 
+  /**
+   * Companies by headquarters city, headcount and sector words: treg's
+   * apollo.companies.search (Apollo's organization search, through the same
+   * treg token), which takes its filters in the query string like
+   * apollo.people.search. $0.026 a page of up to 100, nothing when empty.
+   * `total` is how many companies fit, for a list's expected count.
+   */
+  async searchCompaniesByFilters(
+    query: { locations: string[]; sizes?: string[]; tags?: string[]; perPage?: number; page?: number },
+    options: CallOptions,
+  ): Promise<Priced<Company[]> & { total: number }> {
+    const r = await this.call<unknown>("apollo.companies.search", {}, { ...options, maxCostUsd: Math.min(options.maxCostUsd, 0.05) }, {}, {
+      "organization_locations[]": query.locations,
+      "organization_num_employees_ranges[]": query.sizes?.length ? query.sizes : undefined,
+      "q_organization_keyword_tags[]": query.tags?.length ? query.tags : undefined,
+      per_page: Math.min(query.perPage ?? 50, 100),
+      page: query.page ?? 1,
+    });
+    return { ...companiesFromApollo(r.body), costMicro: r.costMicro };
+  }
+
   async findPeople(
     query: { companyDomain: string; title?: string; country: string; limit: number },
     options: CallOptions,
@@ -499,6 +520,32 @@ export function placesFrom(...answers: unknown[]): Place[] {
     }).filter((x): x is Place => x !== null);
   }
   return [];
+}
+
+/**
+ * Apollo's organization search answer (organizations, or accounts for
+ * companies already in the key's CRM) → companies with a website, and the
+ * total that fit.
+ */
+export function companiesFromApollo(body: unknown): Priced<Company[]> & { total: number } {
+  const b = (body ?? {}) as { organizations?: unknown[]; accounts?: unknown[]; pagination?: { total_entries?: unknown }; total_entries?: unknown };
+  const rows = [...(b.organizations ?? []), ...(b.accounts ?? [])];
+  const seen = new Set<string>();
+  const value = rows.flatMap((row): Company[] => {
+    const o = (row ?? {}) as Record<string, unknown>;
+    const name = str(o.name);
+    const domain = (str(o.primary_domain) ?? str(o.website_url) ?? str(o.domain))?.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/^www\./, "").replace(/[/?#].*$/, "");
+    if (!name || !domain || seen.has(domain)) return [];
+    seen.add(domain);
+    const employees = num(o.estimated_num_employees ?? o.num_employees ?? o.employee_count);
+    return [{
+      name, domain, industry: str(o.industry), linkedinUrl: str(o.linkedin_url),
+      city: str(o.city) ?? str(o.organization_city),
+      employees, size: employees ? String(employees) : undefined,
+    }];
+  });
+  const total = num(b.pagination?.total_entries ?? b.total_entries) ?? value.length;
+  return { value, costMicro: 0, total };
 }
 
 /** Saudi cities by their English and Arabic names, to keep a search to the city it asked for. */

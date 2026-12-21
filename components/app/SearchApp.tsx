@@ -9,6 +9,8 @@ import { SearchTop } from "./SearchTop";
 import { Icon, cx, type IconKey } from "@/components/site/ui";
 import { DICTIONARY, starterById } from "@/lib/search/dictionary";
 import { MARKETS, SECTOR_OPTIONS, SENIORITY_OPTIONS, isMarket, type Market } from "@/lib/search/markets";
+import { CITIES } from "@/lib/campaigns/goals";
+import { SIZE_OPTIONS } from "@/lib/campaigns/targeting";
 import type { SearchMode } from "@/lib/search/presets";
 
 type Lang = "ar" | "en";
@@ -31,6 +33,7 @@ const C = {
       person: "Look someone up by name",
       news: "What's happening at a company",
     } as Record<SearchMode, string>,
+    city: "City (headquarters)", size: "Company size (employees)",
     market: "Market", sector: "Sector", anySector: "Any sector", keywords: "Keywords", keywordsPh: "e.g. claims platform, cold chain, BNPL",
     companyName: "Or a company name", companyNamePh: "e.g. Lumen Pay",
     companyDomain: "Company website", companyDomainPh: "company.sa",
@@ -95,6 +98,7 @@ const C = {
       person: "ابحث عن شخص باسمه",
       news: "وش الجديد في جهة معيّنة",
     } as Record<SearchMode, string>,
+    city: "المدينة (المقر الرئيسي)", size: "حجم الشركة (الموظفين)",
     market: "السوق", sector: "القطاع", anySector: "كل القطاعات", keywords: "كلمات مفتاحية", keywordsPh: "مثال: منصة مطالبات، سلاسل تبريد، اشترِ الآن وادفع لاحقًا",
     companyName: "أو اسم الجهة", companyNamePh: "مثال: لومن باي",
     companyDomain: "موقع الجهة", companyDomainPh: "company.sa",
@@ -185,6 +189,10 @@ export function SearchApp({ lang, defaults, initialCredits, saved: initialSaved 
   const [company, setCompany] = useState(defaults.company ?? "");
   const [topic, setTopic] = useState(defaults.topic ?? "");
   const [subs, setSubs] = useState<string[]>([]);
+  /** Saudi city ids and size bands: a company search by headquarters city and headcount. */
+  const [cities, setCities] = useState<string[]>([]);
+  const [sizes, setSizes] = useState<string[]>([]);
+  const flip = (set: (f: (v: string[]) => string[]) => void, id: string) => set((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
   const [signal, setSignal] = useState(defaults.signal ?? "");
   const [saved, setSaved] = useState<SavedCriteria[]>(initialSaved);
   const [naming, setNaming] = useState<string | null>(null);
@@ -219,7 +227,7 @@ export function SearchApp({ lang, defaults, initialCredits, saved: initialSaved 
     };
     try {
       if (mode === "companies") {
-        const r = await api<{ results: Company[] } & Partial<Outcome>>("/api/search", { kind: "companies", market, sector, keywords: searchKeywords(), name });
+        const r = await api<{ results: Company[] } & Partial<Outcome>>("/api/search", { kind: "companies", market, sector, keywords: searchKeywords(), name, ...(market === "SA" && { cities, sizes }) });
         setCompanies(r.results); setSelected(r.results[0]?.domain ?? null); track(r);
       } else if (mode === "people") {
         // Free preview first (a role, or a company); a sector-specific sentence, or a used-up daily preview, goes to the paid search.
@@ -409,6 +417,18 @@ export function SearchApp({ lang, defaults, initialCredits, saved: initialSaved 
                 {DICTIONARY.map((d) => <Chip key={d.id} on={sector === d.id} onClick={() => { setSector(d.id); setSubs([]); setSignal(""); }}>{d[lang]}</Chip>)}
               </div>
             </div>
+            {market === "SA" && (
+              <div className="flex flex-col gap-2" data-testid="company-targeting">
+                <span className={label}>{t.city}</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {CITIES.map((c) => <Chip key={c.id} on={cities.includes(c.id)} onClick={() => flip(setCities, c.id)}>{c[lang]}</Chip>)}
+                </div>
+                <span className={label}>{t.size}</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {SIZE_OPTIONS.map((o) => <Chip key={o.id} on={sizes.includes(o.id)} onClick={() => flip(setSizes, o.id)}>{o[lang]}</Chip>)}
+                </div>
+              </div>
+            )}
             {starter && (
               <div className="flex flex-col gap-3.5 rounded-[16px] bg-surface-3 p-4 outline outline-1 -outline-offset-1 outline-line-2">
                 <span className="flex items-center gap-2 text-[12.5px] text-subtle"><Icon name="sparkles" size={12} className="text-accent" />{t.dict.starterHint}</span>

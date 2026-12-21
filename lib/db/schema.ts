@@ -330,6 +330,29 @@ export const searchCache = sqliteTable("search_cache", {
  * A person an account saved from search. The email is bought only when they
  * reveal it (one credit, refunded on a miss), and kept with its verdict.
  */
+// ── Lead lists ────────────────────────────────────────────────
+
+/**
+ * A user's own lists, as many as they need, each for one targeting: which
+ * companies (a ready-made goal and/or a city, sector, size and kind filter),
+ * the companies they kept, and its own CRM board of leads (leads.list_id).
+ */
+export const leadLists = sqliteTable("lead_lists", {
+  id: id(),
+  accountId: text("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  market: text("market").notNull().default("SA"),
+  /** The ready-made goal it started from (lib/campaigns/goals.ts), if any. */
+  goal: text("goal"),
+  targeting: text("targeting", { mode: "json" }).$type<import("../campaigns/targeting").Targeting>().notNull().default(sql`'{}'`),
+  /** Company websites kept from the list. */
+  companies: text("companies", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+  /** How many companies fit when it was last opened: its expected size. */
+  expected: integer("expected"),
+  createdAt: isoNow("created_at"),
+  updatedAt: isoNow("updated_at"),
+}, (t) => [index("lead_lists_account_idx").on(t.accountId)]);
+
 export const leads = sqliteTable("leads", {
   id: id(),
   accountId: text("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
@@ -363,12 +386,15 @@ export const leads = sqliteTable("leads", {
   phone: text("phone"),
   /** Deal value in SAR, if they track one. */
   value: integer("value"),
+  /** The list (and its board) this lead belongs to; null is "All leads" only. */
+  listId: text("list_id").references(() => leadLists.id, { onDelete: "set null" }),
   createdAt: isoNow("created_at"),
 }, (t) => [
   uniqueIndex("leads_account_person_idx").on(t.accountId, t.personId),
   index("leads_next_step_idx").on(t.nextStepAt),
   index("leads_follow_up_idx").on(t.followUpAt),
   index("leads_account_idx").on(t.accountId),
+  index("leads_list_idx").on(t.listId),
 ]);
 
 // ── Lead activity ─────────────────────────────────────────────
