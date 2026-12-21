@@ -38,6 +38,15 @@ export interface Flow {
   /** "You sell … · To …" line under the title. */
   sell: string;
   to: string;
+  /** Overrides FLOWS_PAGE's "You sell" / "To" when the flow sells nothing. */
+  sellLabel?: string;
+  toLabel?: string;
+  /**
+   * The free tool that runs step 1 right on the page, no account: the flow's
+   * "Try step 1 free" button fills that box below and runs it (`q`), or just
+   * puts the cursor in it when the visitor has to type their own (a website).
+   */
+  tryTool?: { slug: string; q?: string };
   steps: FlowStep[];
   /** Pre-fills the real request the CTA starts. */
   seed: string;
@@ -53,6 +62,7 @@ export const FLOWS_PAGE = {
     sellLabel: "You sell", toLabel: "To", uses: "Intro uses", ask: "You ask",
     example: "Example run · sample names", cta: "Run this flow", step: "Step",
     tools: "Or run one step on its own", toolsSub: "Each tool is one step from the flows above. Free, no account.",
+    tryStep: "Try step 1 free", whole: "Run the whole flow", tryHint: "Runs here, no account",
     decides: "Decides", pause: "Pause", play: "Play",
     msgTo: "To", msgSubject: "Subject", send: "Send",
   },
@@ -63,6 +73,7 @@ export const FLOWS_PAGE = {
     sellLabel: "تبيع", toLabel: "لمين", uses: "يستخدم انترو", ask: "تطلب",
     example: "تشغيل تجريبي · أسماء للتوضيح", cta: "شغّل هالمسار", step: "خطوة",
     tools: "أو شغّل خطوة وحدة لحالها", toolsSub: "كل أداة خطوة من المسارات فوق. مجانية وبدون حساب.",
+    tryStep: "جرّب الخطوة الأولى مجانًا", whole: "شغّل المسار كامل", tryHint: "تشتغل هنا، بدون حساب",
     decides: "صاحب القرار", pause: "إيقاف", play: "تشغيل",
     msgTo: "إلى", msgSubject: "الموضوع", send: "أرسل",
   },
@@ -74,6 +85,7 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
   en: [
     {
       id: "beans", chip: "Sell coffee beans to cafés",
+      tryTool: { slug: "places", q: "Specialty coffee in north Riyadh" },
       title: "Sell specialty beans to cafés in Riyadh",
       sell: "Specialty coffee beans", to: "Independent cafés, Riyadh",
       outcome: "A route of cafés, who to ask for, and a message for each.",
@@ -86,7 +98,7 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
             { name: "Halfmoon Roastery", meta: "Al Yasmin · 4.7 · 1.2k reviews", tag: "Roasts in-house", x: 28, y: 30 },
             { name: "Sard Coffee", meta: "Al Malqa · 4.6 · 860 reviews", tag: "Buys beans", x: 52, y: 22 },
             { name: "Nakhla Corner", meta: "Hittin · 4.5 · 410 reviews", tag: "Buys beans", x: 36, y: 62 },
-            { name: "Oud & Bean", meta: "Al Narjis · 4.4 · 290 reviews", tag: "New, 4 months", x: 72, y: 48 },
+            { name: "Oud & Bean", meta: "Al Narjis · 4.4 · 290 reviews", tag: "Few reviews", x: 72, y: 48 },
           ] },
         },
         {
@@ -118,19 +130,20 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
     },
     {
       id: "influence", chip: "Sell influencer marketing to cafés",
+      tryTool: { slug: "places", q: "New cafés in Jeddah" },
       title: "Sell influencer campaigns to new cafés in Jeddah",
-      sell: "Influencer marketing", to: "Cafés opened in the last 6 months, Jeddah",
-      outcome: "New cafés with a weak social presence, their owners, and a pitch.",
-      seed: "We run influencer marketing campaigns and want to sell them to cafés that opened in the last six months in Jeddah. Find the cafés, their owners, and draft a pitch.",
+      sell: "Influencer marketing", to: "New cafés in Jeddah",
+      outcome: "New cafés few people have found yet, their owners, and a pitch.",
+      seed: "We run influencer marketing campaigns and want to sell them to new cafés in Jeddah that few people have found yet. Find the cafés, their owners, and draft a pitch.",
       steps: [
         {
-          label: "Map", title: "Find the new cafés", body: "Places opened recently, with few reviews and a small Instagram. These are the ones that need to be found.",
-          prompt: "Cafés in Jeddah opened since June, under 5k followers", uses: ["Find places", "Social profiles"],
+          label: "Map", title: "Find the new cafés", body: "Cafés with a good rating but few reviews are usually new: people like them, not many know them yet. These are the ones that need to be found.",
+          prompt: "Cafés in Jeddah, rated 4.3+, under 100 reviews", uses: ["Find places", "Reviews"],
           visual: { kind: "map", city: "Jeddah", pins: [
-            { name: "Corniche Brew", meta: "Al Shati · opened Aug · 1.8k followers", tag: "Few reviews", x: 22, y: 40 },
-            { name: "Tamr Lab", meta: "Al Rawdah · opened Jul · 3.1k followers", tag: "No reels yet", x: 54, y: 30 },
-            { name: "Balad Beans", meta: "Al Balad · opened Sep · 900 followers", tag: "Few reviews", x: 64, y: 70 },
-            { name: "Salt & Saffron", meta: "Al Zahra · opened Jun · 4.2k followers", x: 40, y: 58 },
+            { name: "Corniche Brew", meta: "Al Shati · 4.6 · 42 reviews", tag: "Few reviews", x: 22, y: 40 },
+            { name: "Tamr Lab", meta: "Al Rawdah · 4.8 · 38 reviews", tag: "Few reviews", x: 54, y: 30 },
+            { name: "Balad Beans", meta: "Al Balad · 4.5 · 17 reviews", tag: "Few reviews", x: 64, y: 70 },
+            { name: "Salt & Saffron", meta: "Al Zahra · 4.4 · 86 reviews", x: 40, y: 58 },
           ] },
         },
         {
@@ -143,10 +156,10 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
           ] },
         },
         {
-          label: "Write", title: "Pitch with their numbers", body: "The pitch points at what Intro found: how few people have seen them yet, and creators near them who could change that.",
+          label: "Write", title: "Pitch with their numbers", body: "The pitch points at what Intro found: a strong rating that few people have seen yet, and what their own site says they want.",
           prompt: "Pitch a 3-creator launch campaign", uses: ["Outreach Studio"],
           visual: { kind: "message", to: "Sara N••• · Tamr Lab", subject: "3 Jeddah creators for Tamr Lab",
-            body: "Hi Sara, congrats on opening in July. **Tamr Lab has 3.1k followers and no reels yet**, while **3 food creators within 2 km** post to 40k+ people each week. We'd run a launch weekend with them and report every visit. Want the plan and the price?" },
+            body: "Hi Sara, **Tamr Lab is rated 4.8 but has only 38 reviews**, so most of Jeddah hasn't found it yet. Your site says **you're launching a date-latte menu this month**. We'd run a launch weekend with three local food creators and report every visit. Want the plan and the price?" },
         },
         {
           label: "Plan", title: "Track every deal", body: "Each café moves across the board as it replies, so nothing waits on memory.",
@@ -161,6 +174,7 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
     },
     {
       id: "map", chip: "Map a sector",
+      tryTool: { slug: "similar" },
       title: "Map logistics companies in Saudi",
       sell: "Fleet tracking software", to: "Logistics and cold-chain companies",
       outcome: "A sector map with lookalikes and who decides at each.",
@@ -204,8 +218,10 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
     },
     {
       id: "person", chip: "Research a person",
+      tryTool: { slug: "people", q: "CFO retail" },
+      sellLabel: "Goal", toLabel: "With",
       title: "Prepare for a meeting with a CFO",
-      sell: "Your first meeting", to: "A CFO at a retail group",
+      sell: "A first meeting that goes well", to: "A CFO at a retail group",
       outcome: "Their path, their company's news, and what to open with.",
       seed: "I have a meeting with the CFO of a Saudi retail group. Research them and their company and give me talking points and an intro message.",
       steps: [
@@ -229,7 +245,7 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
         },
         {
           label: "Prep", title: "Get talking points", body: "Three things to open with, tied to what they care about now.",
-          prompt: "Give me three openers", uses: ["Go-to-market plan"],
+          prompt: "Give me three openers", uses: ["Read a company"],
           visual: { kind: "profile", name: "Talking points", headline: "For Hind R••• · Tuesday 10am", timeline: [], points: [
             "22 new stores in a quarter: how is cash per store tracked?",
             "They're hiring FP&A: the team is growing, so tools are open",
@@ -246,6 +262,7 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
     },
     {
       id: "plan", chip: "Build a marketing plan",
+      tryTool: { slug: "gtm" },
       title: "Build a go-to-market plan from your website",
       sell: "Restaurant POS", to: "Whoever buys from you, found by Intro",
       outcome: "Your segments, target companies, channels and first messages.",
@@ -290,6 +307,7 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
   ar: [
     {
       id: "beans", chip: "بيع البن للمقاهي",
+      tryTool: { slug: "places", q: "مقهى مختص شمال الرياض" },
       title: "بيع البن المختص لمقاهي الرياض",
       sell: "بن مختص", to: "مقاهي مستقلة، الرياض",
       outcome: "مسار زيارات للمقاهي، ومين تطلب، ورسالة لكل وحدة.",
@@ -302,7 +320,7 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
             { name: "محمصة هلال", meta: "الياسمين · ٤٫٧ · ١٢٠٠ تقييم", tag: "تحمّص بنفسها", x: 28, y: 30 },
             { name: "سرد كوفي", meta: "الملقا · ٤٫٦ · ٨٦٠ تقييم", tag: "تشتري بن", x: 52, y: 22 },
             { name: "ركن النخلة", meta: "حطين · ٤٫٥ · ٤١٠ تقييم", tag: "تشتري بن", x: 36, y: 62 },
-            { name: "عود وبن", meta: "النرجس · ٤٫٤ · ٢٩٠ تقييم", tag: "جديد، ٤ شهور", x: 72, y: 48 },
+            { name: "عود وبن", meta: "النرجس · ٤٫٤ · ٢٩٠ تقييم", tag: "تقييمات قليلة", x: 72, y: 48 },
           ] },
         },
         {
@@ -334,19 +352,20 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
     },
     {
       id: "influence", chip: "بيع التسويق بالمؤثرين للمقاهي",
+      tryTool: { slug: "places", q: "مقاهي جديدة في جدة" },
       title: "بيع حملات المؤثرين للمقاهي الجديدة في جدة",
-      sell: "تسويق بالمؤثرين", to: "مقاهي افتتحت آخر ٦ شهور، جدة",
-      outcome: "مقاهي جديدة حضورها ضعيف، وملّاكها، وعرض جاهز.",
-      seed: "نسوّي حملات تسويق بالمؤثرين ونبي نبيعها للمقاهي اللي افتتحت آخر ستة شهور في جدة. طلّع المقاهي وملّاكها واكتب عرض.",
+      sell: "تسويق بالمؤثرين", to: "مقاهي جديدة في جدة",
+      outcome: "مقاهي جديدة قليل اللي يعرفها، وملّاكها، وعرض جاهز.",
+      seed: "نسوّي حملات تسويق بالمؤثرين ونبي نبيعها للمقاهي الجديدة في جدة اللي قليل يعرفونها. طلّع المقاهي وملّاكها واكتب عرض.",
       steps: [
         {
-          label: "خريطة", title: "لقّ المقاهي الجديدة", body: "أماكن افتتحت قريب، تقييماتها قليلة وانستقرامها صغير. هذي اللي تحتاج أحد يعرّف فيها.",
-          prompt: "مقاهي جدة اللي افتتحت من يونيو، أقل من ٥ آلاف متابع", uses: ["لقّ الأماكن", "الحسابات الاجتماعية"],
+          label: "خريطة", title: "لقّ المقاهي الجديدة", body: "المقهى اللي تقييمه عالي ومراجعاته قليلة غالبًا جديد: اللي جرّبوه حبّوه، بس قليل يعرفونه. هذي اللي تحتاج أحد يعرّف فيها.",
+          prompt: "مقاهي جدة، تقييم ٤٫٣ وفوق، أقل من ١٠٠ مراجعة", uses: ["لقّ الأماكن", "التقييمات"],
           visual: { kind: "map", city: "جدة", pins: [
-            { name: "كورنيش برو", meta: "الشاطئ · افتتح أغسطس · ١٨٠٠ متابع", tag: "تقييمات قليلة", x: 22, y: 40 },
-            { name: "معمل التمر", meta: "الروضة · افتتح يوليو · ٣١٠٠ متابع", tag: "بدون ريلز", x: 54, y: 30 },
-            { name: "بن البلد", meta: "البلد · افتتح سبتمبر · ٩٠٠ متابع", tag: "تقييمات قليلة", x: 64, y: 70 },
-            { name: "ملح وزعفران", meta: "الزهراء · افتتح يونيو · ٤٢٠٠ متابع", x: 40, y: 58 },
+            { name: "كورنيش برو", meta: "الشاطئ · ٤٫٦ · ٤٢ تقييم", tag: "تقييمات قليلة", x: 22, y: 40 },
+            { name: "معمل التمر", meta: "الروضة · ٤٫٨ · ٣٨ تقييم", tag: "تقييمات قليلة", x: 54, y: 30 },
+            { name: "بن البلد", meta: "البلد · ٤٫٥ · ١٧ تقييم", tag: "تقييمات قليلة", x: 64, y: 70 },
+            { name: "ملح وزعفران", meta: "الزهراء · ٤٫٤ · ٨٦ تقييم", x: 40, y: 58 },
           ] },
         },
         {
@@ -359,10 +378,10 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
           ] },
         },
         {
-          label: "الرسالة", title: "اعرض بأرقامهم", body: "العرض يشير لللي لقاه انترو: كم قليل اللي شافوهم، والمؤثرين القريبين اللي يقدرون يغيّرون هالشي.",
+          label: "الرسالة", title: "اعرض بأرقامهم", body: "العرض يشير للي لقاه انترو: تقييم عالي قليل اللي شافه، واللي يقوله موقعهم عن خططهم.",
           prompt: "اعرض حملة افتتاح مع ٣ مؤثرين", uses: ["استوديو التواصل"],
           visual: { kind: "message", to: "سارة ن••• · معمل التمر", subject: "٣ مؤثرين من جدة لمعمل التمر",
-            body: "هلا سارة، مبروك الافتتاح في يوليو. **حساب معمل التمر فيه ٣١٠٠ متابع وما فيه ريلز للحين**، و**٣ مؤثرين أكل على بعد ٢ كم** يوصلون لأكثر من ٤٠ ألف كل أسبوع. نسوّي معهم ويكند افتتاح ونقيس كل زيارة. تبين الخطة والسعر؟" },
+            body: "هلا سارة، **معمل التمر تقييمه ٤٫٨ بس عنده ٣٨ مراجعة**، يعني أغلب جدة ما عرفته للحين. وموقعكم يقول إنكم **تطلقون قائمة لاتيه التمر هالشهر**. نسوّي ويكند إطلاق مع ٣ مؤثرين أكل من جدة ونقيس كل زيارة. تبين الخطة والسعر؟" },
         },
         {
           label: "المتابعة", title: "تابع كل صفقة", body: "كل مقهى ينتقل في اللوحة أول ما يرد، فما يضيع شيء.",
@@ -377,6 +396,7 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
     },
     {
       id: "map", chip: "ارسم خريطة قطاع",
+      tryTool: { slug: "similar" },
       title: "خريطة شركات الخدمات اللوجستية في السعودية",
       sell: "نظام تتبّع أساطيل", to: "شركات النقل وسلاسل التبريد",
       outcome: "خريطة القطاع مع الشركات الشبيهة وصاحب القرار في كل وحدة.",
@@ -420,8 +440,10 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
     },
     {
       id: "person", chip: "ابحث عن شخص",
+      tryTool: { slug: "people", q: "المدير المالي تجزئة" },
+      sellLabel: "الهدف", toLabel: "مع",
       title: "استعد لاجتماع مع مدير مالي",
-      sell: "اجتماعك الأول", to: "مديرة مالية في مجموعة تجزئة",
+      sell: "اجتماع أول ناجح", to: "مديرة مالية في مجموعة تجزئة",
       outcome: "مسيرتها، وأخبار شركتها، وبوش تبدأ.",
       seed: "عندي اجتماع مع المدير المالي لمجموعة تجزئة سعودية. ابحث عنه وعن شركته وأعطني نقاط حديث ورسالة تعريف.",
       steps: [
@@ -445,7 +467,7 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
         },
         {
           label: "التحضير", title: "نقاط الحديث", body: "ثلاث نقاط تبدأ فيها، مربوطة باللي يهمّها الحين.",
-          prompt: "أعطني ثلاث بدايات", uses: ["خطة دخول السوق"],
+          prompt: "أعطني ثلاث بدايات", uses: ["اقرأ شركة"],
           visual: { kind: "profile", name: "نقاط الحديث", headline: "لهند ر••• · الثلاثاء ١٠ص", timeline: [], points: [
             "٢٢ فرع جديد في ربع واحد: كيف يتابعون النقد لكل فرع؟",
             "يوظّفون في التخطيط المالي: الفريق يكبر والأدوات مفتوحة",
@@ -462,6 +484,7 @@ export const FLOWS: Record<ToolLang, Flow[]> = {
     },
     {
       id: "plan", chip: "ابنِ خطة تسويق",
+      tryTool: { slug: "gtm" },
       title: "ابنِ خطة دخول السوق من موقعك",
       sell: "نظام نقاط بيع للمطاعم", to: "اللي يشترون منك، يلقاهم انترو",
       outcome: "شرائحك، والشركات المستهدفة، والقنوات، وأول الرسائل.",

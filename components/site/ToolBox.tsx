@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 import type { PreviewRow } from "@/components/app/PreviewList";
 import type { CompanyRead, Place, SimilarCompany } from "@/lib/sourcing/treg";
 import { RESULT_PAGE, TOOLS_PAGE, type Tool, type ToolLang } from "@/lib/site/tools";
@@ -26,7 +26,18 @@ import { Icon, cx } from "./ui";
  * Every answer is also kept as a shareable page (/r/<id>, see lib/share.ts):
  * the panel offers the link and a post on X, the bio-link growth loop.
  */
-export function ToolBox({ tool, lang, signedIn }: { tool: Tool; lang: ToolLang; signedIn: boolean }) {
+const RUN_EVENT = "intro:run-tool";
+
+/**
+ * Runs a tool box on this page from elsewhere on it (a flow's "Try step 1
+ * free"): the box scrolls into view and runs `q`, or, with no `q`, puts the
+ * cursor in its input for the visitor's own website.
+ */
+export function runTool(slug: string, q?: string) {
+  window.dispatchEvent(new CustomEvent(RUN_EVENT, { detail: { slug, q } }));
+}
+
+export function ToolBox({ tool, lang, signedIn, wide }: { tool: Tool; lang: ToolLang; signedIn: boolean; /** Spans both columns (the odd one out in the last row). */ wide?: boolean }) {
   const page = TOOLS_PAGE[lang];
   const t = tool.copy[lang];
   const live = tool.status === "live";
@@ -34,15 +45,36 @@ export function ToolBox({ tool, lang, signedIn }: { tool: Tool; lang: ToolLang; 
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ToolResult | null>(null);
   const [asked, setAsked] = useState("");
+  const box = useRef<HTMLElement>(null);
+  const input = useRef<HTMLInputElement>(null);
 
   // Where the visitor goes to see everything: sign in, then the same search runs on arrival.
-  const startUrl = () => tool.kind === "places"
+  const startUrl = (q = asked) => tool.kind === "places"
     ? `/start?${new URLSearchParams({ lang, to: "new", q: page.run.placesSeed(q) })}`
     : `/start?${new URLSearchParams(tool.kind === "people" ? { lang, mode: "people", q, market: "SA" } : { lang, to: "company", domain: q })}`;
 
   async function run(e: FormEvent<HTMLFormElement>) {
     if (tool.kind === "gtm") return; // a plain GET to /gtm, which redirects to the plan
     e.preventDefault();
+    await ask(q);
+  }
+
+  // Asked to run from a flow above (runTool).
+  const askRef = useRef(ask);
+  askRef.current = ask;
+  useEffect(() => {
+    const on = (e: Event) => {
+      const { slug, q: text } = (e as CustomEvent<{ slug: string; q?: string }>).detail;
+      if (slug !== tool.slug) return;
+      box.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (text && tool.kind !== "gtm") { setQ(text); void askRef.current(text); }
+      else input.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener(RUN_EVENT, on);
+    return () => window.removeEventListener(RUN_EVENT, on);
+  }, [tool.slug, tool.kind]);
+
+  async function ask(q: string) {
     if (!q.trim() || busy) return;
     setBusy(true); setResult(null); setAsked(q.trim());
     try {
@@ -61,7 +93,7 @@ export function ToolBox({ tool, lang, signedIn }: { tool: Tool; lang: ToolLang; 
       });
       if (r.status === 429) { setResult({ kind: "cap" }); return; }
       // A sentence naming a sector needs the full search, which is behind sign-in.
-      if (r.status === 422) { window.location.href = startUrl(); return; }
+      if (r.status === 422) { window.location.href = startUrl(q); return; }
       if (!r.ok) { setResult({ kind: r.status === 400 ? "none" : "error" }); return; }
       if (similar) {
         const j = (await r.json()) as { companies: SimilarCompany[]; total: number; shareId?: string };
@@ -80,9 +112,10 @@ export function ToolBox({ tool, lang, signedIn }: { tool: Tool; lang: ToolLang; 
   return (
     <Fragment>
     <article
+      ref={box}
       id={tool.slug}
       data-testid={`tool-${tool.slug}`}
-      className="relative flex scroll-mt-24 flex-col overflow-hidden p-7 sm:p-8"
+      className={cx("relative flex scroll-mt-24 flex-col overflow-hidden p-7 sm:p-8", wide && "sm:col-span-2")}
       style={{ background: "#141613", color: "#f4f4f1", border: "1px solid #2a2d28" }}
     >
       <div
@@ -101,12 +134,13 @@ export function ToolBox({ tool, lang, signedIn }: { tool: Tool; lang: ToolLang; 
         <p className="mt-3 max-w-[46ch] text-[14.5px] leading-[1.65] rtl:leading-[1.8]" style={{ color: live ? "rgba(244,244,241,0.66)" : "rgba(244,244,241,0.45)" }}>{t.desc}</p>
 
         {live && (
-          <form action={tool.kind === "gtm" ? "/gtm" : undefined} method="get" onSubmit={(e) => void run(e)} className="mt-auto flex items-center gap-2 pt-7">
+          <form action={tool.kind === "gtm" ? "/gtm" : undefined} method="get" onSubmit={(e) => void run(e)} className={cx("mt-auto flex items-center gap-2 pt-7", wide && "sm:max-w-[calc(50%-8px)]")}>
             {tool.kind === "gtm" && <input type="hidden" name="lang" value={lang} />}
             <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[12px] px-3" style={{ background: "rgba(244,244,241,0.06)", outline: "1px solid rgba(244,244,241,0.14)" }}>
               <Icon name={tool.domainInput ? "globe" : tool.kind === "places" ? "map-pin" : "search"} size={15} className="shrink-0 opacity-60" />
               <span className="sr-only">{t.title}</span>
               <input
+                ref={input}
                 name={tool.kind === "gtm" ? "d" : "q"} required value={q} onChange={(e) => setQ(e.target.value)} maxLength={300}
                 dir={tool.domainInput ? "ltr" : "auto"} inputMode={tool.domainInput ? "url" : undefined} autoComplete="off" placeholder={t.placeholder}
                 data-testid={`tool-${tool.slug}-q`}

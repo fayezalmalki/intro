@@ -11,6 +11,8 @@ type Turnstile = {
 };
 
 const SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+/** Longest wait for a token, including an interactive click if Cloudflare asks for one. */
+const TOKEN_TIMEOUT_MS = 30_000;
 let loading: Promise<Turnstile | null> | undefined;
 
 function load(): Promise<Turnstile | null> {
@@ -78,7 +80,18 @@ export function useTurnstile(lang: string) {
     if (!turnstile || !id) return null;
     return new Promise<string | null>((resolve) => {
       settle.current?.(null);
-      settle.current = resolve;
+      // Some browsers (embedded ones, strict privacy modes) never call back.
+      // Give up after a while so the button can't hang on "One moment…":
+      // the server then answers MISSING_RESPONSE and the form says why.
+      const timer = setTimeout(() => {
+        if (settle.current === finish) settle.current = undefined;
+        resolve(null);
+      }, TOKEN_TIMEOUT_MS);
+      const finish = (token: string | null) => {
+        clearTimeout(timer);
+        resolve(token);
+      };
+      settle.current = finish;
       turnstile.reset(id);
       turnstile.execute(id);
     });
