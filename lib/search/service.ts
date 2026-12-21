@@ -1,3 +1,4 @@
+import { cacheSearchCompanies } from "../campaigns/universe";
 import { env } from "cloudflare:workers";
 import * as repo from "../db/repo";
 import { TregError, TregProvider, type EmailVerdict } from "../sourcing/treg";
@@ -171,10 +172,14 @@ export async function searchCompanies(accountId: string, input: { sector?: strin
       ? { industry: sector, country: input.market, limit: 25 }
       : { q: [keywords, sector && `${sector} companies`, `in ${m.location}`].filter(Boolean).join(" "), country: input.market, limit: 25 };
   const found = (await run<Company>(accountId, "companies", { ...input }, (s, o) => s.findCompanies(query, o), (v) => (v as Company[]).length, { providerQuery: query, trail })) as Company[];
+  // Every company found joins the campaign directory, for everyone (lib/campaigns).
+  if (found.length) await cacheSearchCompanies(found, input.market, sector);
   if (found.length || !("industry" in query)) return found;
   // Some sectors are filed thinly by industry; describe them instead.
   const described = { q: `${SECTOR_PHRASE[sector] ?? sector} in ${m.location}`, country: input.market, limit: 25 };
-  return (await run<Company>(accountId, "companies", { ...input, fallback: "q" }, (s, o) => s.findCompanies(described, o), (v) => (v as Company[]).length, { providerQuery: described, trail })) as Company[];
+  const more = (await run<Company>(accountId, "companies", { ...input, fallback: "q" }, (s, o) => s.findCompanies(described, o), (v) => (v as Company[]).length, { providerQuery: described, trail })) as Company[];
+  if (more.length) await cacheSearchCompanies(more, input.market, sector);
+  return more;
 }
 
 const SECTOR_PHRASE: Record<string, string> = {

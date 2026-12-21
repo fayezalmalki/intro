@@ -528,3 +528,31 @@ export const sharedResults = sqliteTable("shared_results", {
   createdAt: isoNow("created_at"),
   updatedAt: isoNow("updated_at"),
 });
+
+// ── Campaign company directory ─────────────────────────────────
+
+/**
+ * Every company a search or Find places returned, kept so campaign lists
+ * grow with use instead of paying for the same company twice. Shared across
+ * accounts: company facts only (name, website, sector, size, place), never a
+ * person, an email or who searched. One row per website and market; the
+ * bundled careers.sa directory (data/companies-sa.json) sits on top of it.
+ */
+export const companyCache = sqliteTable("company_cache", {
+  domain: text("domain").notNull(),
+  market: text("market").notNull(),
+  name: text("name").notNull(),
+  nameAr: text("name_ar"),
+  sector: text("sector").notNull(),
+  size: text("size").notNull().default("unknown"),
+  category: text("category"),
+  city: text("city"),
+  source: text("source").$type<"search" | "places" | "import">().notNull(),
+  // How many times a search or a place lookup returned it: a popularity signal.
+  seen: integer("seen").notNull().default(1),
+  firstSeen: isoNow("first_seen"),
+  lastSeen: isoNow("last_seen"),
+}, (t) => [
+  primaryKey({ columns: [t.domain, t.market] }),
+  index("company_cache_market_sector_idx").on(t.market, t.sector),
+]);
