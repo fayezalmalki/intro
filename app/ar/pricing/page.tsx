@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: t.meta.title, description: t.meta.description,
-  alternates: { canonical: "https://intro.sa/ar/pricing", languages: { en: "https://intro.sa/pricing", ar: "https://intro.sa/ar/pricing" } },
+  alternates: { canonical: "https://intro.sa/ar/pricing", languages: { en: "https://intro.sa/pricing", ar: "https://intro.sa/ar/pricing", "x-default": "https://intro.sa/pricing" } },
   openGraph: { title: t.meta.title, description: t.meta.description, url: "https://intro.sa/ar/pricing", siteName: "Intro", locale: "ar_SA", type: "website", images: [{ url: "/brand/og-ar.png", width: 1200, height: 630, alt: t.meta.title }] },
   twitter: { card: "summary_large_image", title: t.meta.title, description: t.meta.description, images: ["/brand/og-ar.png"] },
 };
