@@ -62,7 +62,7 @@ export function chrome(lang: ChromeLang): ChromeCopy {
         { key: "products", label: "Products", href: `${about}#products`, hint: "Search, lists and outreach" },
         { key: "faq", label: "FAQ", href: `${about}#faq`, hint: "Privacy, sending and credits" },
       ];
-  const pricing = { key: "pricing", label: ar ? "الأسعار" : "Pricing", href: `${about}#pricing` };
+  const pricing = { key: "pricing", label: ar ? "الأسعار" : "Pricing", href: ar ? "/ar/pricing" : "/pricing" };
   return {
     home,
     brand: ar ? "انترو: الصفحة الرئيسية" : "Intro: home",

@@ -110,7 +110,8 @@ export function isIntentfulNext(next: string): boolean {
     const u = new URL(next, "https://intro.sa");
     return (u.pathname === "/search" && Boolean(u.searchParams.get("q") || u.searchParams.get("preset")))
       || (u.pathname === "/new" && Boolean(u.searchParams.get("q")))
-      || u.pathname.startsWith("/requests/") || u.pathname.startsWith("/leads/");
+      || u.pathname.startsWith("/requests/") || u.pathname.startsWith("/leads/")
+      || (u.pathname === "/billing/checkout" && Boolean(u.searchParams.get("package")));
   } catch {
     return false;
   }

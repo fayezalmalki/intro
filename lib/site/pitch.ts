@@ -21,7 +21,7 @@ export interface Pitch {
   how: { eyebrow: string; heading: string; steps: { icon: IconKey; title: string; body: string }[] };
   uses: { eyebrow: string; heading: string; items: { icon: IconKey; title: string; body: string; example: string; mode: SearchTab["mode"] | "request" }[]; tryIt: string };
   features: { eyebrow: string; heading: string; items: { icon: IconKey; title: string; body: string }[] };
-  pricing: { eyebrow: string; heading: string; body: string; costs: { label: string; value: string }[]; packs: string; perCredits: (n: number) => string; currency: string; popular: string; cta: string; note: string };
+  pricing: { eyebrow: string; heading: string; body: string; costs: { label: string; value: string }[]; packs: string; perCredits: (n: number) => string; currency: string; popular: string; cta: string; note: string; buy: string; compare: string };
   faq: { eyebrow: string; heading: string; items: { q: string; a: string }[] };
   close: { heading: string; body: string };
   footer: { tagline: string; rights: string };
@@ -117,6 +117,8 @@ export const pitchEn: Pitch = {
     popular: "Most popular",
     cta: "Start free",
     note: "Prices in Saudi riyals. Pay securely with mada or card through Moyasar.",
+    buy: "Buy now",
+    compare: "Compare packs",
   },
   faq: {
     eyebrow: "FAQ",
@@ -224,6 +226,8 @@ export const pitchAr: Pitch = {
     popular: "الأكثر طلبًا",
     cta: "ابدأ مجانًا",
     note: "الأسعار بالريال السعودي. ادفع بأمان بمدى أو البطاقة عبر ميسر.",
+    buy: "اشترِ الحين",
+    compare: "قارن الباقات",
   },
   faq: {
     eyebrow: "الأسئلة",
