@@ -1,5 +1,6 @@
 import { TOOLS, TOOLS_PAGE, type ToolLang } from "@/lib/site/tools";
 import { FLOWS_PAGE } from "@/lib/site/flows";
+import { CampaignShowcase } from "./CampaignShowcase";
 import { Flows } from "./Flows";
 import { ToolBox } from "./ToolBox";
 import { ToolsShell } from "./ToolsShell";
@@ -22,6 +23,8 @@ export function Tools({ lang, signedIn }: { lang: ToolLang; signedIn: boolean })
       </section>
 
       <Flows lang={lang} />
+
+      <CampaignShowcase lang={lang} />
 
       <div className="mb-6 flex max-w-[720px] flex-col gap-2">
         <h2 className="display font-display text-[24px] leading-[1.15] font-medium tracking-[-0.6px] text-ink sm:text-[28px]">{FLOWS_PAGE[lang].tools}</h2>

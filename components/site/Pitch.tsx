@@ -1,3 +1,4 @@
+import { CampaignShowcase } from "./CampaignShowcase";
 import { Geist, Inter_Tight } from "next/font/google";
 import { PACKAGES } from "@/lib/billing/packages";
 import type { Pitch as PitchCopy } from "@/lib/site/pitch";
@@ -26,6 +27,7 @@ export function Pitch({ t, signedIn }: { t: PitchCopy; signedIn: boolean }) {
         <How t={t} />
         <Sample t={t} />
         <Products t={t} />
+        <section className="border-t border-line-2 py-20"><Container><CampaignShowcase lang={t.locale === "ar" ? "ar" : "en"} /></Container></section>
         <Uses t={t} />
         <Features t={t} />
         <Safeguards t={t} />
