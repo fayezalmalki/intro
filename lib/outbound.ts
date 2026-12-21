@@ -56,6 +56,56 @@ export function checkOutbound(ctx: OutboundContext, body: string): OutboundFailu
   return f;
 }
 
+/**
+ * Sending from the user's own connected mailbox (lib/gmail.ts). Their address,
+ * their reputation — so no verification step and no shared cooldown — but the
+ * same respect for recipients: opt-outs, the three-message limit, a personal
+ * message, and a daily ceiling well under Gmail's own so a new mailbox isn't
+ * flagged for a burst of cold mail.
+ */
+export const MAILBOX_DAILY_CAP = 50;
+
+export type MailboxFailure =
+  | "mailbox_not_connected" | "mailbox_broken" | "invalid_email" | "suppressed" | "sequence_done"
+  | "mailbox_daily_cap" | "near_duplicate" | "too_short" | "too_many_links";
+
+export interface MailboxContext {
+  mailbox: "active" | "error" | null;
+  emailStatus: string | null;
+  suppressed: boolean;
+  step: number;
+  sentToday: number;
+  recentFirstBodies: string[];
+}
+
+export function checkMailbox(ctx: MailboxContext, body: string): MailboxFailure[] {
+  const f: MailboxFailure[] = [];
+  if (!ctx.mailbox) f.push("mailbox_not_connected");
+  if (ctx.mailbox === "error") f.push("mailbox_broken");
+  // Unchecked and "risky" addresses are the sender's call; known-bad ones would bounce off their own reputation.
+  if (ctx.emailStatus === "invalid" || ctx.emailStatus === "not_found") f.push("invalid_email");
+  if (ctx.suppressed) f.push("suppressed");
+  if (ctx.step > 2) f.push("sequence_done");
+  if (ctx.sentToday >= MAILBOX_DAILY_CAP) f.push("mailbox_daily_cap");
+  if (body.trim().length < MIN_BODY) f.push("too_short");
+  if ((body.match(/https?:\/\//g) ?? []).length > MAX_LINKS) f.push("too_many_links");
+  if (ctx.step === 0 && ctx.recentFirstBodies.some((b) => similarity(b, body) >= NEAR_DUPLICATE_THRESHOLD)) f.push("near_duplicate");
+  return f;
+}
+
+type MailboxOnly = Exclude<MailboxFailure, OutboundFailure>;
+
+export const MAILBOX_REASON: Record<MailboxOnly, { en: string; ar: string }> = {
+  mailbox_not_connected: { en: "Connect your Gmail in Settings to send from your own address.", ar: "اربط Gmail من الإعدادات عشان ترسل من بريدك." },
+  mailbox_broken: { en: "Google stopped accepting Intro's access to your mailbox. Reconnect it in Settings.", ar: "Google أوقف وصول انترو لبريدك. اربطه من جديد في الإعدادات." },
+  invalid_email: { en: "This address looks undeliverable, so we didn't send. Check it first.", ar: "هذا البريد يبدو غير صالح، فما أرسلنا. تأكد منه أول." },
+  mailbox_daily_cap: { en: `You've sent ${MAILBOX_DAILY_CAP} from your mailbox today. More tomorrow, so it isn't flagged as bulk mail.`, ar: `أرسلت ${MAILBOX_DAILY_CAP} رسالة من بريدك اليوم. كمّل بكرة عشان ما ينحسب بريدك رسائل جماعية.` },
+};
+
+export function mailboxReason(f: MailboxFailure, lang: "ar" | "en"): string {
+  return (f in MAILBOX_REASON ? MAILBOX_REASON[f as MailboxOnly] : OUTBOUND_REASON[f as Exclude<MailboxFailure, MailboxOnly>])[lang];
+}
+
 export const OUTBOUND_REASON: Record<OutboundFailure, { en: string; ar: string }> = {
   not_configured: { en: "Sending through Intro isn't switched on yet. Use your own email for now.", ar: "الإرسال عبر انترو غير مفعّل بعد. استخدم بريدك حاليًا." },
   not_eligible: { en: "Verify your account to send through Intro, or send from your own email.", ar: "وثّق حسابك عشان ترسل عبر انترو، أو أرسل من بريدك." },

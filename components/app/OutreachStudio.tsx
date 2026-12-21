@@ -20,7 +20,19 @@ export interface StudioLead {
   drafts: Record<Lang, Draft>;
 }
 
-export interface StudioVia { on: boolean; eligible: boolean; paused: boolean }
+export interface StudioVia {
+  on: boolean; eligible: boolean; paused: boolean;
+  /** The user's own connected Gmail (lib/gmail.ts), if any; offered first when there is one. */
+  mailbox?: { email: string; ok: boolean } | null;
+  /** Connecting a mailbox is switched on for this deployment. */
+  mailboxOn?: boolean;
+  /** How the last connect attempt went (?mailbox= from the OAuth round trip). */
+  mailboxNote?: string | null;
+}
+
+/** A pause between sends from someone's own mailbox, so a batch doesn't read as a blast. */
+const PACE_MS = [6_000, 14_000] as const;
+const pause = () => new Promise((r) => setTimeout(r, PACE_MS[0] + Math.random() * (PACE_MS[1] - PACE_MS[0])));
 
 type Status = "ready" | "opened" | "sending" | "sent" | "failed";
 
@@ -40,6 +52,11 @@ const C = {
     done: (n: number) => `${n} sent. Follow-ups will show up on Home when they're due.`,
     empty: "No one to write to yet", emptySub: "Reveal an email on a saved lead, or pick people in the leads table and choose “Write to”.", toLeads: "Go to leads",
     sentOne: "Marked as sent. The follow-up is scheduled.", failedOne: "That didn't go through.",
+    fromMine: (e: string) => `Send from ${e}`, batchMine: (n: number, e: string) => `Send ${n} from ${e}`,
+    batchMineHint: "From your own Gmail, one every few seconds. Replies land in your inbox. Up to 50 a day; follow-ups are drafted for day 3 and day 7.",
+    connect: "Connect Gmail", connectHint: "Connect your Gmail or Google Workspace to send the whole list from your own address. Intro can only send, never read your mail.",
+    reconnect: "Reconnect Gmail", broken: "Google stopped accepting Intro's access to your mailbox. Reconnect it to keep sending.",
+    mailboxNote: { connected: "Gmail connected. You can send from your own address now.", denied: "Gmail wasn't connected: the request was cancelled.", scope: "Gmail wasn't connected: the permission to send was left unticked.", failed: "Gmail couldn't be connected. Try again.", unavailable: "Connecting Gmail isn't switched on yet.", disconnected: "Gmail disconnected." } as Record<string, string>,
   },
   ar: {
     title: "التواصل", sub: "رسالتك الجاية لكل شخص، مكتوبة من آخر تغيير في شركته. اقرأها، عدّلها، وأرسلها.",
@@ -56,6 +73,11 @@ const C = {
     done: (n: number) => `انرسلت ${n}. المتابعات تطلع في الرئيسية لما يحين وقتها.`,
     empty: "ما فيه أحد تكتب له الحين", emptySub: "اكشف بريد عميل محفوظ، أو حدّد أشخاص من جدول العملاء واختر «اكتب لـ».", toLeads: "روح للعملاء",
     sentOne: "علّمناها مرسلة، وجدولنا المتابعة.", failedOne: "ما مشت.",
+    fromMine: (e: string) => `أرسل من ${e}`, batchMine: (n: number, e: string) => `أرسل ${n} من ${e}`,
+    batchMineHint: "من Gmail حقك، وحدة كل كم ثانية. الردود توصل بريدك. حتى ٥٠ باليوم، ونجهّز المتابعات لليوم ٣ واليوم ٧.",
+    connect: "اربط Gmail", connectHint: "اربط Gmail أو Google Workspace عشان ترسل القائمة كاملة من بريدك. انترو يرسل فقط، وما يقرأ بريدك أبدًا.",
+    reconnect: "اربط Gmail من جديد", broken: "Google أوقف وصول انترو لبريدك. اربطه من جديد عشان تكمل الإرسال.",
+    mailboxNote: { connected: "انربط Gmail. تقدر ترسل من بريدك الحين.", denied: "ما انربط Gmail: انلغى الطلب.", scope: "ما انربط Gmail: ما تم اختيار صلاحية الإرسال.", failed: "ما قدرنا نربط Gmail. جرّب مرة ثانية.", unavailable: "ربط Gmail غير مفعّل بعد.", disconnected: "فصلنا Gmail." } as Record<string, string>,
   },
 };
 
@@ -72,11 +94,16 @@ export function OutreachStudio({ lang, leads, via }: { lang: Lang; leads: Studio
   const [writeLang, setWriteLang] = useState<Lang>(lang);
   const [edits, setEdits] = useState<Record<string, Partial<Record<Lang, Draft>>>>({});
   const [status, setStatus] = useState<Record<string, Status>>({});
-  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(
+    via.mailboxNote && t.mailboxNote[via.mailboxNote] ? { ok: via.mailboxNote === "connected" || via.mailboxNote === "disconnected", text: t.mailboxNote[via.mailboxNote] } : null,
+  );
+  const [broken, setBroken] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [batch, setBatch] = useState<{ done: number; total: number } | null>(null);
 
   const canVia = via.on && via.eligible && !via.paused;
+  const mine = via.mailbox && via.mailbox.ok && !broken ? via.mailbox.email : null;
+  const connectHref = `/api/mail/google/start?next=${encodeURIComponent(`/outreach?lang=${lang}`)}`;
   const lead = leads.find((l) => l.id === cur);
   const draftOf = (l: StudioLead) => edits[l.id]?.[writeLang] ?? l.drafts[writeLang];
   const stOf = (l: StudioLead): Status => status[l.id] ?? "ready";
@@ -98,7 +125,7 @@ export function OutreachStudio({ lang, leads, via }: { lang: Lang; leads: Studio
 
   async function post(url: string, body: unknown) {
     const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-    const json = (await r.json().catch(() => ({}))) as { sent?: boolean; reasons?: string[]; paused?: boolean; error?: string };
+    const json = (await r.json().catch(() => ({}))) as { sent?: boolean; reasons?: string[]; paused?: boolean; error?: string; stop?: boolean; reconnect?: boolean };
     return { ok: r.ok, json };
   }
 
@@ -110,30 +137,34 @@ export function OutreachStudio({ lang, leads, via }: { lang: Lang; leads: Studio
     if (ok) { const n = nextOpen(l.id); if (n) setCur(n); router.refresh(); }
   }
 
-  async function sendVia(l: StudioLead): Promise<{ ok: boolean; stop: boolean }> {
+  async function sendVia(l: StudioLead, from: "intro" | "gmail" = "intro"): Promise<{ ok: boolean; stop: boolean }> {
     setStatus((s) => ({ ...s, [l.id]: "sending" }));
     const d = draftOf(l);
-    const { ok, json } = await post(`/api/leads/${l.id}/send`, { subject: d.subject, body: d.body });
+    const { ok, json } = await post(`/api/leads/${l.id}/send`, { subject: d.subject, body: d.body, ...(from === "gmail" ? { via: "gmail" } : {}) });
     const sent = ok && Boolean(json.sent);
     setStatus((s) => ({ ...s, [l.id]: sent ? "sent" : "failed" }));
     if (!sent) setNote({ ok: false, text: json.reasons?.join(" ") || t.failedOne });
-    // A delivery failure can pause the account: stop the batch rather than keep failing.
+    if (json.reconnect) setBroken(true);
+    // A delivery failure can pause the account (or a mailbox can lose its token): stop the batch rather than keep failing.
+    if (from === "gmail") return { ok: sent, stop: !sent && (json.stop === true || json.reconnect === true || (json as { failures?: string[] }).failures?.includes("mailbox_daily_cap") === true) };
     return { ok: sent, stop: !sent && (json.paused === true || json.error === "delivery_failed") };
   }
 
-  async function sendOneVia(l: StudioLead) {
-    const r = await sendVia(l);
+  async function sendOneVia(l: StudioLead, from: "intro" | "gmail" = "intro") {
+    const r = await sendVia(l, from);
     if (r.ok) { setNote({ ok: true, text: t.sentOne }); const n = nextOpen(l.id); if (n) setCur(n); router.refresh(); }
   }
 
   async function runBatch() {
     setConfirming(false);
+    const from = mine ? "gmail" : "intro";
     const queue = sendable;
     setBatch({ done: 0, total: queue.length });
     let done = 0;
-    for (const l of queue) {
+    for (const [i, l] of queue.entries()) {
+      if (from === "gmail" && i > 0) await pause();
       setCur(l.id);
-      const r = await sendVia(l);
+      const r = await sendVia(l, from);
       if (r.ok) setBatch({ done: ++done, total: queue.length });
       if (r.stop) break;
     }
@@ -225,7 +256,8 @@ export function OutreachStudio({ lang, leads, via }: { lang: Lang; leads: Studio
                   <>
                     {mailto && <a href={mailto} onClick={() => setStatus((s) => ({ ...s, [lead.id]: "opened" }))} className="flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13.5px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface"><Icon name="mail" size={14} />{t.open}</a>}
                     {st === "opened" && <button type="button" onClick={() => markSent(lead)} className="flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13.5px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface"><Icon name="check" size={14} />{t.markSent}</button>}
-                    {canVia && <button type="button" disabled={st === "sending" || Boolean(batch)} onClick={() => sendOneVia(lead)} className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13.5px] font-medium text-white hover:bg-brand-2 disabled:opacity-50"><Icon name="send" size={14} />{st === "sending" ? t.sending : t.via}</button>}
+                    {mine && <button type="button" disabled={st === "sending" || Boolean(batch)} onClick={() => sendOneVia(lead, "gmail")} data-testid="send-mine" className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13.5px] font-medium text-white hover:bg-brand-2 disabled:opacity-50"><Icon name="send" size={14} />{st === "sending" ? t.sending : t.fromMine(mine)}</button>}
+                    {canVia && !mine && <button type="button" disabled={st === "sending" || Boolean(batch)} onClick={() => sendOneVia(lead)} className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13.5px] font-medium text-white hover:bg-brand-2 disabled:opacity-50"><Icon name="send" size={14} />{st === "sending" ? t.sending : t.via}</button>}
                   </>
                 )}
               </div>
@@ -236,26 +268,28 @@ export function OutreachStudio({ lang, leads, via }: { lang: Lang; leads: Studio
 
       {/* ── The batch ── */}
       <div className="flex flex-wrap items-center gap-3 rounded-[16px] bg-surface px-4 py-3.5">
-        {canVia ? (
+        {canVia || mine ? (
           batch ? (
             <span role="status" className="text-[14px] font-medium text-ink">{t.progress(batch.done, batch.total)}</span>
           ) : confirming ? (
             <>
               <strong className="text-[14px] text-ink">{t.batchConfirm(sendable.length)}</strong>
-              <span className="min-w-0 flex-1 basis-[240px] text-[13px] text-ink-2">{t.batchHint}</span>
+              <span className="min-w-0 flex-1 basis-[240px] text-[13px] text-ink-2">{mine ? t.batchMineHint : t.batchHint}</span>
               <button type="button" onClick={() => setConfirming(false)} className="h-10 rounded-full px-4 text-[13.5px] text-muted hover:text-ink">{t.cancel}</button>
               <button type="button" onClick={runBatch} data-testid="batch-go" className="h-10 rounded-full bg-brand px-4 text-[13.5px] font-medium text-white hover:bg-brand-2">{t.batchGo}</button>
             </>
           ) : (
             <>
-              <span className="min-w-0 flex-1 basis-[240px] text-[13px] text-ink-2">{t.batchHint}</span>
-              <button type="button" disabled={!sendable.length} onClick={() => setConfirming(true)} data-testid="batch-send" className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13.5px] font-medium text-white hover:bg-brand-2 disabled:opacity-50"><Icon name="send" size={14} />{t.batch(sendable.length)}</button>
+              <span className="min-w-0 flex-1 basis-[240px] text-[13px] text-ink-2">{mine ? t.batchMineHint : t.batchHint}</span>
+              {!mine && via.mailboxOn && <a href={connectHref} data-testid="connect-gmail" className="flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13.5px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface"><Icon name="mail" size={14} />{t.connect}</a>}
+              <button type="button" disabled={!sendable.length} onClick={() => setConfirming(true)} data-testid="batch-send" className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13.5px] font-medium text-white hover:bg-brand-2 disabled:opacity-50"><Icon name="send" size={14} />{mine ? t.batchMine(sendable.length, mine) : t.batch(sendable.length)}</button>
             </>
           )
         ) : (
           <>
-            <span className="min-w-0 flex-1 basis-[240px] text-[13px] text-ink-2">{via.paused ? t.paused : t.batchOff}</span>
-            {!via.paused && <a href={`/activate?lang=${lang}`} className="flex h-10 items-center rounded-full bg-white px-4 text-[13.5px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface">{t.activate}</a>}
+            <span className="min-w-0 flex-1 basis-[240px] text-[13px] text-ink-2">{(via.mailbox && !mine) ? t.broken : via.mailboxOn ? t.connectHint : via.paused ? t.paused : t.batchOff}</span>
+            {via.mailboxOn && <a href={connectHref} data-testid="connect-gmail" className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13.5px] font-medium text-white hover:bg-brand-2"><Icon name="mail" size={14} />{via.mailbox ? t.reconnect : t.connect}</a>}
+            {!via.paused && !via.mailboxOn && <a href={`/activate?lang=${lang}`} className="flex h-10 items-center rounded-full bg-white px-4 text-[13.5px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface">{t.activate}</a>}
           </>
         )}
       </div>
