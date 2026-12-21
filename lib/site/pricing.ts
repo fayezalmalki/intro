@@ -18,12 +18,12 @@ export const pricingEn: PricingCopy = {
   dir: "ltr",
   meta: {
     title: "Pricing | Intro",
-    description: "Intro pricing: free previews, 20 credits when you sign up, then packs from 99 SAR for 100 credits. Pay once with mada or card. No subscription, and credits don't expire.",
+    description: "Intro pricing: free previews, 20 credits when you sign up, then packs from 99 SAR for 100 credits. Pay once with mada or card. No subscription.",
   },
   hero: {
     eyebrow: "Pricing",
     heading: "Pick a pack. Start in a minute.",
-    sub: "Every pack opens the whole product. Pay once with mada or card, no subscription, and credits don't expire.",
+    sub: "Every pack opens the whole product. Pay once with mada or card, with no subscription.",
     free: "New here? Your account starts with 20 free credits.",
   },
   packs: {
@@ -66,7 +66,6 @@ export const pricingEn: PricingCopy = {
     heading: "Questions about paying",
     items: [
       { q: "Is this a subscription?", a: "No. Each pack is a one-time payment. Nothing renews and nothing is charged again unless you buy another pack." },
-      { q: "Do credits expire?", a: "No. Credits stay on your account until you use them." },
       { q: "How do I pay?", a: "With mada, Visa or Mastercard on Moyasar's secure checkout. Prices are in Saudi riyals." },
       { q: "What if a search finds nothing?", a: "The credit comes back on its own. The same goes for a person or an email we can't find, and a full list that finds no one." },
       { q: "Can I try it before paying?", a: "Yes. Previews are free without an account, and a new account comes with 20 credits." },
@@ -81,12 +80,12 @@ export const pricingAr: PricingCopy = {
   dir: "rtl",
   meta: {
     title: "الأسعار | انترو",
-    description: "أسعار انترو: معاينة مجانية، و20 رصيد لما تسجّل، وباقات تبدأ من 99 ريال لـ100 رصيد. ادفع مرة وحدة بمدى أو البطاقة، بدون اشتراك، والرصيد ما ينتهي.",
+    description: "أسعار انترو: معاينة مجانية، و20 رصيد لما تسجّل، وباقات تبدأ من 99 ريال لـ100 رصيد. ادفع مرة وحدة بمدى أو البطاقة، بدون اشتراك.",
   },
   hero: {
     eyebrow: "الأسعار",
     heading: "اختر باقتك، وابدأ خلال دقيقة",
-    sub: "كل باقة تفتح لك المنتج كامل. ادفع مرة وحدة بمدى أو البطاقة، بدون اشتراك، والرصيد ما ينتهي.",
+    sub: "كل باقة تفتح لك المنتج كامل. ادفع مرة وحدة بمدى أو البطاقة، بدون اشتراك.",
     free: "جديد علينا؟ حسابك يبدأ بـ20 رصيد مجانًا.",
   },
   packs: {
@@ -129,7 +128,6 @@ export const pricingAr: PricingCopy = {
     heading: "أسئلة عن الدفع",
     items: [
       { q: "هل هو اشتراك؟", a: "لا. كل باقة تدفعها مرة وحدة، وما يتجدد شيء ولا يُخصم منك مرة ثانية إلا إذا اشتريت باقة جديدة." },
-      { q: "هل ينتهي الرصيد؟", a: "لا. الرصيد يبقى في حسابك لين تستخدمه." },
       { q: "كيف أدفع؟", a: "بمدى أو فيزا أو ماستركارد في صفحة الدفع الآمنة من ميسّر. الأسعار بالريال السعودي." },
       { q: "وإذا البحث ما لقى شيء؟", a: "يرجع الرصيد تلقائيًا. ونفس الشي للشخص أو البريد اللي ما نلقاه، والقائمة الكاملة اللي ما تلقى أحد." },
       { q: "أقدر أجرّب قبل ما أدفع؟", a: "أكيد. المعاينة مجانية بدون حساب، والحساب الجديد يجيك معه 20 رصيد." },
