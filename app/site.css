@@ -102,7 +102,7 @@
    with wide tracking. Geist Mono has no Arabic, so on Arabic pages the browser
    fell back to a system font, and the tracking pulled the letters apart.
    On Arabic pages they use the Arabic face, untracked. */
-.site[data-dir="rtl"] .font-mono { font-family: var(--font-ar); letter-spacing: 0 !important; }
+.site[data-dir="rtl"] .font-mono { font-family: var(--font-sans) !important; letter-spacing: 0 !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .site *, .site ::before, .site ::after {
