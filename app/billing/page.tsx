@@ -6,6 +6,7 @@ import { Badge, Card, PageHeader, Tip } from "@/components/app/ui";
 import { pickLang } from "@/components/site/AuthShell";
 import { Icon, cx } from "@/components/site/ui";
 import { buyCredits } from "@/lib/actions";
+import { daysLeft, formatDate } from "@/lib/billing/expiry";
 import { moyasarIsLive, moyasarKey } from "@/lib/billing/moyasar";
 import { LIVE_TEST_PACK, PACKAGES, packFeatures } from "@/lib/billing/packages";
 import * as repo from "@/lib/db/repo";
@@ -27,6 +28,7 @@ const REASON: Record<string, { en: string; ar: string }> = {
   refund_bounce: { en: "Refund: bounced", ar: "استرجاع: رسالة مرتدة" },
   refund_suppressed: { en: "Refund: opted out", ar: "استرجاع: إلغاء اشتراك" },
   bonus_accept: { en: "Bonus: intro accepted", ar: "مكافأة: قبول تعارف" },
+  expire: { en: "Credits expired", ar: "انتهت صلاحية الرصيد" },
 };
 
 const C = {
@@ -44,6 +46,9 @@ const C = {
     requested: "Request sent. We'll add the credits and email you.",
     history: "Recent activity", none: "No activity yet.", secure: "Payments are processed securely by Moyasar. We never see your card details.",
     vat: "Prices in Saudi riyals.",
+    validUntil: (d: string) => `Valid until ${d}`,
+    expiring: (n: number, d: number) => `${n} credits expire ${d <= 1 ? "within a day" : `in ${d} days`}`,
+    expiringBody: "Buy any pack below and they roll over onto its window. Growth lasts 3 months, Scale 6.",
   },
   ar: {
     title: "الرصيد والفواتير", sub: "رصيد واحد لكل شيء: البحث، والبريد الموثّق، والرسائل الأولى.",
@@ -59,6 +64,9 @@ const C = {
     requested: "وصلنا طلبك، ونضيف الرصيد ونراسلك.",
     history: "آخر الحركات", none: "ما فيه حركات بعد.", secure: "المدفوعات تتم بأمان عبر ميسّر، وما نطّلع على بيانات بطاقتك.",
     vat: "الأسعار بالريال السعودي.",
+    validUntil: (d: string) => `صالح حتى ${d}`,
+    expiring: (n: number, d: number) => `${creditsAr(n)} تنتهي ${d <= 1 ? "خلال يوم" : d === 2 ? "بعد يومين" : `بعد ${d} أيام`}`,
+    expiringBody: "اشترِ أي باقة تحت، وينتقل رصيدك لمدتها. النمو صالح 3 أشهر، والتوسّع 6 أشهر.",
   },
 };
 
@@ -67,7 +75,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const account = await pageAccount("/billing");
   const lang = pickLang(l, undefined, account.locale ?? "ar");
   const t = C[lang];
-  const [credits, ledger, usage] = await Promise.all([repo.creditBalance(account.id), repo.recentLedger(account.id), repo.usageThisMonth(account.id)]);
+  const [credits, ledger, usage, expiresAt] = await Promise.all([repo.creditBalance(account.id), repo.recentLedger(account.id), repo.usageThisMonth(account.id), repo.creditExpiry(account.id)]);
+  const left = credits > 0 && expiresAt ? daysLeft(expiresAt) : null;
   const econ = account.role === "admin" ? await repo.platformEconomics() : null;
   const live = Boolean(moyasarKey());
   const testMode = live && !moyasarIsLive();
@@ -77,13 +86,14 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       <div className="flex flex-col gap-7">
         <PageHeader title={t.title} sub={t.sub} />
         {requested && <Tip icon="check-circle" title={t.requested}>{""}</Tip>}
+        {left !== null && left <= 7 && <Tip icon="clock" tone="peach" title={t.expiring(credits, left)}>{t.expiringBody}</Tip>}
         {need === "request" && <Tip icon="target" tone="peach" action={next && next.startsWith("/") ? <a href={next} className="text-[13.5px] font-medium text-brand">{lang === "ar" ? "ارجع للطلب" : "Back to the request"}</a> : undefined}>{t.need}</Tip>}
 
         <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
           <div className="flex flex-col justify-between gap-5 rounded-[18px] bg-brand p-6 text-white">
             <span className="text-[13px] text-white/70">{t.balance}</span>
             <span className="font-display text-[56px] leading-none font-medium tracking-[-2px]"><span data-credits>{credits}</span> <span className="text-[18px] tracking-normal text-white/70">{t.credits}</span></span>
-            <span className="text-[12.5px] text-white/60">{t.vat}</span>
+            <span className="text-[12.5px] text-white/60" data-testid="credits-expiry">{credits > 0 && expiresAt ? t.validUntil(formatDate(expiresAt, lang)) : t.vat}</span>
           </div>
           <Card className="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3">
             {t.costs.map(([icon, k, v]) => (

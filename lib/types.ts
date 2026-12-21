@@ -42,7 +42,9 @@ export type LedgerReason =
   | "refund_search"
   // A request (goal → ranked list), and its refund when it finds nobody.
   | "request"
-  | "refund_request";
+  | "refund_request"
+  // A balance whose window closed (lib/billing/expiry.ts); one row zeroes it.
+  | "expire";
 
 export type RequestStatus =
   | "intent_review"

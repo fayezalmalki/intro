@@ -18,12 +18,12 @@ export const pricingEn: PricingCopy = {
   dir: "ltr",
   meta: {
     title: "Pricing | Intro",
-    description: "Intro pricing: free previews, 20 credits when you sign up, then packs from 99 SAR for 100 credits. Pay once with mada or card. No subscription.",
+    description: "Intro pricing: free previews, 20 credits when you sign up, then packs from 99 SAR for 100 credits. Pay once with mada or card, no subscription. Bigger packs last longer.",
   },
   hero: {
     eyebrow: "Pricing",
     heading: "Pick a pack. Start in a minute.",
-    sub: "Every pack opens the whole product. Pay once with mada or card, with no subscription.",
+    sub: "Every pack opens the whole product. Pay once with mada or card, no subscription. Bigger packs last longer, and leftover credits roll over when you buy again.",
     free: "New here? Your account starts with 20 free credits.",
   },
   packs: {
@@ -66,6 +66,7 @@ export const pricingEn: PricingCopy = {
     heading: "Questions about paying",
     items: [
       { q: "Is this a subscription?", a: "No. Each pack is a one-time payment. Nothing renews and nothing is charged again unless you buy another pack." },
+      { q: "Do credits expire?", a: "Yes. Starter credits last 1 month, Growth 3 months and Scale 6 months, and the 20 free sign-up credits last 14 days. When you buy any pack, everything left on your balance moves onto the new pack's window, so you never lose credits by topping up. Your billing page shows the date." },
       { q: "How do I pay?", a: "With mada, Visa or Mastercard on Moyasar's secure checkout. Prices are in Saudi riyals." },
       { q: "What if a search finds nothing?", a: "The credit comes back on its own. The same goes for a person or an email we can't find, and a full list that finds no one." },
       { q: "Can I try it before paying?", a: "Yes. Previews are free without an account, and a new account comes with 20 credits." },
@@ -85,7 +86,7 @@ export const pricingAr: PricingCopy = {
   hero: {
     eyebrow: "الأسعار",
     heading: "اختر باقتك، وابدأ خلال دقيقة",
-    sub: "كل باقة تفتح لك المنتج كامل. ادفع مرة وحدة بمدى أو البطاقة، بدون اشتراك.",
+    sub: "كل باقة تفتح لك المنتج كامل. ادفع مرة وحدة بمدى أو البطاقة، بدون اشتراك. الباقات الأكبر تدوم أطول، والرصيد المتبقي ينتقل معك لما تشتري مرة ثانية.",
     free: "جديد علينا؟ حسابك يبدأ بـ20 رصيد مجانًا.",
   },
   packs: {
@@ -128,6 +129,7 @@ export const pricingAr: PricingCopy = {
     heading: "أسئلة عن الدفع",
     items: [
       { q: "هل هو اشتراك؟", a: "لا. كل باقة تدفعها مرة وحدة، وما يتجدد شيء ولا يُخصم منك مرة ثانية إلا إذا اشتريت باقة جديدة." },
+      { q: "هل ينتهي الرصيد؟", a: "إيه. رصيد البداية صالح شهر، والنمو 3 أشهر، والتوسّع 6 أشهر، والـ20 رصيد المجانية عند التسجيل صالحة 14 يوم. ولما تشتري أي باقة، ينتقل كل رصيدك المتبقي لمدة الباقة الجديدة، فما تخسر شيء لما تشحن. التاريخ موجود في صفحة الرصيد." },
       { q: "كيف أدفع؟", a: "بمدى أو فيزا أو ماستركارد في صفحة الدفع الآمنة من ميسّر. الأسعار بالريال السعودي." },
       { q: "وإذا البحث ما لقى شيء؟", a: "يرجع الرصيد تلقائيًا. ونفس الشي للشخص أو البريد اللي ما نلقاه، والقائمة الكاملة اللي ما تلقى أحد." },
       { q: "أقدر أجرّب قبل ما أدفع؟", a: "أكيد. المعاينة مجانية بدون حساب، والحساب الجديد يجيك معه 20 رصيد." },

@@ -8,6 +8,8 @@
  * page, the checkout and billing say about each pack, so they must stay true
  * to what the credits buy (see PACK_COSTS).
  */
+import { packWindow } from "./expiry";
+
 type L = { en: string; ar: string };
 
 /** What one credit buys, used to turn a pack into "up to N …" lines. */
@@ -34,13 +36,13 @@ export const PACKAGES = [
 export type Pack = (typeof PACKAGES)[number];
 
 /** The "up to N …" lines for a pack, in one language. */
-export function packFeatures(p: { credits: number; extra?: readonly L[] }, lang: "en" | "ar"): string[] {
+export function packFeatures(p: { id: string; credits: number; extra?: readonly L[] }, lang: "en" | "ar"): string[] {
   const n = p.credits;
   const lists = Math.floor(n / PACK_COSTS.list);
   const fmt = (x: number) => x.toLocaleString("en");
   const lines = lang === "ar"
-    ? [`${fmt(n)} رصيد`, `كشف حتى ${fmt(n)} شخص: الاسم ولينكدإن وبريد العمل`, `أو حتى ${fmt(lists)} قائمة كاملة لأهدافك`]
-    : [`${fmt(n)} credits`, `Unlock up to ${fmt(n)} people: name, LinkedIn, work email`, `Or up to ${fmt(lists)} full lists for your goals`];
+    ? [`${fmt(n)} رصيد، صالح لمدة ${packWindow(p.id, "ar")}`, `كشف حتى ${fmt(n)} شخص: الاسم ولينكدإن وبريد العمل`, `أو حتى ${fmt(lists)} قائمة كاملة لأهدافك`]
+    : [`${fmt(n)} credits, valid for ${packWindow(p.id, "en")}`, `Unlock up to ${fmt(n)} people: name, LinkedIn, work email`, `Or up to ${fmt(lists)} full lists for your goals`];
   return [...lines, ...(p.extra ?? []).map((e) => e[lang])];
 }
 
@@ -54,6 +56,7 @@ export const INCLUDED: Record<"en" | "ar", string[]> = {
     "Ready company lists by goal, sector and city",
     "Import a list and find work emails",
     "Credits back when we find nothing",
+    "Leftover credits roll over when you buy again",
   ],
   ar: [
     "معاينة مجانية للأشخاص والشركات",
@@ -63,6 +66,7 @@ export const INCLUDED: Record<"en" | "ar", string[]> = {
     "قوائم شركات جاهزة حسب الهدف والقطاع والمدينة",
     "ارفع قائمتك ونلقى بريد العمل لكل شخص",
     "يرجع رصيدك إذا ما لقينا شيئًا",
+    "الرصيد المتبقي ينتقل معك لما تشتري مرة ثانية",
   ],
 };
 

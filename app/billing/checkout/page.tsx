@@ -6,6 +6,7 @@ import { pickLang } from "@/components/site/AuthShell";
 import { Icon, cx } from "@/components/site/ui";
 import { buyCredits } from "@/lib/actions";
 import { creditsAr } from "@/lib/app-copy";
+import { EXPIRY_DAYS, formatDate } from "@/lib/billing/expiry";
 import { moyasarIsLive, moyasarKey } from "@/lib/billing/moyasar";
 import { INCLUDED, PACKAGES, checkoutHref, packFeatures } from "@/lib/billing/packages";
 import * as repo from "@/lib/db/repo";
@@ -27,6 +28,8 @@ const C = {
     test: "Test mode: use a Moyasar test card. No real money is charged.",
     included: "Included", secure: "Payments are processed by Moyasar. We never see your card details.",
     back: "All prices",
+    valid: "Valid until",
+    rollover: (n: number) => `Your current ${n} credits roll over to the same date.`,
   },
   ar: {
     title: "الدفع", sub: "تأكد من باقتك، وبعدها ادفع في صفحة ميسّر الآمنة. يُضاف رصيدك أول ما يتأكد الدفع.",
@@ -40,6 +43,8 @@ const C = {
     test: "وضع التجربة: استخدم بطاقة اختبار ميسّر، وما يُخصم أي مبلغ حقيقي.",
     included: "موجود في كل باقة", secure: "المدفوعات عبر ميسّر، وما نطّلع على بيانات بطاقتك.",
     back: "كل الأسعار",
+    valid: "صالح حتى",
+    rollover: (n: number) => `ورصيدك الحالي (${creditsAr(n)}) ينتقل لنفس التاريخ.`,
   },
 };
 
@@ -54,7 +59,9 @@ export default async function Checkout({ searchParams }: { searchParams: Promise
   const account = await pageAccount(checkoutHref(pack.id, l === "en" ? "en" : "ar"));
   const lang = pickLang(l, undefined, account.locale ?? "ar");
   const t = C[lang];
-  const credits = await repo.creditBalance(account.id);
+  const [credits, expiresAt] = await Promise.all([repo.creditBalance(account.id), repo.creditExpiry(account.id)]);
+  const windowEnd = new Date(Date.now() + (EXPIRY_DAYS[pack.id] ?? 30) * 86_400_000).toISOString();
+  const validUntil = expiresAt && expiresAt > windowEnd ? expiresAt : windowEnd;
   const live = Boolean(moyasarKey());
   const testMode = live && !moyasarIsLive();
   const after = credits + pack.credits;
@@ -105,13 +112,14 @@ export default async function Checkout({ searchParams }: { searchParams: Promise
             <dl className="flex flex-col gap-1.5 text-[13.5px]">
               <div className="flex justify-between gap-3"><dt className="text-muted">{t.credits(pack.credits)}</dt><dd className="text-ink-2">{t.unit((pack.sar / pack.credits).toFixed(2))}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted">{lang === "ar" ? "رصيدك بعد الدفع" : "Balance after"}</dt><dd className="font-semibold text-ink" data-testid="checkout-after">{after} {t.after}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted">{t.valid}</dt><dd className="text-ink-2" data-testid="checkout-valid">{formatDate(validUntil, lang)}</dd></div>
             </dl>
             <form action={buyCredits}>
               <input type="hidden" name="package" value={pack.id} />
               <input type="hidden" name="lang" value={lang} />
               <SubmitButton pending={live ? t.paying : t.requesting} className="w-full" testId="checkout-pay">{live ? t.pay(pack.sar) : t.request}</SubmitButton>
             </form>
-            <p className="text-[12.5px] text-subtle">{t.once}</p>
+            <p className="text-[12.5px] text-subtle">{t.once}{credits > 0 ? ` ${t.rollover(credits)}` : ""}</p>
             <p className="flex items-start gap-2 text-[12.5px] text-subtle"><Icon name="lock" size={12} className="mt-[3px] shrink-0" />{t.secure}</p>
           </Card>
         </div>

@@ -11,6 +11,7 @@ import { seniorityOf } from "../sourcing/vocabulary";
 import { canSend, poolFor, type SendRequest } from "../gate";
 import { generateDraft } from "../sourcing";
 import { loadRequestContext } from "./loaders";
+import { creditsExpireAt, isExpired } from "../billing/expiry";
 import type {
   Account, Brief, Channel, Db, ItemStatus, PipelineItem, PipelineSource, RequestStatus, Role,
 } from "../types";
@@ -1933,4 +1934,47 @@ export async function getShared(id: string, { count = true } = {}, database: Dat
   if (!row) return null;
   if (count) await database.update(sharedResults).set({ views: sql`${sharedResults.views} + 1` }).where(eq(sharedResults.id, id));
   return { ...row, data: row.data as SharedData };
+}
+
+// ── Credit expiry (lib/billing/expiry.ts) ─────────────────────
+
+/** The ledger rows that decide an account's expiry, each purchase with its pack. */
+async function expiryRows(accountId: string | null, database: Database) {
+  return database.select({
+    accountId: ledger.accountId, delta: ledger.delta, reason: ledger.reason, ref: ledger.ref, at: ledger.at, pack: creditOrders.package,
+  }).from(ledger)
+    .leftJoin(creditOrders, sql`${ledger.ref} = 'moyasar:' || ${creditOrders.invoiceId}`)
+    .where(and(
+      inArray(ledger.reason, ["purchase", "grant", "expire"]),
+      accountId ? eq(ledger.accountId, accountId) : undefined,
+    ));
+}
+
+/** When the account's credits expire (null when there's nothing to expire). */
+export async function creditExpiry(accountId: string, database: Database = defaultDb): Promise<string | null> {
+  return creditsExpireAt(await expiryRows(accountId, database));
+}
+
+/**
+ * Daily: zeroes every balance whose window has closed, with one `expire`
+ * row each (ref = the expiry date, so a re-run is a no-op).
+ */
+export async function expireDueCredits(now = new Date(), database: Database = defaultDb): Promise<{ accounts: number; credits: number }> {
+  const balances = await database.select({ accountId: ledger.accountId, balance: sql<number>`sum(${ledger.delta})` })
+    .from(ledger).groupBy(ledger.accountId).having(sql`sum(${ledger.delta}) > 0`);
+  if (!balances.length) return { accounts: 0, credits: 0 };
+  const rows = await expiryRows(null, database);
+  const byAccount = new Map<string, typeof rows>();
+  for (const r of rows) byAccount.set(r.accountId, [...(byAccount.get(r.accountId) ?? []), r]);
+  let accountsN = 0;
+  let creditsN = 0;
+  for (const { accountId, balance } of balances) {
+    const at = creditsExpireAt(byAccount.get(accountId) ?? []);
+    if (!isExpired(Number(balance), at, now)) continue;
+    const inserted = await database.insert(ledger)
+      .values({ accountId, delta: -Number(balance), reason: "expire", ref: `expire:${at ?? now.toISOString()}`, at: now.toISOString() })
+      .onConflictDoNothing().returning({ id: ledger.id });
+    if (inserted.length) { accountsN += 1; creditsN += Number(balance); }
+  }
+  return { accounts: accountsN, credits: creditsN };
 }
