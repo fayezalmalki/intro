@@ -102,6 +102,14 @@ export class RequestWorkflow extends WorkflowEntrypoint<WorkflowEnv, RequestWork
       ? await step.do("publish", () => autoPublish(pipelineId, "AI", database))
       : null;
 
+    // Self-serve and nothing with a source behind it: there is nothing to show
+    // and nobody to review it, so it counts as "found no one" and the credits
+    // go back. Without this the list sat in draft, charged, until someone
+    // wrote in about it.
+    if (!request.managed && result.items.length > 0 && !published) {
+      await step.do("refund unbacked", () => refundRequest(request.accountId, requestId, database, round));
+    }
+
     // Tell them it's ready (or that nothing was found and the credits are back),
     // unless they turned these emails off. Managed requests wait for their AM.
     if (!request.managed && round === 1) {

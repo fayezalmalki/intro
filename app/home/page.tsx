@@ -27,14 +27,10 @@ const C = {
       search: ["Run your first search", "Companies, people or news"],
       lead: ["Save a lead", "Keep the people worth a conversation"],
       reveal: ["Reveal a verified email", "One credit; refunded if we find nothing"],
-      request: ["Describe a goal", "We'll find the people and draft the first message"],
-      pending: "Under review",
     },
     quick: "Who do you need to reach?", quickPh: "e.g. heads of procurement at private hospitals in Riyadh", quickGo: "Search",
     companies: "Companies", people: "People", person: "A person", news: "News",
     due: "Follow-ups due", dueSub: "Drafted and ready. Open each one and send it from your email.", dueStep: (n: number) => (n === 0 ? "Follow-up 1" : "Last note"),
-    flow: "How it connects", flowSub: "Everything you find lands in the same place.",
-    flowSteps: { searches: ["Searches", "Find companies, people, a person or news"], leads: ["Leads saved", "Keep the people worth a conversation"], revealed: ["Verified emails", "Unlock how to reach them"], requests: ["Requests", "Hand us a whole goal to source"] },
     starters: "Try:", startersSub: "Each opens a ready search you can refine.",
     own: "Describe your own goal", ownSub: "One sentence; we'll take it from there",
     recentReq: "Your lists", recentLeads: "Your leads", all: "View all",
@@ -53,14 +49,10 @@ const C = {
       search: ["أجرِ أول بحث", "جهات أو أشخاص أو أخبار، مجانًا"],
       lead: ["احفظ عميلًا محتملًا", "احتفظ بمن يستاهل تبدأ معه حديث"],
       reveal: ["اكشف بريدًا موثّقًا", "رصيد واحد، ويُسترجع إذا ما لقينا شيئًا"],
-      request: ["اكتب هدفًا", "نلقى لك الأشخاص ونكتب أول رسالة"],
-      pending: "قيد المراجعة",
     },
     quick: "مين تبي توصل له؟", quickPh: "مثال: رؤساء المشتريات في المستشفيات الخاصة بالرياض", quickGo: "ابحث",
     companies: "الجهات", people: "الأشخاص", person: "شخص محدد", news: "الأخبار",
     due: "متابعات حان وقتها", dueSub: "جاهزة ومكتوبة، افتح كل وحدة وأرسلها من بريدك.", dueStep: (n: number) => (n === 0 ? "المتابعة الأولى" : "آخر رسالة"),
-    flow: "كيف يترابط كل شي", flowSub: "كل اللي تلقاه ينحفظ في مكان واحد.",
-    flowSteps: { searches: ["البحوث", "شركات، أشخاص، شخص محدد أو أخبار"], leads: ["العملاء المحفوظون", "احتفظ باللي يستاهلون التواصل"], revealed: ["البريد الموثّق", "اعرف كيف توصلهم"], requests: ["الطلبات", "اعطنا هدفًا كاملًا ونجهّزه"] },
     starters: "جرّب:", startersSub: "كل هدف يفتح لك بحثًا جاهزًا تقدر تعدّله.",
     own: "اكتب هدفك الخاص", ownSub: "جملة وحدة، والباقي علينا",
     recentReq: "قوائمك", recentLeads: "عملاؤك المحتملون", all: "عرض الكل",
@@ -86,7 +78,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     { key: "search", done: stats.searches > 0, href: `/search?lang=${lang}` },
     { key: "lead", done: stats.leads > 0, href: `/search?lang=${lang}` },
     { key: "reveal", done: stats.revealed > 0, href: stats.leads > 0 ? `/leads?lang=${lang}` : `/search?lang=${lang}` },
-    { key: "request", done: stats.requests > 0, href: `/search?mode=list&lang=${lang}` },
   ] as const;
   const done = checklist.filter((c) => c.done).length;
   const nextStep = checklist.find((c) => !c.done);
@@ -210,8 +201,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           )}
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-          <Card as="section" className="flex min-w-0 flex-col gap-3 p-5">
+        {/* Leads are the main loop; lists show here only once you've made one. */}
+        <div className={cx("grid gap-4 [&>*]:min-w-0", recentRequests.length > 0 && "lg:grid-cols-2")}>
+          {recentRequests.length > 0 && <Card as="section" className="flex min-w-0 flex-col gap-3 p-5">
             <div className="flex items-center justify-between"><h2 className="text-[16px] font-semibold text-ink">{t.recentReq}</h2><a href={`/requests?lang=${lang}`} className="text-[13px] font-medium text-brand">{t.all}</a></div>
             {recentRequests.length === 0 ? <p className="text-[14px] text-muted">{t.noReq}</p> : (
               <ul className="flex flex-col gap-1.5">
@@ -228,7 +220,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 })}
               </ul>
             )}
-          </Card>
+          </Card>}
           <Card as="section" className="flex min-w-0 flex-col gap-3 p-5">
             <div className="flex items-center justify-between"><h2 className="text-[16px] font-semibold text-ink">{t.recentLeads}</h2><a href={`/leads?lang=${lang}`} className="text-[13px] font-medium text-brand">{t.all}</a></div>
             {recentLeads.length === 0 ? <p className="text-[14px] text-muted">{t.noLeads}</p> : (
