@@ -2,7 +2,7 @@ import { creditsAr } from "@/lib/app-copy";
 import type { ReactNode } from "react";
 import { Geist, Inter_Tight } from "next/font/google";
 import { BrandBadge, Icon, cx } from "@/components/site/ui";
-import { NAV, SEARCH_MODES, navItems, type NavId } from "@/lib/nav";
+import { NAV, navItems, type NavId } from "@/lib/nav";
 import type { Account } from "@/lib/types";
 import "../../app/site.css";
 
@@ -14,13 +14,13 @@ export type Lang = "ar" | "en";
 /**
  * The frame for every signed-in screen.
  *
- * Desktop: a sidebar that reads as the app's map — Home, then Find (search and
- * its four ways, requests), then Work (leads), then the account (credits,
- * sending status, language). Phones: a slim top bar and a bottom tab bar with
- * the same destinations. Both come from lib/nav.ts.
+ * Desktop: a short sidebar — the main loop (Home, Search, Leads, Outreach),
+ * one quiet group for the other ways to build a list, and the account
+ * (credits, settings, language, sign out) at its foot. Phones: a slim top bar
+ * and a bottom tab bar with the main loop. Both come from lib/nav.ts.
  */
 export function AppShell({
-  account, lang, on, credits, mode, children,
+  account, lang, on, credits, children,
 }: { account: Account; lang: Lang; on: NavId; credits: number; mode?: string; children: ReactNode }) {
   const rtl = lang === "ar";
   const other = rtl ? "en" : "ar";
@@ -38,38 +38,31 @@ export function AppShell({
           <a href={`/search?${q}`} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand text-[13.5px] font-medium text-white hover:bg-brand-2">
             <Icon name="search" size={14} />{L("Search", "ابحث")}
           </a>
-          <a href={`/search?mode=list&${q}`} title={L("New list", "قائمة جديدة")} aria-label={L("New list", "قائمة جديدة")} className="flex size-10 items-center justify-center rounded-full text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface">
-            <Icon name="plus" size={15} />
-          </a>
         </div>
         <nav className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 pb-4" aria-label={L("Primary", "التنقل")}>
-          {NAV.map((g) => (
+          {NAV.filter((g) => g.id !== "account").map((g) => (
             <div key={g.id} className="flex flex-col gap-0.5">
-              {g.en && <span className="px-3 pb-1 text-[11.5px] font-semibold tracking-[0.04em] text-subtle uppercase rtl:tracking-normal">{L(g.en, g.ar)}</span>}
+              {g.en && <span className="px-3 pb-1 text-[11.5px] font-medium text-subtle">{L(g.en, g.ar)}</span>}
               {g.items.map((n) => (
-                <div key={n.id} className="flex flex-col">
-                  <a href={`${n.href}?${q}`} aria-current={on === n.id ? "page" : undefined}
-                    className={cx("flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[14px] font-medium transition-colors", on === n.id ? "bg-mint text-brand" : "text-ink-2 hover:bg-surface hover:text-ink")}>
-                    <Icon name={n.icon} size={15} />
-                    <span className="flex-1">{L(n.en, n.ar)}</span>
-                    {n.id === "billing" && <span className="rounded-full bg-surface px-2 py-0.5 text-[12px] font-semibold text-ink-2" data-credits>{credits}</span>}
-                  </a>
-                  {n.id === "search" && (
-                    <div className="ms-[22px] flex flex-col border-s border-line ps-2 pt-0.5">
-                      {SEARCH_MODES.map((m) => (
-                        <a key={m.mode} href={`/search?mode=${m.mode}&${q}`} aria-current={on === "search" && mode === m.mode ? "true" : undefined}
-                          className={cx("rounded-[8px] px-2.5 py-1.5 text-[13px] transition-colors", on === "search" && mode === m.mode ? "font-medium text-brand" : "text-muted hover:bg-surface hover:text-ink")}>
-                          {L(m.en, m.ar)}
-                        </a>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <a key={n.id} href={`${n.href}?${q}`} aria-current={on === n.id ? "page" : undefined}
+                  className={cx("flex items-center gap-2.5 rounded-[10px] px-3 py-2 font-medium transition-colors", g.id === "main" ? "text-[14px]" : "text-[13.5px]",
+                    on === n.id ? "bg-mint text-brand" : g.id === "main" ? "text-ink-2 hover:bg-surface hover:text-ink" : "text-muted hover:bg-surface hover:text-ink")}>
+                  <Icon name={n.icon} size={g.id === "main" ? 15 : 14} />
+                  <span className="flex-1">{L(n.en, n.ar)}</span>
+                </a>
               ))}
             </div>
           ))}
         </nav>
-        <div className="flex flex-col gap-2 border-t border-line p-3">
+        <div className="flex flex-col gap-1 border-t border-line p-3">
+          {NAV.find((g) => g.id === "account")!.items.map((n) => (
+            <a key={n.id} href={`${n.href}?${q}`} aria-current={on === n.id ? "page" : undefined}
+              className={cx("flex items-center gap-2.5 rounded-[10px] px-3 py-1.5 text-[13.5px] font-medium transition-colors", on === n.id ? "bg-mint text-brand" : "text-muted hover:bg-surface hover:text-ink")}>
+              <Icon name={n.icon} size={14} />
+              <span className="flex-1">{L(n.en, n.ar)}</span>
+              {n.id === "billing" && <span className="rounded-full bg-surface px-2 py-0.5 text-[12px] font-semibold text-ink-2" data-credits>{credits}</span>}
+            </a>
+          ))}
           <div className="flex items-center gap-2.5 px-2 py-1">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-avatar text-[13px] font-semibold text-ink">{account.initial}</span>
             <span className="flex min-w-0 flex-1 flex-col">

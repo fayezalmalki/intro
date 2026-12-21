@@ -305,7 +305,9 @@ function CompanyStep({
   });
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      {/* Sticky so "Next" stays in reach while you scroll a long company list
+          (below the phone top bar, which is 56px and hidden on desktop). */}
+      <div className="sticky top-14 z-10 -mx-3 -mt-3 flex flex-wrap items-end justify-between gap-3 border-b border-line bg-white px-3 py-3 lg:top-0">
         <div>
           <h2 className="text-[20px] font-medium text-ink">{lang === "ar" ? goal.ar : goal.en}</h2>
           <p className="mt-1 text-[14px] text-muted">
