@@ -40,6 +40,7 @@ export function chrome(lang: ChromeLang): ChromeCopy {
     ? [
         { key: "gtm", label: "خطة دخول السوق", href: `/gtm?${q}`, hint: "من موقع الشركة: مين يشتري منها ومين يقرر" },
         { key: "examples", label: "100 مثال جاهز", href: "/ar/examples", hint: "ابحث واختر، وتشتغل بضغطة" },
+        { key: "directory", label: "دليل الأنشطة", href: "/ar/places", hint: "أفضل المقاهي والعيادات وغيرها في كل مدينة" },
         { key: "places", label: "لقّ الأماكن", href: `${home}#places`, hint: "مقاهي، عيادات، محلات على الخريطة" },
         { key: "people", label: "مين في هالمنصب", href: `${home}#people`, hint: "أصحاب القرار في الشركات السعودية" },
         { key: "company", label: "اقرأ شركة", href: `${home}#company`, hint: "وش تسوي، وحجمها، والناس اللي في القمة" },
@@ -48,6 +49,7 @@ export function chrome(lang: ChromeLang): ChromeCopy {
     : [
         { key: "gtm", label: "Go-to-market plan", href: `/gtm?${q}`, hint: "From a website: who buys, and who decides" },
         { key: "examples", label: "100 ready examples", href: "/examples", hint: "Search, pick one, run it in a click" },
+        { key: "directory", label: "Business directory", href: "/places", hint: "Top cafés, clinics and more in each city" },
         { key: "places", label: "Find places", href: `${home}#places`, hint: "Cafés, clinics, shops on a map" },
         { key: "people", label: "Who holds this role", href: `${home}#people`, hint: "Decision makers at Saudi companies" },
         { key: "company", label: "Read a company", href: `${home}#company`, hint: "What it does, its size, the people at the top" },

@@ -22,15 +22,17 @@ export default {
     if (url.pathname.startsWith("/_next/static/")) return staticAsset(request, (env as { ASSETS: Fetcher }).ASSETS);
     return vinext.fetch!(request, env, ctx);
   },
-  /** Daily at 06:00 UTC (09:00 Riyadh): expired credits, follow-up reminders, the company watch (news and jobs for saved leads), and an admin alert if anything failed. */
+  /** Daily at 06:00 UTC (09:00 Riyadh): expired credits, follow-up reminders, the company watch (news and jobs for saved leads), the directory pages (/places), and an admin alert if anything failed. */
   async scheduled(_controller, _env, ctx) {
     const { sendDueReminders } = await import("../lib/reminders");
     const { sendAdminAlerts } = await import("../lib/alerts");
     const { refreshWatched } = await import("../lib/watch");
     const { expireDueCredits } = await import("../lib/db/repo");
+    const { buildPlacePages } = await import("../lib/place-pages-build");
     ctx.waitUntil(Promise.allSettled([
       expireDueCredits().then((r) => console.log(`[credits] expired ${r.credits} credits on ${r.accounts} accounts`)),
       refreshWatched().then((r) => console.log(`[watch] refreshed ${r.companies} companies, ${r.failed} failed`)),
+      buildPlacePages().then((r) => console.log(`[place-pages] built ${r.pages} pages, ${r.failed} failed`)),
       sendDueReminders().then((r) => console.log(`[reminders] ${r.leads} follow-ups across ${r.accounts} accounts`)),
       sendAdminAlerts().then((sent) => console.log(`[alerts] ${sent ? "sent" : "nothing to report"}`)),
     ]));
