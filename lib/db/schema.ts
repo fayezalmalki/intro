@@ -406,11 +406,35 @@ export const outbound = sqliteTable("outbound", {
   status: text("status").$type<"sent" | "failed" | "refused">().notNull(),
   failures: text("failures", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
   error: text("error"),
+  /** "intro" = reach.intro.sa; "gmail" = the user's own connected mailbox. */
+  via: text("via").$type<"intro" | "gmail">().notNull().default("intro"),
   createdAt: isoNow("created_at"),
 }, (t) => [
   index("outbound_account_idx").on(t.accountId, t.createdAt),
   index("outbound_to_idx").on(t.toHash, t.createdAt),
 ]);
+
+// ── Connected mailboxes ───────────────────────────────────────
+
+/**
+ * A user's own Gmail / Google Workspace mailbox, connected with the gmail.send
+ * scope only (lib/gmail.ts). One per account. The refresh token is encrypted;
+ * nothing that can read mail is ever granted or stored.
+ */
+export const mailConnections = sqliteTable("mail_connections", {
+  id: id(),
+  accountId: text("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  provider: text("provider").$type<"google">().notNull().default("google"),
+  email: text("email").notNull(),
+  name: text("name"),
+  refreshToken: text("refresh_token").notNull(),
+  scope: text("scope").notNull(),
+  /** "error" = Google refused the token (revoked or expired): reconnect. */
+  status: text("status").$type<"active" | "error">().notNull().default("active"),
+  lastError: text("last_error"),
+  createdAt: isoNow("created_at"),
+  updatedAt: isoNow("updated_at"),
+}, (t) => [uniqueIndex("mail_connections_account_idx").on(t.accountId)]);
 
 // ── Email log ─────────────────────────────────────────────────
 

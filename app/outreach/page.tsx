@@ -4,6 +4,7 @@ import { OutreachStudio, type StudioLead } from "@/components/app/OutreachStudio
 import { pickLang } from "@/components/site/AuthShell";
 import * as repo from "@/lib/db/repo";
 import { followUpFor } from "@/lib/followup";
+import { mailboxConfigured } from "@/lib/mailbox";
 import { outreachConfigured } from "@/lib/mailer";
 import { openerFor } from "@/lib/search/opener";
 import { pageAccount } from "@/lib/session";
@@ -25,11 +26,11 @@ const SUBJECT = {
  * on the right. Opened from the leads table with ?ids=, or on its own, when it
  * gathers saved leads with an email and contacted leads whose follow-up is due.
  */
-export default async function OutreachPage({ searchParams }: { searchParams: Promise<{ lang?: string; ids?: string }> }) {
-  const { lang: l, ids: rawIds } = await searchParams;
+export default async function OutreachPage({ searchParams }: { searchParams: Promise<{ lang?: string; ids?: string; mailbox?: string }> }) {
+  const { lang: l, ids: rawIds, mailbox: mailboxNote } = await searchParams;
   const account = await pageAccount("/outreach");
   const lang = pickLang(l, undefined, account.locale ?? "ar");
-  const [all, credits] = await Promise.all([repo.listLeads(account.id), repo.creditBalance(account.id)]);
+  const [all, credits, conn] = await Promise.all([repo.listLeads(account.id), repo.creditBalance(account.id), repo.getMailConnection(account.id)]);
   const now = new Date();
 
   const wanted = rawIds ? new Set(rawIds.split(",").map((s) => s.trim()).filter(Boolean)) : null;
@@ -43,7 +44,11 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
       <OutreachStudio
         lang={lang}
         leads={picked.map((r) => toStudio(r, account))}
-        via={{ on: outreachConfigured(), eligible: account.state === "verified", paused: Boolean(account.frozenAt) }}
+        via={{
+          on: outreachConfigured(), eligible: account.state === "verified", paused: Boolean(account.frozenAt),
+          mailbox: conn ? { email: conn.email, ok: conn.status === "active" } : null,
+          mailboxOn: mailboxConfigured(), mailboxNote: mailboxNote ?? null,
+        }}
       />
     </AppShell>
   );

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { GtmShell } from "@/components/site/GtmShell";
 import { Icon } from "@/components/site/ui";
 import { cleanDomain } from "@/lib/pending";
+import { GTM_URLS } from "@/lib/seo";
 
 const C = {
   en: {
@@ -26,9 +27,13 @@ const C = {
 };
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ lang?: string }> }): Promise<Metadata> {
-  const ar = (await searchParams).lang === "ar";
-  const t = C[ar ? "ar" : "en"];
-  return { title: ar ? "خطة السوق | انترو" : "GTM plan | Intro", description: t.sub, alternates: { canonical: "/gtm" } };
+  const lang = (await searchParams).lang === "ar" ? "ar" : "en";
+  const t = C[lang];
+  const title = lang === "ar" ? "خطة دخول السوق السعودي من موقعك | انترو" : "Saudi go-to-market plan from your website | Intro";
+  return {
+    title, description: t.sub, alternates: GTM_URLS.alternates(lang),
+    openGraph: { title, description: t.sub, url: GTM_URLS.urls[lang], siteName: "Intro", locale: lang === "ar" ? "ar_SA" : "en_US", type: "website", images: [{ url: `/brand/og-${lang}.png`, width: 1200, height: 630, alt: title }] },
+  };
 }
 
 export default async function GtmHome({ searchParams }: { searchParams: Promise<{ lang?: string; d?: string }> }) {

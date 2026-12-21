@@ -5,6 +5,7 @@ import { Card, PageHeader, Tip } from "@/components/app/ui";
 import { pickLang } from "@/components/site/AuthShell";
 import { Icon } from "@/components/site/ui";
 import { deleteAccountAction, updateSettingsAction } from "@/lib/actions";
+import { mailboxConfigured } from "@/lib/mailbox";
 import * as repo from "@/lib/db/repo";
 import { pageAccount } from "@/lib/session";
 
@@ -23,6 +24,10 @@ const C = {
     danger: "Delete account", dangerSub: "Deletes your account, leads, notes, requests and credits for good. Payment records are kept as the law requires. This can't be undone.",
     confirmLabel: (e: string) => `Type ${e} to confirm`, deleteGo: "Delete my account", deleting: "Deleting…", mismatch: "That isn't your email, so nothing was deleted.",
     legal: "Privacy policy", terms: "Terms",
+    mailbox: "Send from your email", mailboxSub: "Connect Gmail or Google Workspace to send outreach from your own address. Intro asks only for permission to send: it can't read, search or delete your mail. Replies come to your inbox.",
+    connect: "Connect Gmail", reconnect: "Reconnect", disconnect: "Disconnect", connectedAs: (e: string) => `Sending as ${e}`, brokenAs: (e: string) => `${e}: Google stopped accepting Intro's access. Reconnect to keep sending.`,
+    mailboxOff: "Connecting a mailbox isn't switched on yet.",
+    mailboxNote: { connected: "Gmail connected.", denied: "Gmail wasn't connected: the request was cancelled.", scope: "Gmail wasn't connected: the permission to send was left unticked.", failed: "Gmail couldn't be connected. Try again.", unavailable: "Connecting Gmail isn't switched on yet.", disconnected: "Gmail disconnected, and Intro's access was revoked at Google." } as Record<string, string>,
   },
   ar: {
     title: "الإعدادات", sub: "ملفك، والرسائل اللي نرسلها لك، وبياناتك.",
@@ -35,18 +40,25 @@ const C = {
     danger: "حذف الحساب", dangerSub: "يحذف حسابك وعملاءك وملاحظاتك وقوائمك ورصيدك نهائيًا. سجلات الدفع نحتفظ فيها كما يلزم النظام. ما يمكن التراجع.",
     confirmLabel: (e: string) => `اكتب ${e} للتأكيد`, deleteGo: "احذف حسابي", deleting: "نحذف…", mismatch: "هذا مو بريدك، ما حذفنا شيء.",
     legal: "سياسة الخصوصية", terms: "الشروط",
+    mailbox: "أرسل من بريدك", mailboxSub: "اربط Gmail أو Google Workspace عشان ترسل رسائل التواصل من عنوانك. انترو يطلب صلاحية الإرسال فقط: ما يقدر يقرأ بريدك ولا يبحث فيه ولا يحذف منه. الردود توصل بريدك.",
+    connect: "اربط Gmail", reconnect: "اربطه من جديد", disconnect: "افصل", connectedAs: (e: string) => `ترسل باسم ${e}`, brokenAs: (e: string) => `${e}: Google أوقف وصول انترو. اربطه من جديد عشان تكمل الإرسال.`,
+    mailboxOff: "ربط البريد غير مفعّل بعد.",
+    mailboxNote: { connected: "انربط Gmail.", denied: "ما انربط Gmail: انلغى الطلب.", scope: "ما انربط Gmail: ما تم اختيار صلاحية الإرسال.", failed: "ما قدرنا نربط Gmail. جرّب مرة ثانية.", unavailable: "ربط Gmail غير مفعّل بعد.", disconnected: "فصلنا Gmail وألغينا وصول انترو عند Google." } as Record<string, string>,
   },
 };
 
 const input = "h-11 w-full rounded-[12px] bg-surface-2 px-3.5 text-[15px] text-ink outline-none placeholder:text-faint focus:outline-2 focus:outline-brand";
 const lbl = "flex flex-col gap-1.5 text-[13px] font-medium text-subtle";
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ lang?: string; saved?: string; confirm?: string }> }) {
-  const { lang: l, saved, confirm } = await searchParams;
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ lang?: string; saved?: string; confirm?: string; mailbox?: string }> }) {
+  const { lang: l, saved, confirm, mailbox: mailboxNote } = await searchParams;
   const account = await pageAccount("/settings");
   const lang = pickLang(l, undefined, account.locale ?? "ar");
   const t = C[lang];
-  const credits = await repo.creditBalance(account.id);
+  const [credits, conn] = await Promise.all([repo.creditBalance(account.id), repo.getMailConnection(account.id)]);
+  const mailboxOn = mailboxConfigured();
+  const note = mailboxNote ? t.mailboxNote[mailboxNote] : undefined;
+  const connectHref = `/api/mail/google/start?next=${encodeURIComponent(`/settings?lang=${lang}`)}`;
   return (
     <AppShell account={account} lang={lang} on="settings" credits={credits}>
       <div className="mx-auto flex max-w-[760px] flex-col gap-6">
@@ -86,6 +98,26 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </section>
             <div className="flex justify-end border-t border-line pt-4"><SubmitButton pending={t.saving} icon="check" testId="save-settings">{t.save}</SubmitButton></div>
           </form>
+        </Card>
+
+        <Card className="flex flex-col gap-3 p-5 sm:p-6" data-testid="mailbox-card">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex max-w-[480px] flex-col gap-1"><h2 className="text-[16px] font-semibold text-ink">{t.mailbox}</h2><p className="text-[13.5px] text-muted">{t.mailboxSub}</p></div>
+            <div className="flex items-center gap-2">
+              {conn && (
+                <form action="/api/mail/disconnect" method="post">
+                  <input type="hidden" name="next" value={`/settings?lang=${lang}`} />
+                  <button type="submit" data-testid="mailbox-disconnect" className="h-10 rounded-full bg-white px-4 text-[14px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface">{t.disconnect}</button>
+                </form>
+              )}
+              {mailboxOn && (!conn || conn.status !== "active") && (
+                <a href={connectHref} data-testid="mailbox-connect" className="flex h-10 items-center gap-2 rounded-full bg-brand px-4 text-[14px] font-medium text-white hover:bg-brand-2"><Icon name="mail" size={14} />{conn ? t.reconnect : t.connect}</a>
+              )}
+            </div>
+          </div>
+          {conn && <p className="text-[13.5px] text-ink-2" dir="auto">{conn.status === "active" ? t.connectedAs(conn.email) : t.brokenAs(conn.email)}</p>}
+          {!conn && !mailboxOn && <p className="text-[12.5px] text-subtle">{t.mailboxOff}</p>}
+          {note && <p role="status" className="rounded-[12px] bg-surface px-3.5 py-2.5 text-[13.5px] text-ink-2">{note}</p>}
         </Card>
 
         <Card className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">

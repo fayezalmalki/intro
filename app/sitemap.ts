@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { SITE } from "@/lib/seo";
+import { GTM_URLS, PRIVACY_URLS, SITE, TERMS_URLS } from "@/lib/seo";
 
 /**
  * sitemap.xml: the public pages, each with its other-language twin. The
@@ -8,13 +8,16 @@ import { SITE } from "@/lib/seo";
  */
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
-  const pair = (en: string, ar: string, priority: number, changeFrequency: "weekly" | "monthly" | "yearly") =>
-    [en, ar].map((url) => ({ url: `${SITE}${url}`, lastModified: now, changeFrequency, priority, alternates: { languages: { en: `${SITE}${en}`, ar: `${SITE}${ar}` } } }));
+  type Freq = "weekly" | "monthly" | "yearly";
+  // Every <loc> is the page's own canonical URL; a URL that canonicalises
+  // elsewhere would show up in Search Console as "Alternate page".
+  const pair = (urls: { en: string; ar: string }, priority: number, changeFrequency: Freq, xDefault = urls.en) =>
+    [urls.en, urls.ar].map((url) => ({ url, lastModified: now, changeFrequency, priority, alternates: { languages: { en: urls.en, ar: urls.ar, "x-default": xDefault } } }));
   return [
-    ...pair("/", "/ar", 1, "weekly"),
-    ...pair("/about", "/ar/about", 0.9, "monthly"),
-    ...pair("/gtm?lang=en", "/gtm?lang=ar", 0.8, "monthly"),
-    ...pair("/privacy?lang=en", "/privacy?lang=ar", 0.2, "yearly"),
-    ...pair("/terms?lang=en", "/terms?lang=ar", 0.2, "yearly"),
+    ...pair({ en: `${SITE}/`, ar: `${SITE}/ar` }, 1, "weekly"),
+    ...pair({ en: `${SITE}/about`, ar: `${SITE}/ar/about` }, 0.9, "monthly"),
+    ...pair(GTM_URLS.urls, 0.8, "monthly"),
+    ...pair(PRIVACY_URLS.urls, 0.2, "yearly", PRIVACY_URLS.urls.ar),
+    ...pair(TERMS_URLS.urls, 0.2, "yearly", TERMS_URLS.urls.ar),
   ];
 }

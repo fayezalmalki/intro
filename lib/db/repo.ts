@@ -4,7 +4,7 @@ import type { Database } from "./index";
 import { db as defaultDb } from "./index";
 import {
   authUsers, accounts, auditEvents, creditOrders, leads, ledger, listMembers, outreach, people, pipelineItems,
-  companyCache, criteria, emailLog, leadActivity, outbound, pipelines, previewLog, requests, searchCache, searchLog, sendAttempts, sharedResults, signups, suppressions,
+  companyCache, criteria, emailLog, leadActivity, mailConnections, outbound, pipelines, previewLog, requests, searchCache, searchLog, sendAttempts, sharedResults, signups, suppressions,
 } from "./schema";
 import type { SharedData, SharedResult, ShareTool } from "../share";
 import { seniorityOf } from "../sourcing/vocabulary";
@@ -1538,7 +1538,11 @@ export async function signupNeverVerified(email: string, database: Database = de
 // ── Sending through Intro ─────────────────────────────────────
 
 /** Everything the send checks need for one lead (lib/outbound.ts). */
-export async function outboundContext(accountId: string, leadId: string, configured: boolean, now = new Date(), database: Database = defaultDb) {
+/**
+ * Everything the send checks read, for one lead. `via` picks whose daily count
+ * applies: sends through Intro and from the user's own mailbox have separate caps.
+ */
+export async function outboundContext(accountId: string, leadId: string, configured: boolean, now = new Date(), database: Database = defaultDb, via: "intro" | "gmail" = "intro") {
   const { hashEmail } = await import("../suppression");
   const { RECIPIENT_COOLDOWN_DAYS } = await import("../outbound");
   const lead = await getLead(accountId, leadId, database);
@@ -1549,9 +1553,10 @@ export async function outboundContext(accountId: string, leadId: string, configu
   const cooldown = new Date(now.getTime() - RECIPIENT_COOLDOWN_DAYS * 86_400_000).toISOString();
   const [[supp], [others], [mineToday], [allToday], firsts, [sentHere]] = await Promise.all([
     toHash ? database.select({ h: suppressions.emailHash }).from(suppressions).where(eq(suppressions.emailHash, toHash)).limit(1) : Promise.resolve([]),
-    toHash ? database.select({ n: sql<number>`count(*)` }).from(outbound).where(and(eq(outbound.toHash, toHash), eq(outbound.status, "sent"), sql`${outbound.accountId} != ${accountId}`, sql`${outbound.createdAt} >= ${cooldown}`)) : Promise.resolve([{ n: 0 }]),
-    database.select({ n: sql<number>`count(*)` }).from(outbound).where(and(eq(outbound.accountId, accountId), eq(outbound.status, "sent"), sql`${outbound.createdAt} >= ${dayStart.toISOString()}`)),
-    database.select({ n: sql<number>`count(*)` }).from(outbound).where(and(eq(outbound.status, "sent"), sql`${outbound.createdAt} >= ${dayStart.toISOString()}`)),
+    toHash ? database.select({ n: sql<number>`count(*)` }).from(outbound).where(and(eq(outbound.toHash, toHash), eq(outbound.status, "sent"), eq(outbound.via, "intro"), sql`${outbound.accountId} != ${accountId}`, sql`${outbound.createdAt} >= ${cooldown}`)) : Promise.resolve([{ n: 0 }]),
+    database.select({ n: sql<number>`count(*)` }).from(outbound).where(and(eq(outbound.accountId, accountId), eq(outbound.status, "sent"), eq(outbound.via, via), sql`${outbound.createdAt} >= ${dayStart.toISOString()}`)),
+    // The platform cap protects reach.intro.sa; mail from people's own mailboxes doesn't count toward it.
+    database.select({ n: sql<number>`count(*)` }).from(outbound).where(and(eq(outbound.status, "sent"), eq(outbound.via, "intro"), sql`${outbound.createdAt} >= ${dayStart.toISOString()}`)),
     database.select({ body: outbound.body }).from(outbound).where(and(eq(outbound.accountId, accountId), eq(outbound.status, "sent"), eq(outbound.step, 0))).orderBy(sql`${outbound.createdAt} desc`).limit(30),
     database.select({ n: sql<number>`count(*)` }).from(outbound).where(and(eq(outbound.leadId, leadId), eq(outbound.status, "sent"))),
   ]);
@@ -1585,17 +1590,18 @@ const PAUSE_RATE = 0.1;
  * email keeps working.
  */
 export async function recordOutbound(
-  input: { accountId: string; leadId: string; toHash: string; step: number; subject: string; body: string; status: "sent" | "failed" | "refused"; failures?: string[]; error?: string },
+  input: { accountId: string; leadId: string; toHash: string; step: number; subject: string; body: string; status: "sent" | "failed" | "refused"; failures?: string[]; error?: string; via?: "intro" | "gmail" },
   database: Database = defaultDb,
 ): Promise<{ paused: boolean }> {
   const { variantHash } = await import("../gate");
-  await database.insert(outbound).values({ ...input, variantHash: variantHash(input.body), failures: input.failures ?? [], error: input.error?.slice(0, 300) ?? null });
-  if (input.status !== "failed") return { paused: false };
+  await database.insert(outbound).values({ ...input, via: input.via ?? "intro", variantHash: variantHash(input.body), failures: input.failures ?? [], error: input.error?.slice(0, 300) ?? null });
+  // Only reach.intro.sa's reputation is ours to protect; a failure in someone's own mailbox can't pause Intro.
+  if (input.status !== "failed" || (input.via ?? "intro") !== "intro") return { paused: false };
   const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
   const [r] = await database.select({
     failed: sql<number>`sum(case when ${outbound.status} = 'failed' then 1 else 0 end)`,
     total: sql<number>`sum(case when ${outbound.status} in ('sent','failed') then 1 else 0 end)`,
-  }).from(outbound).where(and(eq(outbound.accountId, input.accountId), sql`${outbound.createdAt} >= ${since}`));
+  }).from(outbound).where(and(eq(outbound.accountId, input.accountId), eq(outbound.via, "intro"), sql`${outbound.createdAt} >= ${since}`));
   const failed = Number(r?.failed ?? 0), total = Number(r?.total ?? 0);
   if (failed >= PAUSE_FAILURES && failed / Math.max(total, 1) >= PAUSE_RATE) {
     await commit(database, [
@@ -1605,6 +1611,40 @@ export async function recordOutbound(
     return { paused: true };
   }
   return { paused: false };
+}
+
+// ── Connected mailboxes (lib/gmail.ts) ───────────────────────
+
+export type MailConnection = typeof mailConnections.$inferSelect;
+
+export async function getMailConnection(accountId: string, database: Database = defaultDb): Promise<MailConnection | null> {
+  const [row] = await database.select().from(mailConnections).where(eq(mailConnections.accountId, accountId)).limit(1);
+  return row ?? null;
+}
+
+/** Connects (or reconnects) the account's mailbox; the refresh token arrives sealed. */
+export async function saveMailConnection(input: { accountId: string; email: string; name: string | null; refreshToken: string; scope: string }, database: Database = defaultDb): Promise<void> {
+  const at = nowIso();
+  await commit(database, [
+    database.insert(mailConnections).values({ ...input, provider: "google", status: "active", lastError: null, createdAt: at, updatedAt: at })
+      .onConflictDoUpdate({ target: mailConnections.accountId, set: { email: input.email, name: input.name, refreshToken: input.refreshToken, scope: input.scope, status: "active", lastError: null, updatedAt: at } }),
+    audit(database, "self", input.accountId, "mailbox.connected", input.email),
+  ]);
+}
+
+/** Google refused the token: keep the row so the UI can say "reconnect", stop using it. */
+export async function markMailConnectionBroken(accountId: string, error: string, database: Database = defaultDb): Promise<void> {
+  await database.update(mailConnections).set({ status: "error", lastError: error.slice(0, 300), updatedAt: nowIso() }).where(eq(mailConnections.accountId, accountId));
+}
+
+export async function deleteMailConnection(accountId: string, database: Database = defaultDb): Promise<MailConnection | null> {
+  const row = await getMailConnection(accountId, database);
+  if (!row) return null;
+  await commit(database, [
+    database.delete(mailConnections).where(eq(mailConnections.accountId, accountId)),
+    audit(database, "self", accountId, "mailbox.disconnected", row.email),
+  ]);
+  return row;
 }
 
 /** Adds an address to the do-not-contact list (opt-outs, complaints, hard bounces). */

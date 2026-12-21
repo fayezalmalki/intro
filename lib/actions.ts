@@ -588,6 +588,13 @@ export async function deleteAccountAction(formData: FormData): Promise<void> {
   if (String(formData.get("confirm") ?? "").trim().toLowerCase() !== account.email.toLowerCase()) {
     redirect(`/settings?lang=${lang}&confirm=1#delete`);
   }
+  // A connected mailbox: revoke Intro's access at Google before the row goes with the account.
+  const conn = await repo.getMailConnection(account.id);
+  if (conn) {
+    const [{ openToken, revoke }, { mailboxSecret }] = await Promise.all([import("./gmail"), import("./mailbox")]);
+    const token = await openToken(conn.refreshToken, mailboxSecret()).catch(() => null);
+    if (token) await revoke(token);
+  }
   await repo.deleteAccount(account.id);
   // The session row went with the user; drop the cookie too.
   const { cookies } = await import("next/headers");

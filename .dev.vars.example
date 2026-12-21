@@ -8,3 +8,7 @@ ANTHROPIC_API_KEY=
 # Optional — Google sign-in appears only when both are set.
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+# Optional — a separate OAuth client for "Send from your Gmail" (gmail.send). Falls back to
+# the sign-in client above. Its redirect URI is <BETTER_AUTH_URL>/api/mail/google/callback.
+GMAIL_CLIENT_ID=
+GMAIL_CLIENT_SECRET=
