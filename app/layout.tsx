@@ -44,7 +44,12 @@ const AZMX_FACE = `@font-face{font-family:"AzmX";src:url("/fonts/AzmXVariable.wo
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ar" dir="rtl" className={`${arabic.variable} ${latin.variable}`}>
-      {__HAS_AZMX__ && <head><style>{AZMX_FACE}</style></head>}
+      <head>
+        {__HAS_AZMX__ && <style>{AZMX_FACE}</style>}
+        {/* Fathom Analytics (site KWRTAILH). Cookie-free; follows client-side
+            navigations on its own and ignores localhost. */}
+        <script src="https://cdn.usefathom.com/script.js" data-site="KWRTAILH" defer />
+      </head>
       <body style={{ fontFamily: "var(--font-arabic), system-ui, sans-serif" }}>
         {children}
       </body>
