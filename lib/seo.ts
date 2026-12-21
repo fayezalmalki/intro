@@ -18,6 +18,32 @@ export const PRIVATE_PATHS = [
   "/welcome", "/activate", "/unlock", "/start", "/resume", "/login", "/signout", "/optout", "/v2", "/ar/v2",
 ];
 
+/**
+ * Pages whose two languages share a path and differ by ?lang=. Each language
+ * gets its own canonical URL, so Google indexes both instead of folding the
+ * second into the first; the sitemap lists exactly these URLs.
+ */
+export function langPair(path: string, base: "en" | "ar") {
+  const other = base === "en" ? "ar" : "en";
+  const urls = { [base]: `${SITE}${path}`, [other]: `${SITE}${path}?lang=${other}` } as Record<"en" | "ar", string>;
+  return { urls, alternates: (lang: "en" | "ar") => ({ canonical: urls[lang], languages: { en: urls.en, ar: urls.ar, "x-default": urls[base] } }) };
+}
+
+export const GTM_URLS = langPair("/gtm", "en");
+export const PRIVACY_URLS = langPair("/privacy", "ar");
+export const TERMS_URLS = langPair("/terms", "ar");
+
+/** JSON-LD for the front door: who we are and the site. */
+export function siteJsonLd(locale: "ar" | "en") {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "Organization", "@id": `${SITE}/#org`, name: "Intro", alternateName: "انترو", url: SITE, logo: `${SITE}/brand/wordmark-en.png`, email: "hello@intro.sa", areaServed: "SA" },
+      { "@type": "WebSite", "@id": `${SITE}/#site`, url: SITE, name: "Intro", alternateName: "انترو", inLanguage: locale, publisher: { "@id": `${SITE}/#org` } },
+    ],
+  };
+}
+
 /** JSON-LD for the landing: who we are, the product and its prices, and the FAQ shown on the page. */
 export function landingJsonLd(input: { locale: "ar" | "en"; url: string; name: string; description: string; faq: { q: string; a: string }[]; packs: { name: string; sar: number; credits: number }[] }) {
   const org = { "@type": "Organization", "@id": `${SITE}/#org`, name: "Intro", alternateName: "انترو", url: SITE, logo: `${SITE}/brand/wordmark-en.png`, email: "hello@intro.sa", areaServed: "SA" };
