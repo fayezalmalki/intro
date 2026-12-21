@@ -1,6 +1,6 @@
 import { CampaignShowcase } from "./CampaignShowcase";
 import { Geist, Inter_Tight } from "next/font/google";
-import { PACKAGES } from "@/lib/billing/packages";
+import { PACKAGES, checkoutHref } from "@/lib/billing/packages";
 import type { Pitch as PitchCopy } from "@/lib/site/pitch";
 import { Illustration, type IllustrationKind } from "./Illustration";
 import { PitchSearch } from "./PitchSearch";
@@ -375,10 +375,11 @@ function Pricing({ t }: { t: PitchCopy }) {
                   </span>
                   <span className="display font-display text-[34px] font-medium tracking-[-1px] text-ink">{k.sar} <span className="text-[15px] font-normal text-muted">{p.currency}</span></span>
                   <span className="text-[13.5px] text-muted">{p.perCredits(k.credits)}</span>
+                  <a href={checkoutHref(k.id, t.locale)} data-testid={`about-buy-${k.id}`} className="mt-2 inline-flex items-center gap-1.5 text-[14px] font-medium text-brand hover:underline">{p.buy}<Icon name="arrow-right" size={13} flip={t.locale === "ar"} /></a>
                 </li>
               ))}
             </ul>
-            <p className="text-[13px] text-subtle">{p.note}</p>
+            <p className="text-[13px] text-subtle">{p.note} <a href={t.locale === "ar" ? "/ar/pricing" : "/pricing"} className="font-medium text-brand hover:underline">{p.compare}</a></p>
           </div>
         </div>
       </Container>
