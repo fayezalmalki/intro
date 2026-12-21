@@ -62,7 +62,7 @@ export function PricingPage({ t, signedIn }: { t: PricingCopy; signedIn: boolean
                 <h2 className="text-[17px] font-semibold">{t.custom.name}</h2>
                 <span className="font-display text-[34px] leading-[44px] font-medium tracking-[-1px] rtl:tracking-normal">{t.custom.price}</span>
                 <p className="text-[14.5px] leading-[22px] text-white/80 rtl:leading-[25px]">{t.custom.fit}</p>
-                <PillLink href="mailto:hello@intro.sa?subject=Intro%20team%20credits" variant="light" className="h-11 px-5">{t.custom.cta}<Icon name="mail" size={14} /></PillLink>
+                <PillLink href="mailto:hello@intro.sa?subject=Intro%20custom%20credits" variant="light" className="h-11 px-5">{t.custom.cta}<Icon name="mail" size={14} /></PillLink>
                 <ul className="flex flex-col gap-2.5 border-t border-white/15 pt-4">
                   {t.custom.items.map((f) => (
                     <li key={f} className="flex gap-2.5 text-[14px] leading-[21px] text-white/85 rtl:leading-[24px]"><Icon name="check" size={15} className="mt-[3px] shrink-0" />{f}</li>
