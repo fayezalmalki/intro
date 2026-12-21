@@ -31,6 +31,7 @@ const DELTA: Record<LedgerReason, number> = {
   refund_search: 1,
   request: -5,
   refund_request: 5,
+  expire: -1,
 };
 
 /**
