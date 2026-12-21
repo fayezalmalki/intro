@@ -127,6 +127,13 @@
       "when": 1797818343065,
       "tag": "0017_lead_lists",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797832128491,
+      "tag": "0018_place_pages",
+      "breakpoints": true
     }
   ]
 }
