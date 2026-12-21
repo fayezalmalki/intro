@@ -117,7 +117,7 @@ export const TOOLS_PAGE = {
       unlock: (n: number) => (n > 0 ? `شوف الـ${n} كلهم واكشف التواصل` : "اكشف التواصل"),
       plan: "افتح الخطة", founded: "التأسيس", size: "الحجم", close: "إغلاق", openApp: "افتحها في التطبيق",
       share: "شارك", copy: "انسخ الرابط", copied: "تم النسخ", postX: "انشر على X",
-      reviews: (n: number) => `${n.toLocaleString("ar-SA")} تقييم`, website: "الموقع", map: "الخريطة",
+      reviews: (n: number) => `${n.toLocaleString("en")} تقييم`, website: "الموقع", map: "الخريطة",
       saveAll: (n: number) => `احفظ الـ${n} في العملاء`, saving: "نحفظ…", saved: (n: number) => `انحفظت ${n} في عملائك`, openLeads: "افتح العملاء", saveFail: "ما قدرنا نحفظ. جرّب مرة ثانية.",
       placesCta: "اعرف مين يقرّر فيها", placesSeed: (q: string) => `طلّع لي المالك أو صاحب القرار في كل مكان من هالأماكن: ${q}. واكتب رسالة تعريف لكل واحد.`,
     },
@@ -137,7 +137,7 @@ export const RESULT_PAGE = {
   },
   ar: {
     heading: { people: (q: string) => `مين في منصب «${q}» في السعودية`, company: (q: string) => `${q} كما قرأها انترو`, similar: (q: string) => `شركات تشبه ${q} في السعودية` },
-    eyebrow: "نتيجة مشتركة", updated: "آخر تحديث", total: (n: number) => `${n.toLocaleString("ar-SA")} نتيجة`,
+    eyebrow: "نتيجة مشتركة", updated: "آخر تحديث", total: (n: number) => `${n.toLocaleString("en")} نتيجة`,
     yours: "جرّبها بنفسك", yoursSub: "مجانية وبدون حساب. كل الأدوات تشتغل مباشرة على intro.sa.", allTools: "كل الأدوات",
     post: (heading: string) => `${heading}. مجانًا على intro.sa وبدون حساب:`,
     gone: "هالنتيجة ما عادت موجودة. شغّلها مرة ثانية، مجانًا.",

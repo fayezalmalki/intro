@@ -17,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...pair({ en: `${SITE}/`, ar: `${SITE}/ar` }, 1, "weekly"),
     ...pair({ en: `${SITE}/about`, ar: `${SITE}/ar/about` }, 0.9, "monthly"),
     ...pair({ en: `${SITE}/pricing`, ar: `${SITE}/ar/pricing` }, 0.8, "monthly"),
+    ...pair({ en: `${SITE}/examples`, ar: `${SITE}/ar/examples` }, 0.8, "monthly"),
     ...pair(GTM_URLS.urls, 0.8, "monthly"),
     ...pair(PRIVACY_URLS.urls, 0.2, "yearly", PRIVACY_URLS.urls.ar),
     ...pair(TERMS_URLS.urls, 0.2, "yearly", TERMS_URLS.urls.ar),

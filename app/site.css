@@ -98,6 +98,11 @@
 
 /* Display headings: tight in English; Plex Arabic wants air and no tracking. */
 .site[data-dir="rtl"] .display { letter-spacing: 0 !important; line-height: 1.3 !important; }
+/* Small mono labels ("See it run", "You sell", "Live · Free") are Geist Mono
+   with wide tracking. Geist Mono has no Arabic, so on Arabic pages the browser
+   fell back to a system font, and the tracking pulled the letters apart.
+   On Arabic pages they use the Arabic face, untracked. */
+.site[data-dir="rtl"] .font-mono { font-family: var(--font-ar); letter-spacing: 0 !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .site *, .site ::before, .site ::after {
