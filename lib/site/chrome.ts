@@ -39,6 +39,7 @@ export function chrome(lang: ChromeLang): ChromeCopy {
   const tools: ChromeLink[] = ar
     ? [
         { key: "gtm", label: "خطة دخول السوق", href: `/gtm?${q}`, hint: "من موقع الشركة: مين يشتري منها ومين يقرر" },
+        { key: "examples", label: "100 مثال جاهز", href: "/ar/examples", hint: "ابحث واختر، وتشتغل بضغطة" },
         { key: "places", label: "لقّ الأماكن", href: `${home}#places`, hint: "مقاهي، عيادات، محلات على الخريطة" },
         { key: "people", label: "مين في هالمنصب", href: `${home}#people`, hint: "أصحاب القرار في الشركات السعودية" },
         { key: "company", label: "اقرأ شركة", href: `${home}#company`, hint: "وش تسوي، وحجمها، والناس اللي في القمة" },
@@ -46,6 +47,7 @@ export function chrome(lang: ChromeLang): ChromeCopy {
       ]
     : [
         { key: "gtm", label: "Go-to-market plan", href: `/gtm?${q}`, hint: "From a website: who buys, and who decides" },
+        { key: "examples", label: "100 ready examples", href: "/examples", hint: "Search, pick one, run it in a click" },
         { key: "places", label: "Find places", href: `${home}#places`, hint: "Cafés, clinics, shops on a map" },
         { key: "people", label: "Who holds this role", href: `${home}#people`, hint: "Decision makers at Saudi companies" },
         { key: "company", label: "Read a company", href: `${home}#company`, hint: "What it does, its size, the people at the top" },
@@ -107,7 +109,7 @@ export function chrome(lang: ChromeLang): ChromeCopy {
       promises: ar
         ? ["ما يطلع أي إيميل باسمك إلا برسالة توافق عليها", "إذا البحث ما لقى أحد، يرجع لك الرصيد", "الأسعار بالريال، والدفع بمدى أو البطاقة"]
         : ["No email goes out in your name unless you approve it", "If a search finds no one, the credit comes back", "Prices in Saudi riyals, pay with mada or card"],
-      rights: ar ? "© ٢٠٢٦ انترو (intro.sa). جميع الحقوق محفوظة." : "© 2026 Intro (intro.sa). All rights reserved.",
+      rights: ar ? "© 2026 انترو (intro.sa). جميع الحقوق محفوظة." : "© 2026 Intro (intro.sa). All rights reserved.",
       pay: ar ? "طرق الدفع المقبولة" : "Accepted payment methods",
     },
   };

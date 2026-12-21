@@ -1,5 +1,8 @@
 import { TOOLS, TOOLS_PAGE, type ToolLang } from "@/lib/site/tools";
 import { FLOWS_PAGE } from "@/lib/site/flows";
+import { EXAMPLES, EXAMPLES_PAGE, STARTER_IDS } from "@/lib/site/examples";
+import { ExampleCard } from "./Examples";
+import { Icon } from "./ui";
 import { CampaignShowcase } from "./CampaignShowcase";
 import { Flows } from "./Flows";
 import { ToolBox } from "./ToolBox";
@@ -24,6 +27,17 @@ export function Tools({ lang, signedIn }: { lang: ToolLang; signedIn: boolean })
       </section>
 
       <Flows lang={lang} />
+
+      {/* Generic starters: one click runs a real tool, prefilled; the full list is at /examples. */}
+      <section aria-labelledby="starters-h" className="mb-16 sm:mb-20" data-testid="starters">
+        <h2 id="starters-h" className="display font-display mb-4 text-[22px] leading-[1.2] font-medium tracking-[-0.5px] text-ink sm:text-[24px]">{EXAMPLES_PAGE[lang].starters}</h2>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {STARTER_IDS.map((id) => EXAMPLES.find((e) => e.id === id)!).map((e) => <li key={e.id}><ExampleCard e={e} lang={lang} /></li>)}
+        </ul>
+        <a href={lang === "ar" ? "/ar/examples" : "/examples"} data-testid="examples-link" className="mt-5 inline-flex h-11 items-center gap-1.5 rounded-full px-5 text-[14.5px] font-medium text-white" style={{ background: "#1d3d33" }}>
+          {EXAMPLES_PAGE[lang].seeAll}<Icon name="arrow-right" size={14} flip={lang === "ar"} />
+        </a>
+      </section>
 
       <CampaignShowcase lang={lang} />
 

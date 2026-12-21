@@ -74,6 +74,16 @@ export function ToolBox({ tool, lang, signedIn, wide }: { tool: Tool; lang: Tool
     return () => window.removeEventListener(RUN_EVENT, on);
   }, [tool.slug, tool.kind]);
 
+  // An example linked here (/?run=places&q=…, lib/site/examples.ts): run it on arrival.
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const text = p.get("q")?.trim();
+    if (p.get("run") !== tool.slug || !text || tool.kind === "gtm") return;
+    setQ(text);
+    void askRef.current(text);
+    box.current?.scrollIntoView({ block: "start" });
+  }, [tool.slug, tool.kind]);
+
   async function ask(q: string) {
     if (!q.trim() || busy) return;
     setBusy(true); setResult(null); setAsked(q.trim());

@@ -207,7 +207,7 @@ export function CampaignBuilder({
                   {what && <span className="text-[12.5px] text-muted">{what}</span>}
                   <span className="text-[12.5px] text-subtle">
                     {L(`${l.companies} companies kept`, `${l.companies} شركة محفوظة`)}
-                    {l.expected ? L(` · about ${l.expected.toLocaleString("en")} fit`, ` · تقريبًا ${l.expected.toLocaleString("ar-SA")} تناسب`) : ""}
+                    {l.expected ? L(` · about ${l.expected.toLocaleString("en")} fit`, ` · تقريبًا ${l.expected.toLocaleString("en")} تناسب`) : ""}
                   </span>
                   <span className="mt-2 flex gap-2">
                     <a href={`/campaigns?${new URLSearchParams({ list: l.id, lang })}`} className="h-8 rounded-full bg-surface px-3 text-[13px] leading-8 font-medium text-brand hover:bg-mint">{L("Open", "افتح")}</a>
@@ -391,8 +391,8 @@ function CountLine({ lang, goal, n }: { lang: Lang; goal: CampaignGoal; n?: numb
   if (n === undefined) return null;
   const L = (en: string, ar: string) => (lang === "ar" ? ar : en);
   const text = goal.query.places
-    ? n ? L(`${n.toLocaleString("en")} places found so far · more on Google Maps`, `${n.toLocaleString("ar-SA")} نشاط حتى الآن · والمزيد من خرائط Google`) : L("Found live on Google Maps, by city", "نجيبها مباشرة من خرائط Google حسب المدينة")
-    : L(`${n.toLocaleString("en")} companies ready`, `${n.toLocaleString("ar-SA")} شركة جاهزة`);
+    ? n ? L(`${n.toLocaleString("en")} places found so far · more on Google Maps`, `${n.toLocaleString("en")} نشاط حتى الآن · والمزيد من خرائط Google`) : L("Found live on Google Maps, by city", "نجيبها مباشرة من خرائط Google حسب المدينة")
+    : L(`${n.toLocaleString("en")} companies ready`, `${n.toLocaleString("en")} شركة جاهزة`);
   return <span className="mt-1 text-[12.5px] font-medium text-ink-2" data-count={n}>{text}</span>;
 }
 
@@ -455,7 +455,7 @@ function CompanyStep({
           <h2 className="text-[20px] font-medium text-ink">{lang === "ar" ? goal.ar : goal.en}</h2>
           <p className="mt-1 text-[14px] text-muted">
             {L(`${targets.total} companies fit · ${picked.size} picked`, `${targets.total} شركة تناسب · اخترت ${picked.size}`)}
-            {expected ? L(` · about ${expected.toLocaleString("en")} fit in all`, ` · تقريبًا ${expected.toLocaleString("ar-SA")} تناسب إجمالًا`) : ""}
+            {expected ? L(` · about ${expected.toLocaleString("en")} fit in all`, ` · تقريبًا ${expected.toLocaleString("en")} تناسب إجمالًا`) : ""}
           </p>
           {cityFiltered && targets.unknownCity ? (
             <p className="mt-1 text-[12.5px] text-subtle">{L(`${targets.unknownCity} more fit but we don't know their city yet. Find more below to fill in cities.`, `${targets.unknownCity} شركة ثانية تناسب لكن ما نعرف مدينتها بعد. ابحث عن المزيد تحت لتكتمل المدن.`)}</p>
