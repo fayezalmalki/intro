@@ -7,7 +7,7 @@ import { pickLang } from "@/components/site/AuthShell";
 import { Icon, cx } from "@/components/site/ui";
 import { buyCredits } from "@/lib/actions";
 import { moyasarIsLive, moyasarKey } from "@/lib/billing/moyasar";
-import { LIVE_TEST_PACK, PACKAGES } from "@/lib/billing/packages";
+import { LIVE_TEST_PACK, PACKAGES, packFeatures } from "@/lib/billing/packages";
 import * as repo from "@/lib/db/repo";
 import { pageAccount } from "@/lib/session";
 
@@ -151,6 +151,12 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                     <span className="text-[14px] text-ink-2">{t.per(p.credits)}</span>
                     <span className="text-[12.5px] text-subtle">{t.unit(p.sar, p.credits)}</span>
                   </div>
+                  <p className="text-[13.5px] text-ink-2">{p.fit[lang]}</p>
+                  <ul className="flex flex-col gap-2">
+                    {packFeatures(p, lang).slice(1).map((f) => (
+                      <li key={f} className="flex gap-2 text-[13px] leading-[19px] text-muted rtl:leading-[22px]"><Icon name="check" size={13} className="mt-[3px] shrink-0 text-brand" />{f}</li>
+                    ))}
+                  </ul>
                   <span className="flex-1" />
                   <form action={buyCredits}>
                     <input type="hidden" name="package" value={p.id} />
