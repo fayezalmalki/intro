@@ -606,3 +606,19 @@ export const companyCache = sqliteTable("company_cache", {
   primaryKey({ columns: [t.domain, t.market] }),
   index("company_cache_market_sector_idx").on(t.market, t.sector),
 ]);
+
+// ── Directory pages ────────────────────────────────────────────
+
+/**
+ * The places behind a directory page ("Cafés in Riyadh", lib/site/place-pages.ts),
+ * one row per city, category and language. Built overnight, read by the page.
+ * Business facts only: name, area, rating, website, map link.
+ */
+export const placePages = sqliteTable("place_pages", {
+  city: text("city").notNull(),
+  category: text("category").notNull(),
+  lang: text("lang").$type<"ar" | "en">().notNull(),
+  places: text("places", { mode: "json" }).$type<unknown[]>().notNull(),
+  count: integer("count").notNull().default(0),
+  builtAt: isoNow("built_at"),
+}, (t) => [primaryKey({ columns: [t.city, t.category, t.lang] })]);
