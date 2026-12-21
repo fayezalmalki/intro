@@ -1393,7 +1393,7 @@ export type LeadAction = "sent" | "replied" | "meeting" | "closed" | "reopen";
  * follow-ups. Returns the updated lead, or null if it isn't theirs.
  */
 export async function updateLeadStage(
-  accountId: string, leadId: string, action: LeadAction, database: Database = defaultDb,
+  accountId: string, leadId: string, action: LeadAction, database: Database = defaultDb, channel: "email" | "whatsapp" = "email",
 ): Promise<LeadRow | null> {
   const lead = await getLead(accountId, leadId, database);
   if (!lead) return null;
@@ -1416,7 +1416,12 @@ export async function updateLeadStage(
   await commit(database, [
     database.update(leads).set(set).where(and(eq(leads.id, leadId), eq(leads.accountId, accountId))),
     audit(database, accountId, `lead:${leadId}`, `lead.${action}`),
-    database.insert(leadActivity).values({ leadId, accountId, kind: action === "sent" ? "email" : "stage", body: action === "sent" ? (lead.contactedAt ? "follow-up" : "first message") : `${lead.stage}→${set.stage ?? lead.stage}`, at: iso }),
+    database.insert(leadActivity).values({
+      leadId, accountId,
+      kind: action !== "sent" ? "stage" : channel === "whatsapp" ? "message" : "email",
+      body: action === "sent" ? `${channel === "whatsapp" ? "WhatsApp · " : ""}${lead.contactedAt ? "follow-up" : "first message"}` : `${lead.stage}→${set.stage ?? lead.stage}`,
+      at: iso,
+    }),
   ]);
   return getLead(accountId, leadId, database);
 }
