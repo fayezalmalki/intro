@@ -10,7 +10,8 @@ import { MARKETS, type Market } from "./markets";
 import { FakeSearch } from "./fake";
 import { chargeThroughGate } from "../charge";
 import { sectorKeyOf } from "../campaigns/directory";
-import { apolloFilters, cleanTargeting, isEmptyTargeting, type Targeting } from "../campaigns/targeting";
+import { apolloFilters, cityMatches, cleanTargeting, isEmptyTargeting, type Targeting } from "../campaigns/targeting";
+import { CITIES } from "../campaigns/goals";
 
 /** One credit per search, through the account's AccountGate (no races on the last credit). */
 const chargeSearch = (accountId: string, ref: string) => chargeThroughGate({ accountId, reason: "search", ref });
@@ -165,23 +166,41 @@ const withSeniority = (people: FoundPerson[]): PersonResult[] =>
  * list is Saudi.
  */
 export async function searchCompaniesTargeted(
-  accountId: string, input: { targeting: Targeting; keywords?: string; market: Market; page?: number }, trail?: Outcome[],
+  accountId: string, input: { targeting: Targeting; keywords?: string; market: Market; page?: number; charge?: boolean }, trail?: Outcome[],
 ): Promise<{ companies: Company[]; total: number }> {
   const targeting = cleanTargeting(input.targeting);
   const keywords = clean(input.keywords).split(/[,،]/).map((k) => k.trim().toLowerCase()).filter((k) => k.length >= 2 && !hasArabic(k)).slice(0, 10);
   if (isEmptyTargeting(targeting) && !keywords.length) throw new SearchError("bad_query", "a city, sector, size or keywords");
-  const f = apolloFilters(targeting, MARKETS[input.market].location);
-  const query = { locations: f.locations, sizes: f.sizes, tags: [...f.tags, ...keywords], perPage: 50, page: Math.max(1, Math.min(input.page ?? 1, 20)) };
+  // One search per city: the answer doesn't say which city a company is in,
+  // so each result is tagged with the city it was searched for. No city: the
+  // whole market. At most four cities a time, to stay inside the daily budget.
+  const cities: (string | undefined)[] = targeting.cities?.length ? targeting.cities.slice(0, MAX_CITIES_PER_SEARCH) : [undefined];
+  const page = Math.max(1, Math.min(input.page ?? 1, 20));
+  const companies: Company[] = [];
   let total = 0;
-  const found = (await run<Company>(accountId, "companies", { targeting, keywords, market: input.market, page: query.page }, async (s, o) => {
-    if (!s.searchCompaniesByFilters) throw new SearchError("unavailable", "targeted company search");
-    const r = await s.searchCompaniesByFilters(query, o);
-    total = r.total ?? r.value.length;
-    return r;
-  }, (v) => (v as Company[]).length, { providerQuery: { targeted: query }, trail })) as Company[];
-  if (found.length) await cacheSearchCompanies(found, input.market, targeting.sectors?.length === 1 ? targeting.sectors[0] : undefined);
-  return { companies: found, total: Math.max(total, found.length) };
+  for (const [i, cityId] of cities.entries()) {
+    const one: Targeting = { ...targeting, cities: cityId ? [cityId] : undefined };
+    const f = apolloFilters(one, MARKETS[input.market].location);
+    const query = { locations: f.locations, sizes: f.sizes, tags: [...f.tags, ...keywords], perPage: 50, page };
+    let n = 0;
+    const found = (await run<Company>(accountId, "companies", { targeting: one, keywords, market: input.market, page }, async (s, o) => {
+      if (!s.searchCompaniesByFilters) throw new SearchError("unavailable", "targeted company search");
+      const r = await s.searchCompaniesByFilters(query, o);
+      n = r.total ?? r.value.length;
+      return r;
+      // One credit for the whole action: the first city pays, the rest ride along.
+    }, (v) => (v as Company[]).length, { providerQuery: { targeted: query }, trail, charge: (input.charge ?? true) && i === 0 })) as Company[];
+    const city = cityId ? CITIES.find((c) => c.id === cityId)?.en : undefined;
+    const tagged = found.map((c) => (city && !cityMatches(c.city, [cityId!]) ? { ...c, city } : c));
+    companies.push(...tagged);
+    total += Math.max(n, found.length);
+  }
+  if (companies.length) await cacheSearchCompanies(companies, input.market, targeting.sectors?.length === 1 ? targeting.sectors[0] : undefined);
+  return { companies, total };
 }
+
+/** Cities one "find more" searches at most (one treg call each). */
+export const MAX_CITIES_PER_SEARCH = 4;
 
 export async function searchCompanies(accountId: string, input: { sector?: string; keywords?: string; name?: string; market: Market; cities?: string[]; sizes?: string[] }, trail?: Outcome[]) {
   // A city or a size needs the filtered search; the sector and keywords ride along.

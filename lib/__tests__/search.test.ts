@@ -5,7 +5,7 @@ import * as repo from "../db/repo";
 import { accounts, authUsers, leads, ledger, pipelineItems, pipelines, searchLog } from "../db/schema";
 import type { Database } from "../db";
 import type { Brief } from "../types";
-import { DAILY_SEARCHES, SearchError, cacheKey, searchCompanies, searchPeople, summarize, type Outcome } from "../search/service";
+import { DAILY_SEARCHES, SearchError, cacheKey, searchCompanies, searchCompaniesTargeted, searchPeople, summarize, type Outcome } from "../search/service";
 import { openerFor } from "../search/opener";
 import { verdictOf } from "../sourcing/treg";
 import { presetHref } from "../search/presets";
@@ -129,6 +129,21 @@ describe("credits for searches", () => {
     await repo.grantWelcomeCredits(accountId, db);
     await searchCompanies(accountId, { sector: "Insurance", market: "SA" });
     expect(await repo.creditBalance(accountId, db)).toBe(repo.WELCOME_CREDITS - 1);
+  });
+
+  it("searches each picked city once, tags results with it, and charges one credit for all", async () => {
+    await repo.grantWelcomeCredits(accountId, db);
+    const r = await searchCompaniesTargeted(accountId, { targeting: { cities: ["madinah", "jeddah"] }, market: "SA" });
+    expect(new Set(r.companies.map((c) => c.city))).toEqual(new Set(["Madinah", "Jeddah"]));
+    expect(await repo.creditBalance(accountId, db)).toBe(repo.WELCOME_CREDITS - 1);
+    const cached = await repo.cachedCompanies("SA", 50, db);
+    expect(cached.every((c) => c.city === "Madinah" || c.city === "Jeddah")).toBe(true);
+  });
+
+  it("looks a city up for free when the page asks by itself", async () => {
+    await repo.grantWelcomeCredits(accountId, db);
+    await searchCompaniesTargeted(accountId, { targeting: { cities: ["tabuk"] }, market: "SA", charge: false });
+    expect(await repo.creditBalance(accountId, db)).toBe(repo.WELCOME_CREDITS);
   });
 
   it("refunds a search's credit when the refund is recorded", async () => {
