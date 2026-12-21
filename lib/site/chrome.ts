@@ -39,12 +39,14 @@ export function chrome(lang: ChromeLang): ChromeCopy {
   const tools: ChromeLink[] = ar
     ? [
         { key: "gtm", label: "خطة دخول السوق", href: `/gtm?${q}`, hint: "من موقع الشركة: مين يشتري منها ومين يقرر" },
+        { key: "places", label: "لقّ الأماكن", href: `${home}#places`, hint: "مقاهي، عيادات، محلات على الخريطة" },
         { key: "people", label: "مين في هالمنصب", href: `${home}#people`, hint: "أصحاب القرار في الشركات السعودية" },
         { key: "company", label: "اقرأ شركة", href: `${home}#company`, hint: "وش تسوي، وحجمها، والناس اللي في القمة" },
         { key: "similar", label: "شركات تشبهها", href: `${home}#similar`, hint: "موقع واحد، والشركات الشبيهة في السعودية" },
       ]
     : [
         { key: "gtm", label: "Go-to-market plan", href: `/gtm?${q}`, hint: "From a website: who buys, and who decides" },
+        { key: "places", label: "Find places", href: `${home}#places`, hint: "Cafés, clinics, shops on a map" },
         { key: "people", label: "Who holds this role", href: `${home}#people`, hint: "Decision makers at Saudi companies" },
         { key: "company", label: "Read a company", href: `${home}#company`, hint: "What it does, its size, the people at the top" },
         { key: "similar", label: "Companies like this", href: `${home}#similar`, hint: "One website in, Saudi lookalikes out" },
