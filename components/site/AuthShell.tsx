@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Geist, Inter_Tight } from "next/font/google";
-import { Wordmark, cx } from "./ui";
+import { BrandBadge, cx } from "./ui";
 import "../../app/site.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
@@ -39,7 +39,7 @@ export function AuthShell({
   return (
     <div lang={lang} dir={rtl ? "rtl" : "ltr"} data-dir={rtl ? "rtl" : "ltr"} className={`site ${geist.variable} ${interTight.variable} min-h-dvh bg-surface-3`}>
       <header className="mx-auto flex h-[72px] w-full max-w-[1152px] items-center justify-between px-4 sm:px-6">
-        <a href={rtl ? "/ar" : "/"} aria-label="Intro"><Wordmark lang={lang} /></a>
+        <a href={rtl ? "/ar" : "/"} aria-label="Intro"><BrandBadge lang={lang} /></a>
         <a href={switchHref} lang={rtl ? "en" : "ar"} className={cx("text-[14px] font-medium text-muted hover:text-ink", rtl ? "font-latin" : "font-ar")}>
           {rtl ? "English" : "العربية"}
         </a>
@@ -87,7 +87,7 @@ const SPLIT = {
       { i: "ف", name: "فيصل ال***ي", role: "المدير المالي، لين", tag: "صاحب قرار" },
       { i: "س", name: "سارة ال***ر", role: "رئيسة المبيعات، فودكس", tag: "يوظّفون الحين" },
     ],
-    foot: "معاينة مجانية بدون حساب، و20 رصيد هدية عند التسجيل.",
+    foot: "معاينة مجانية بدون حساب، و٢٠ رصيد هدية عند التسجيل.",
   },
 };
 
@@ -102,7 +102,7 @@ export function AuthSplit({ lang, switchHref, children }: { lang: Lang; switchHr
   return (
     <div lang={lang} dir={rtl ? "rtl" : "ltr"} data-dir={rtl ? "rtl" : "ltr"} className={`site ${geist.variable} ${interTight.variable} grid min-h-dvh bg-surface-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]`}>
       <aside className="relative hidden flex-col justify-end gap-8 overflow-hidden bg-brand p-12 text-white lg:flex xl:p-16">
-        <a href={rtl ? "/ar" : "/"} aria-label="Intro" className="absolute top-10 start-12 xl:start-16"><Wordmark lang={lang} tone="paper" /></a>
+        <a href={rtl ? "/ar" : "/"} aria-label="Intro" className="absolute top-10 start-12 xl:start-16"><BrandBadge lang={lang} tone="dark" /></a>
         <h2 className="display font-display text-[44px] leading-[1.08] font-medium tracking-[-1.2px] text-white xl:text-[52px]">
           {s.headline[0]}<br />{s.headline[1]}
         </h2>
@@ -123,7 +123,7 @@ export function AuthSplit({ lang, switchHref, children }: { lang: Lang; switchHr
       </aside>
       <div className="flex min-h-dvh flex-col">
         <header className="flex h-[72px] items-center justify-between px-4 sm:px-8">
-          <a href={rtl ? "/ar" : "/"} aria-label="Intro" className="lg:invisible"><Wordmark lang={lang} /></a>
+          <a href={rtl ? "/ar" : "/"} aria-label="Intro" className="lg:invisible"><BrandBadge lang={lang} /></a>
           <a href={switchHref} lang={rtl ? "en" : "ar"} className={cx("text-[14px] font-medium text-muted hover:text-ink", rtl ? "font-latin" : "font-ar")}>
             {rtl ? "English" : "العربية"}
           </a>

@@ -2,7 +2,8 @@
 
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { FLOWS, FLOWS_PAGE, type FlowVisual, type FlowsPageCopy } from "@/lib/site/flows";
-import type { ToolLang } from "@/lib/site/tools";
+import { TOOLS, type ToolLang } from "@/lib/site/tools";
+import { runTool } from "./ToolBox";
 import { Icon, cx } from "./ui";
 
 const STEP_MS = 5200;
@@ -43,6 +44,9 @@ export function Flows({ lang }: { lang: ToolLang }) {
   const pickFlow = (i: number) => { setFi(i); setSi(0); setPlaying(false); };
   const pickStep = (i: number) => { setSi(i); setPlaying(false); };
   const startUrl = `/start?${new URLSearchParams({ lang, to: "new", q: flow.seed })}`;
+  // A chip naming a live tool links to its box below, so each step leads to the tool that runs it.
+  const toolFor = (name: string) => TOOLS.find((x) => x.status === "live" && x.copy[lang].title === name);
+  const tryStep = () => { if (flow.tryTool) { setPlaying(false); runTool(flow.tryTool.slug, flow.tryTool.q); } };
 
   return (
     <section aria-labelledby="flows-h" className="mb-16 sm:mb-20" data-testid="flows">
@@ -71,8 +75,8 @@ export function Flows({ lang }: { lang: ToolLang }) {
         <div className="relative flex flex-col p-6 sm:p-8">
           <h3 className="display font-display text-[22px] leading-[1.2] font-medium tracking-[-0.5px] sm:text-[24px]">{flow.title}</h3>
           <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13.5px]">
-            <dt className="font-mono text-[10.5px] tracking-[0.16em] uppercase leading-[2]" style={{ color: MINT }}>{t.sellLabel}</dt><dd style={{ color: DIM }}>{flow.sell}</dd>
-            <dt className="font-mono text-[10.5px] tracking-[0.16em] uppercase leading-[2]" style={{ color: MINT }}>{t.toLabel}</dt><dd style={{ color: DIM }}>{flow.to}</dd>
+            <dt className="font-mono text-[10.5px] tracking-[0.16em] uppercase leading-[2]" style={{ color: MINT }}>{flow.sellLabel ?? t.sellLabel}</dt><dd style={{ color: DIM }}>{flow.sell}</dd>
+            <dt className="font-mono text-[10.5px] tracking-[0.16em] uppercase leading-[2]" style={{ color: MINT }}>{flow.toLabel ?? t.toLabel}</dt><dd style={{ color: DIM }}>{flow.to}</dd>
           </dl>
 
           <ol className="mt-6 flex flex-col">
@@ -82,18 +86,25 @@ export function Flows({ lang }: { lang: ToolLang }) {
                 <li key={s.label} className="relative">
                   <button type="button" onClick={() => pickStep(i)} aria-current={on ? "step" : undefined} data-testid={`flow-step-${i}`}
                     className="flex w-full cursor-pointer items-start gap-3 py-3 text-start" style={{ borderTop: `1px solid ${LINE}` }}>
-                    <span className="font-mono text-[11px] leading-[1.9] tabular-nums" style={{ color: on ? MINT : "rgba(244,244,241,0.4)" }}>{String(i + 1).padStart(2, "0")}</span>
+                    <span className="font-mono text-[11px] leading-[1.9] tabular-nums" style={{ color: on ? MINT : "rgba(244,244,241,0.55)" }}>{String(i + 1).padStart(2, "0")}</span>
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="flex items-center gap-2">
-                        <span className="text-[15.5px] font-medium" style={{ opacity: on ? 1 : 0.6 }}>{s.title}</span>
-                        <span className="font-mono text-[10px] tracking-[0.16em] uppercase" style={{ color: on ? MINT : "rgba(244,244,241,0.35)" }}>{s.label}</span>
+                        <span className="text-[15.5px] font-medium" style={{ opacity: on ? 1 : 0.72 }}>{s.title}</span>
+                        <span className="font-mono text-[10px] tracking-[0.16em] uppercase" style={{ color: on ? MINT : "rgba(244,244,241,0.55)" }}>{s.label}</span>
                       </span>
                       {on && (
                         <span className="mt-1.5 flex flex-col gap-2.5">
                           <span className="text-[13.5px] leading-[1.6] rtl:leading-[1.8]" style={{ color: DIM }}>{s.body}</span>
                           <span className="flex flex-wrap items-center gap-1.5">
                             <span className="font-mono text-[10px] tracking-[0.14em] uppercase" style={{ color: "rgba(244,244,241,0.45)" }}>{t.uses}</span>
-                            {s.uses.map((u) => <span key={u} className="rounded-full px-2.5 py-0.5 text-[12px]" style={{ background: "rgba(159,211,185,0.12)", color: MINT }}>{u}</span>)}
+                            {s.uses.map((u) => {
+                              const tool = toolFor(u);
+                              const chip = "rounded-full px-2.5 py-0.5 text-[12px]";
+                              const style = { background: "rgba(159,211,185,0.12)", color: MINT };
+                              return tool
+                                ? <a key={u} href={tool.kind === "gtm" ? `/gtm?lang=${lang}` : `#${tool.slug}`} className={cx(chip, "underline decoration-[rgba(159,211,185,0.4)] underline-offset-2 hover:decoration-current")} style={style}>{u}</a>
+                                : <span key={u} className={chip} style={style}>{u}</span>;
+                            })}
                           </span>
                         </span>
                       )}
@@ -106,14 +117,26 @@ export function Flows({ lang }: { lang: ToolLang }) {
           </ol>
 
           <div className="mt-auto flex flex-wrap items-center gap-3 pt-6">
-            <a href={startUrl} data-testid="flow-cta" className="flex h-11 items-center gap-1.5 rounded-[12px] px-4 text-[14.5px] font-medium" style={{ background: PAPER, color: "#141613" }}>
-              {t.cta}<Icon name="arrow-right" size={14} flip={lang === "ar"} />
-            </a>
+            {flow.tryTool ? (
+              <button type="button" onClick={tryStep} data-testid="flow-try" className="flex h-11 cursor-pointer items-center gap-1.5 rounded-[12px] px-4 text-[14.5px] font-medium" style={{ background: PAPER, color: "#141613" }}>
+                {t.tryStep}<Icon name="arrow-right" size={14} flip={lang === "ar"} />
+              </button>
+            ) : (
+              <a href={startUrl} data-testid="flow-cta" className="flex h-11 items-center gap-1.5 rounded-[12px] px-4 text-[14.5px] font-medium" style={{ background: PAPER, color: "#141613" }}>
+                {t.cta}<Icon name="arrow-right" size={14} flip={lang === "ar"} />
+              </a>
+            )}
             <button type="button" onClick={() => setPlaying(!playing)} className="flex h-11 cursor-pointer items-center gap-1.5 rounded-[12px] px-3 text-[13.5px]" style={{ color: DIM, outline: `1px solid ${LINE}` }} aria-pressed={!playing}>
               <Icon name={playing ? "timer" : "play"} size={14} />{playing ? t.pause : t.play}
             </button>
           </div>
-          <p className="mt-3 text-[12.5px]" style={{ color: "rgba(244,244,241,0.45)" }}>{flow.outcome}</p>
+          {flow.tryTool && (
+            <p className="mt-3 text-[13px]" style={{ color: DIM }}>
+              {t.tryHint} ·{" "}
+              <a href={startUrl} data-testid="flow-cta" className="underline underline-offset-2 hover:text-[#f4f4f1]">{t.whole}</a>
+            </p>
+          )}
+          <p className="mt-2 text-[12.5px]" style={{ color: "rgba(244,244,241,0.55)" }}>{flow.outcome}</p>
         </div>
 
         {/* What the step shows */}

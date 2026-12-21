@@ -14,6 +14,7 @@ import { ToolsShell } from "./ToolsShell";
  */
 export function Tools({ lang, signedIn }: { lang: ToolLang; signedIn: boolean }) {
   const t = TOOLS_PAGE[lang];
+  const live = TOOLS.filter((tool) => tool.status === "live");
   return (
     <ToolsShell lang={lang} signedIn={signedIn} current="tools">
       <section className="mb-10 flex max-w-[720px] flex-col gap-4 sm:mb-14">
@@ -31,7 +32,16 @@ export function Tools({ lang, signedIn }: { lang: ToolLang; signedIn: boolean })
         <p className="text-[15px] leading-[1.65]" style={{ color: "#5f5c54" }}>{FLOWS_PAGE[lang].toolsSub}</p>
       </div>
       <div className="grid grid-flow-row-dense gap-4 sm:grid-cols-2" data-testid="tools-grid">
-        {TOOLS.map((tool) => <ToolBox key={tool.slug} tool={tool} lang={lang} signedIn={signedIn} />)}
+        {live.map((tool, i) => <ToolBox key={tool.slug} tool={tool} lang={lang} signedIn={signedIn} wide={live.length % 2 === 1 && i === live.length - 1} />)}
+      </div>
+      {/* Tools still being built: one quiet line, not boxes that take a third of the grid. */}
+      <div className="mt-6 flex flex-col gap-2 text-[14px] leading-[1.6]" style={{ color: "#5f5c54" }} data-testid="tools-soon">
+        <span className="font-mono text-[11px] tracking-[0.18em] uppercase">{t.soon}</span>
+        <ul className="flex flex-col gap-1">
+          {TOOLS.filter((tool) => tool.status === "soon").map((tool) => (
+            <li key={tool.slug}><span className="font-medium text-ink">{tool.copy[lang].title}</span> · {tool.copy[lang].desc}</li>
+          ))}
+        </ul>
       </div>
     </ToolsShell>
   );

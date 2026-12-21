@@ -1,5 +1,5 @@
 import type { DirectoryCompany, SizeBand } from "./directory";
-import type { CampaignGoal } from "./goals";
+import { CITIES, type CampaignGoal } from "./goals";
 
 const SIZE_RANK: Record<SizeBand, number> = { large: 0, mid: 1, small: 2, unknown: 3 };
 
@@ -9,7 +9,18 @@ export interface TargetResult {
   total: number;
 }
 
-const norm = (v: string) => v.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/**
+ * Lowercase, punctuation to spaces, and the Arabic letters spelled more than
+ * one way folded together (ة/ه, أ/إ/آ/ا, ى/ي), so "قهوة" and "قهوه" match.
+ */
+/** The Arabic name of a CITIES city given in English ("Riyadh" → "الرياض"). */
+const cityAr = (en: string) => CITIES.find((c) => c.en.toLowerCase() === en.toLowerCase())?.ar ?? en;
+
+const norm = (v: string) =>
+  v.toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /**
  * The companies for a goal, best first. A filter over the directory and a
@@ -23,7 +34,7 @@ export function findTargets(all: DirectoryCompany[], goal: CampaignGoal, opts: {
   const sectors = new Set(q.sectors ?? []);
   const kinds = new Set(q.kinds ?? []);
   const sizes = new Set(q.sizes ?? []);
-  const placeWords = q.places ? [norm(q.places.en), norm(q.places.ar)].flatMap((w) => w.split(" ")).filter((w) => w.length >= 3) : [];
+  const placeWords = q.places ? q.places.match.map(norm) : [];
   const city = opts.city ? norm(opts.city) : "";
 
   const matches = all.filter((c) => {
@@ -31,7 +42,7 @@ export function findTargets(all: DirectoryCompany[], goal: CampaignGoal, opts: {
       if (c.source !== "places") return false;
       const text = norm(`${c.category ?? ""} ${c.name}`);
       if (!placeWords.some((w) => text.includes(w))) return false;
-      if (city && !norm(c.city ?? "").includes(city)) return false;
+      if (city && !norm(c.city ?? "").includes(city) && !norm(c.city ?? "").includes(norm(cityAr(opts.city!)))) return false;
       return true;
     }
     if (c.source === "places") return false;
