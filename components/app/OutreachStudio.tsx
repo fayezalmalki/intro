@@ -114,7 +114,9 @@ export function OutreachStudio({ lang, leads, via }: { lang: Lang; leads: Studio
   const lead = leads.find((l) => l.id === cur);
   const draftOf = (l: StudioLead) => edits[l.id]?.[writeLang] ?? l.drafts[writeLang];
   const stOf = (l: StudioLead): Status => status[l.id] ?? "ready";
+  // Batch send goes by email only; the "ready" count also takes people you can reach on WhatsApp.
   const sendable = leads.filter((l) => l.email && stOf(l) !== "sent");
+  const reachable = leads.filter((l) => (l.email || l.whatsapp) && stOf(l) !== "sent");
 
   if (!leads.length) {
     return (
@@ -211,7 +213,7 @@ export function OutreachStudio({ lang, leads, via }: { lang: Lang; leads: Studio
         {/* ── The list ── */}
         <aside className="flex h-fit flex-col gap-2 rounded-[20px] bg-white p-3 outline outline-1 -outline-offset-1 outline-line">
           <h2 className="flex items-center justify-between px-1.5 pt-1 pb-1 text-[14.5px] font-semibold text-ink">
-            {t.list}<span className="rounded-full bg-mint px-2 py-0.5 text-[12px] font-medium text-brand">{t.ready(sendable.length)}</span>
+            {t.list}<span className="rounded-full bg-mint px-2 py-0.5 text-[12px] font-medium text-brand">{t.ready(reachable.length)}</span>
           </h2>
           <ul className="flex max-h-[60vh] flex-col gap-2 overflow-y-auto" data-testid="studio-list">
             {leads.map((l) => {
