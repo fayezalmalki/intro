@@ -113,7 +113,12 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       await repo.autoPublish(draft.id, "AI");
       redirect(`/requests/${id}?lang=${lang}`);
     }
-    const emptyDraft = draft && draft.items.length === 0;
+    // Self-serve with no row backed by a source publishes nothing and waits on
+    // no one: show it as "no matches" (the workflow refunds it; refunding here
+    // too is idempotent and un-sticks lists from before that fix).
+    const unbacked = !managed && draft && draft.items.length > 0 && !draft.items.some((i) => i.evidence.length > 0);
+    if (unbacked && req.accountId === account.id) await repo.refundRequest(account.id, id);
+    const emptyDraft = draft && (draft.items.length === 0 || unbacked);
     const stalled = !draft && req.confirmedAt && Date.now() - new Date(req.confirmedAt).getTime() > 5 * 60_000;
     return shell(
       <>
