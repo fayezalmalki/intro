@@ -7,7 +7,7 @@ describe("pricing packs", () => {
   it("say what the credits buy, in plain numbers", () => {
     const growth = PACKAGES.find((p) => p.id === "growth")!;
     const en = packFeatures(growth, "en");
-    expect(en[0]).toBe("300 credits that don't expire");
+    expect(en[0]).toBe("300 credits");
     expect(en[1]).toContain("Unlock up to 300 people");
     expect(en[2]).toContain("60 full lists");
     expect(packFeatures(growth, "ar")[2]).toContain("60");

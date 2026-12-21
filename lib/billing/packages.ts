@@ -39,8 +39,8 @@ export function packFeatures(p: { credits: number; extra?: readonly L[] }, lang:
   const lists = Math.floor(n / PACK_COSTS.list);
   const fmt = (x: number) => x.toLocaleString("en");
   const lines = lang === "ar"
-    ? [`${fmt(n)} رصيد، ما ينتهي`, `كشف حتى ${fmt(n)} شخص: الاسم ولينكدإن وبريد العمل`, `أو حتى ${fmt(lists)} قائمة كاملة لأهدافك`]
-    : [`${fmt(n)} credits that don't expire`, `Unlock up to ${fmt(n)} people: name, LinkedIn, work email`, `Or up to ${fmt(lists)} full lists for your goals`];
+    ? [`${fmt(n)} رصيد`, `كشف حتى ${fmt(n)} شخص: الاسم ولينكدإن وبريد العمل`, `أو حتى ${fmt(lists)} قائمة كاملة لأهدافك`]
+    : [`${fmt(n)} credits`, `Unlock up to ${fmt(n)} people: name, LinkedIn, work email`, `Or up to ${fmt(lists)} full lists for your goals`];
   return [...lines, ...(p.extra ?? []).map((e) => e[lang])];
 }
 
