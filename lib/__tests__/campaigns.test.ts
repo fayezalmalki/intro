@@ -40,6 +40,19 @@ describe("findTargets", () => {
     const list = [c({ name: "a", kind: "pif" }), c({ name: "b", kind: "pif", tier: 1 }), c({ name: "c", kind: "pif", openJobs: 3 }), c({ name: "d", kind: "pif", size: "large" })];
     expect(findTargets(list, goalById("pif")!).companies.map((x) => x.name)).toEqual(["c", "b", "d", "a"]);
   });
+  it("finds cafés whatever Google calls them, in either language", () => {
+    // Categories and names as Google Maps returned them for "مقهى مختص في الرياض" (2026-12-21).
+    const list = [
+      c({ name: "حكاية مقهى مختص ومحمصة", category: "مقهى", city: "Riyadh", source: "places" }),
+      c({ name: "Unique Drip Cafe", category: "كافيه", city: "Riyadh", source: "places" }),
+      c({ name: "Roasting art", category: "محمصة قهوة", city: "Riyadh", source: "places" }),
+      c({ name: "Filter Roastery", category: "Coffee shop", city: "الرياض", source: "places" }),
+      c({ name: "Coffeehood", category: "مقهى إسبرسو", city: "Riyadh", source: "places" }),
+      c({ name: "Gold's Gym", category: "Gym", city: "Riyadh", source: "places" }),
+    ];
+    expect(findTargets(list, goalById("cafes")!, { city: "Riyadh" }).total).toBe(5);
+    expect(findTargets(list, goalById("gyms")!, { city: "Riyadh" }).companies.map((x) => x.name)).toEqual(["Gold's Gym"]);
+  });
   it("keeps local-business lists to places in the city asked for", () => {
     const list = [
       c({ name: "Brew", category: "Coffee shop", city: "Riyadh", source: "places" }),

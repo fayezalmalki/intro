@@ -59,6 +59,16 @@ const COPY = {
 
 const RESEND_SECONDS = 60;
 
+/**
+ * Cloudflare's firewall answered instead of Intro: a 403 with an HTML
+ * challenge page and no Better Auth error code. Happens when the visitor's
+ * challenge clearance expired while the page sat open. A refresh fixes it;
+ * "wrong code" or "check the address" would send them the wrong way.
+ */
+function challenged(failure: { status?: number; code?: string } | null | undefined): boolean {
+  return failure?.status === 403 && !failure.code;
+}
+
 export function LoginForm({ target, providers, lang }: { target: string; providers: Providers; lang: Lang }) {
   const t = COPY[lang];
   const [email, setEmail] = useState("");
@@ -91,7 +101,7 @@ export function LoginForm({ target, providers, lang }: { target: string; provide
         { headers: token ? { [TURNSTILE_HEADER]: token } : {} },
       );
       if (failure?.status === 429) setError(t.tooSoon);
-      else if (failure?.code === "VERIFICATION_FAILED" || failure?.code === "MISSING_RESPONSE") setError(t.blocked);
+      else if (failure?.code === "VERIFICATION_FAILED" || failure?.code === "MISSING_RESPONSE" || challenged(failure)) setError(t.blocked);
       else if (failure) setError(t.sendFail);
       else {
         setStage("code");
@@ -111,7 +121,7 @@ export function LoginForm({ target, providers, lang }: { target: string; provide
     try {
       const { error: failure } = await authClient.signIn.emailOtp({ email: address, otp: value.trim() });
       if (failure) {
-        setError(t.bad);
+        setError(challenged(failure) ? t.blocked : t.bad);
         setBusy(false);
       } else {
         window.location.href = target;

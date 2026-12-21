@@ -27,8 +27,13 @@ export interface GoalQuery {
   topBrands?: boolean;
   /** Only companies with open jobs on careers.sa: growing, with budget. */
   hiring?: boolean;
-  /** Local businesses: a Google Maps search, kept to a city (Find places). */
-  places?: { en: string; ar: string };
+  /**
+   * Local businesses: a Google Maps search, kept to a city (Find places).
+   * `match` are the words (either language) that mark a place as this kind
+   * of business in its Google category or name: Google calls the same café
+   * "Coffee shop", "Cafe", "كافيه" or "مقهى" depending on the place.
+   */
+  places?: { en: string; ar: string; match: string[] };
 }
 
 export interface CampaignGoal {
@@ -54,7 +59,7 @@ export const GOAL_GROUPS: { id: GoalGroup; en: string; ar: string }[] = [
 const sector = (id: string, key: SectorKey, en: string, ar: string, hintEn: string, hintAr: string, icon: IconKey, role = "Head"): CampaignGoal =>
   ({ id, group: "sector", en, ar, hintEn, hintAr, icon, query: { sectors: [key] }, role });
 
-const local = (id: string, en: string, ar: string, q: { en: string; ar: string }, icon: IconKey = "map-pin"): CampaignGoal =>
+const local = (id: string, en: string, ar: string, q: { en: string; ar: string; match: string[] }, icon: IconKey = "map-pin"): CampaignGoal =>
   ({ id, group: "local", en, ar, hintEn: "From Google Maps, by city", hintAr: "من خرائط Google، حسب المدينة", icon, query: { places: q }, role: "Owner" });
 
 export const CAMPAIGN_GOALS: CampaignGoal[] = [
@@ -89,14 +94,14 @@ export const CAMPAIGN_GOALS: CampaignGoal[] = [
   sector("education", "education", "Education", "التعليم", "Schools, universities, training", "مدارس وجامعات وتدريب", "file-text"),
 
   // ── local businesses (Find places) ────────────────────────────
-  local("cafes", "Cafés and roasteries", "المقاهي والمحامص", { en: "specialty coffee", ar: "مقهى مختص" }),
-  local("restaurants", "Restaurants", "المطاعم", { en: "restaurants", ar: "مطاعم" }),
-  local("clinics", "Clinics", "العيادات", { en: "medical clinics", ar: "عيادات" }, "pulse"),
-  local("gyms", "Gyms and fitness", "النوادي الرياضية", { en: "gyms", ar: "نادي رياضي" }),
-  local("salons", "Salons and spas", "الصالونات والسبا", { en: "beauty salons", ar: "صالون تجميل" }),
-  local("real_estate_offices", "Real estate offices", "المكاتب العقارية", { en: "real estate agencies", ar: "مكتب عقار" }, "building"),
-  local("schools", "Private schools", "المدارس الأهلية", { en: "private schools", ar: "مدارس أهلية" }, "file-text"),
-  local("hotels", "Hotels", "الفنادق", { en: "hotels", ar: "فنادق" }),
+  local("cafes", "Cafés and roasteries", "المقاهي والمحامص", { en: "specialty coffee", ar: "مقهى مختص", match: ["coffee", "cafe", "café", "espresso", "roast", "مقهى", "مقاهي", "كافيه", "كافي", "قهوه", "محمصه"] }),
+  local("restaurants", "Restaurants", "المطاعم", { en: "restaurants", ar: "مطاعم", match: ["restaurant", "grill", "kitchen", "مطعم", "مطاعم", "مشويات"] }),
+  local("clinics", "Clinics", "العيادات", { en: "medical clinics", ar: "عيادات", match: ["clinic", "medical", "dental", "dermatolog", "عياده", "عيادات", "طبي", "اسنان"] }, "pulse"),
+  local("gyms", "Gyms and fitness", "النوادي الرياضية", { en: "gyms", ar: "نادي رياضي", match: ["gym", "fitness", "crossfit", "نادي", "رياضي", "جيم", "لياقه"] }),
+  local("salons", "Salons and spas", "الصالونات والسبا", { en: "beauty salons", ar: "صالون تجميل", match: ["salon", "spa", "beauty", "barber", "صالون", "سبا", "تجميل", "حلاق"] }),
+  local("real_estate_offices", "Real estate offices", "المكاتب العقارية", { en: "real estate agencies", ar: "مكتب عقار", match: ["real estate", "realty", "property", "عقار", "عقاري", "عقارات"] }, "building"),
+  local("schools", "Private schools", "المدارس الأهلية", { en: "private schools", ar: "مدارس أهلية", match: ["school", "academy", "مدرسه", "مدارس", "اكاديميه"] }, "file-text"),
+  local("hotels", "Hotels", "الفنادق", { en: "hotels", ar: "فنادق", match: ["hotel", "resort", "suites", "فندق", "فنادق", "منتجع"] }),
 ];
 
 /**
