@@ -12,3 +12,9 @@ GOOGLE_CLIENT_SECRET=
 # the sign-in client above. Its redirect URI is <BETTER_AUTH_URL>/api/mail/google/callback.
 GMAIL_CLIENT_ID=
 GMAIL_CLIENT_SECRET=
+# Optional — the registered business behind tax invoices. All four are needed; without them
+# customers get a payment receipt and no tax invoice is issued. Live payments only.
+SELLER_NAME_AR=
+SELLER_NAME_EN=
+SELLER_VAT=
+SELLER_ADDRESS=

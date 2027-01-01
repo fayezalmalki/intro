@@ -1181,6 +1181,14 @@ export async function openOrders(opts: { accountId?: string; since: Date; limit:
   )).orderBy(sql`${creditOrders.createdAt} desc`).limit(opts.limit);
 }
 
+/** Recently paid orders that have no tax invoice yet, oldest first. */
+export async function paidWithoutInvoice(since: Date, database: Database = defaultDb): Promise<CreditOrder[]> {
+  return database.select().from(creditOrders).where(and(
+    eq(creditOrders.status, "paid"), sql`${creditOrders.paidAt} >= ${since.toISOString()}`,
+    sql`not exists (select 1 from tax_invoices t where t.order_id = ${creditOrders.id})`,
+  )).orderBy(creditOrders.paidAt).limit(100);
+}
+
 /** A checkout that never opened (Moyasar refused or was down). */
 export async function cancelOrder(orderId: string, database: Database = defaultDb): Promise<void> {
   await database.update(creditOrders).set({ status: "canceled" }).where(and(eq(creditOrders.id, orderId), eq(creditOrders.status, "created")));

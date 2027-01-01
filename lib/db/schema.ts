@@ -575,6 +575,31 @@ export const creditOrders = sqliteTable("credit_orders", {
   uniqueIndex("credit_orders_invoice_idx").on(t.invoiceId),
 ]);
 
+/** What a customer wants printed on their tax invoices. The VAT number turns a simplified invoice into a full one. */
+export const billingDetails = sqliteTable("billing_details", {
+  accountId: text("account_id").primaryKey().references(() => accounts.id, { onDelete: "cascade" }),
+  name: text("name"),
+  vat: text("vat"),
+  address: text("address"),
+  updatedAt: isoNow("updated_at"),
+});
+
+/**
+ * Issued tax invoices: insert only, never edited or deleted. Seller and buyer
+ * are copied in, and there is no foreign key, because an invoice outlives the
+ * account it was for. Each row carries the hash of the one before it.
+ */
+export const taxInvoices = sqliteTable("tax_invoices", {
+  seq: integer("seq").primaryKey(),
+  id: text("id").notNull().unique(),
+  orderId: text("order_id").notNull().unique(),
+  accountId: text("account_id").notNull(),
+  issuedAt: text("issued_at").notNull(),
+  body: text("body").notNull(),
+  previousHash: text("previous_hash").notNull(),
+  hash: text("hash").notNull(),
+});
+
 // ── Audit ─────────────────────────────────────────────────────
 
 export const auditEvents = sqliteTable("audit_events", {

@@ -460,6 +460,19 @@ export async function buyCredits(formData: FormData): Promise<void> {
   redirect(invoice.url);
 }
 
+/** What the customer wants printed on their tax invoices. Applies to payments from now on; issued invoices never change. */
+export async function saveBillingDetailsAction(formData: FormData): Promise<void> {
+  const account = await currentAccount();
+  const lang = formData.get("lang") === "en" ? "en" : "ar";
+  if (!canManageTeam(account)) redirect(`/billing?lang=${lang}`);
+  const { parseBuyer, saveBillingDetails } = await import("./billing/tax-invoice");
+  const buyer = parseBuyer({ name: formData.get("name"), vat: formData.get("vat"), address: formData.get("address") });
+  if (!buyer.ok) redirect(`/billing?lang=${lang}&invoice=${buyer.reason}#invoice`);
+  await saveBillingDetails(account.id, buyer.value);
+  revalidatePath("/billing");
+  redirect(`/billing?lang=${lang}&invoice=saved#invoice`);
+}
+
 /**
  * A request result → the lead page, where the message is drafted, opened in
  * the person's own email and followed up. Free; creates the lead if needed.

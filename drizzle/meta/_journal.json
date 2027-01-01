@@ -141,6 +141,13 @@
       "when": 1798845070596,
       "tag": "0019_teams",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1798846235791,
+      "tag": "0020_tax_invoices",
+      "breakpoints": true
     }
   ]
 }
