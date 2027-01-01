@@ -3,16 +3,15 @@ import { headers } from "next/headers";
 import { Pitch } from "@/components/site/Pitch";
 import { getSessionUser } from "@/lib/auth";
 import { PACKAGES } from "@/lib/billing/packages";
-import { landingJsonLd } from "@/lib/seo";
+import { landingJsonLd, shareMeta } from "@/lib/seo";
 import { pitchEn as t } from "@/lib/site/pitch";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: t.meta.title, description: t.meta.description,
-  alternates: { canonical: "https://intro.sa/about", languages: { en: "https://intro.sa/about", ar: "https://intro.sa/ar/about" } },
-  openGraph: { title: t.meta.title, description: t.meta.description, url: "https://intro.sa/about", siteName: "Intro", locale: "en_US", type: "website", images: [{ url: "/brand/og-en.png", width: 1200, height: 630, alt: t.meta.title }] },
-  twitter: { card: "summary_large_image", title: t.meta.title, description: t.meta.description, images: ["/brand/og-en.png"] },
+  alternates: { canonical: "https://intro.sa/about", languages: { en: "https://intro.sa/about", ar: "https://intro.sa/ar/about", "x-default": "https://intro.sa/about" } },
+  ...shareMeta("en", t.meta.title, t.meta.description, "https://intro.sa/about"),
 };
 
 /** About Intro, English: the pitch that used to be the landing. Content: lib/site/pitch.ts; Arabic at /ar/about. The tools are at /. */

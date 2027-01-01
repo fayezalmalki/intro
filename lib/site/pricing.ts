@@ -17,7 +17,7 @@ export const pricingEn: PricingCopy = {
   locale: "en",
   dir: "ltr",
   meta: {
-    title: "Pricing | Intro",
+    title: "Pricing: pay once from 99 SAR, no subscription | Intro",
     description: "Intro pricing: free previews, 20 credits when you sign up, then packs from 99 SAR for 100 credits. Pay once with mada or card, no subscription. Bigger packs last longer.",
   },
   hero: {
@@ -80,8 +80,8 @@ export const pricingAr: PricingCopy = {
   locale: "ar",
   dir: "rtl",
   meta: {
-    title: "الأسعار | انترو",
-    description: "أسعار انترو: معاينة مجانية، و20 رصيد لما تسجّل، وباقات تبدأ من 99 ريال لـ100 رصيد. ادفع مرة وحدة بمدى أو البطاقة، بدون اشتراك.",
+    title: "الأسعار: ادفع مرة واحدة من 99 ريالًا بلا اشتراك | انترو",
+    description: "أسعار انترو: معاينة مجانية، و20 رصيدًا عند التسجيل، وباقات تبدأ من 99 ريالًا مقابل 100 رصيد. ادفع مرة واحدة بمدى أو بالبطاقة، بلا اشتراك.",
   },
   hero: {
     eyebrow: "الأسعار",

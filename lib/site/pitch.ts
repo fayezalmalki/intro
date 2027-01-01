@@ -31,7 +31,7 @@ export const pitchEn: Pitch = {
   locale: "en",
   dir: "ltr",
   meta: {
-    title: "Intro | Find who decides at any Saudi company",
+    title: "About Intro | Find who decides at any Saudi company",
     description: "Type a role or a company's website and see who decides there, free. Get a dated reason to reach them and a verified work email.",
   },
   skip: "Skip to content",
@@ -140,8 +140,8 @@ export const pitchAr: Pitch = {
   locale: "ar",
   dir: "rtl",
   meta: {
-    title: "انترو | اعرف مين صاحب القرار في أي شركة سعودية",
-    description: "اكتب منصبًا أو موقع شركة وشوف أصحاب القرار فيها مجانًا، مع سبب مؤرّخ تتواصل معهم عشانه وبريد عمل موثّق.",
+    title: "عن انترو | اعرف صاحب القرار في أي شركة سعودية",
+    description: "اكتب منصبًا أو موقع شركة واعرف أصحاب القرار فيها مجانًا، مع سبب مؤرّخ للتواصل معهم وبريد عمل موثّق.",
   },
   skip: "انتقل للمحتوى",
   nav: { how: "كيف يشتغل", uses: "الاستخدامات", pricing: "الأسعار", faq: "الأسئلة", signIn: "دخول", myAccount: "افتح التطبيق", cta: "ابدأ مجانًا", other: { label: "English", href: "/about" } },

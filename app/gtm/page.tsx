@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { GtmShell } from "@/components/site/GtmShell";
 import { Icon } from "@/components/site/ui";
 import { cleanDomain } from "@/lib/pending";
-import { GTM_URLS } from "@/lib/seo";
+import { GTM_URLS, shareMeta } from "@/lib/seo";
 
 const C = {
   en: {
@@ -29,11 +29,11 @@ const C = {
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ lang?: string }> }): Promise<Metadata> {
   const lang = (await searchParams).lang === "ar" ? "ar" : "en";
   const t = C[lang];
-  const title = lang === "ar" ? "خطة دخول السوق السعودي من موقعك | انترو" : "Saudi go-to-market plan from your website | Intro";
-  return {
-    title, description: t.sub, alternates: GTM_URLS.alternates(lang),
-    openGraph: { title, description: t.sub, url: GTM_URLS.urls[lang], siteName: "Intro", locale: lang === "ar" ? "ar_SA" : "en_US", type: "website", images: [{ url: `/brand/og-${lang}.png`, width: 1200, height: 630, alt: title }] },
-  };
+  const title = lang === "ar" ? "خطة دخول السوق السعودي من موقع شركتك | انترو" : "Saudi go-to-market plan from your website, free | Intro";
+  const description = lang === "ar"
+    ? "اكتب موقع شركتك، ويقرؤه انترو ويحدّد من يشتري منك، ويجد هذه الشركات في السعودية، ويُظهر صاحب القرار في كل منها. مجانًا وبلا حساب."
+    : "Type your company's website. Intro reads it, names who buys from you, finds those companies in Saudi Arabia and shows who decides at each. Free, no account.";
+  return { title, description, alternates: GTM_URLS.alternates(lang), ...shareMeta(lang, title, description, GTM_URLS.urls[lang]) };
 }
 
 export default async function GtmHome({ searchParams }: { searchParams: Promise<{ lang?: string; d?: string }> }) {
