@@ -1,6 +1,7 @@
 import { NONCE_COOKIE, authUrl, safeNext, signState, withParam } from "@/lib/gmail";
 import { mailboxClient, mailboxSecret } from "@/lib/mailbox";
 import { apiAccount } from "@/lib/search/http";
+import { personId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export async function GET(request: Request) {
   if (!client || !mailboxSecret()) return Response.redirect(new URL(withParam(next, "mailbox", "unavailable"), url), 303);
 
   const nonce = crypto.randomUUID();
-  const state = await signState({ accountId: account.id, nonce, next }, mailboxSecret());
+  const state = await signState({ accountId: personId(account), nonce, next }, mailboxSecret());
   return new Response(null, {
     status: 303,
     headers: {

@@ -9,7 +9,7 @@ import { PRODUCTS, type ProductId } from "@/lib/site/products";
  */
 
 /** What a page says it is. Search's screens belong to different products, so they also pass their mode. */
-export type NavId = "home" | "search" | "company" | "campaigns" | "leads" | "outreach" | "requests" | "billing" | "settings";
+export type NavId = "home" | "search" | "company" | "campaigns" | "leads" | "outreach" | "requests" | "billing" | "team" | "settings";
 export type SearchScreen = "companies" | "people" | "person" | "news" | "list";
 
 export interface NavLink { id: string; href: string; en: string; ar: string }
@@ -44,6 +44,7 @@ export const NAV_PRODUCTS = PRODUCTS.map((p) => ({ id: p.id, en: p.en, ar: p.ar,
 
 export const NAV_ACCOUNT: (NavLink & { icon: IconKey })[] = [
   { id: "billing", href: "/billing", icon: "sparkles", en: "Credits", ar: "الرصيد" },
+  { id: "team", href: "/team", icon: "users", en: "Team", ar: "الفريق" },
   { id: "settings", href: "/settings", icon: "user-check", en: "Settings", ar: "الإعدادات" },
 ];
 

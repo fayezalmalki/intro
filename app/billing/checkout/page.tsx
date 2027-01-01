@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app/AppShell";
 import { SubmitButton } from "@/components/app/SubmitButton";
 import { Badge, Card, PageHeader, Tip } from "@/components/app/ui";
@@ -10,7 +11,7 @@ import { EXPIRY_DAYS, formatDate } from "@/lib/billing/expiry";
 import { moyasarIsLive, moyasarKey } from "@/lib/billing/moyasar";
 import { INCLUDED, PACKAGES, checkoutHref, packFeatures } from "@/lib/billing/packages";
 import * as repo from "@/lib/db/repo";
-import { pageAccount } from "@/lib/session";
+import { canManageTeam, pageAccount } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Checkout · Intro", robots: { index: false, follow: false } };
@@ -59,6 +60,8 @@ export default async function Checkout({ searchParams }: { searchParams: Promise
   const account = await pageAccount(checkoutHref(pack.id, l === "en" ? "en" : "ar"));
   const lang = pickLang(l, undefined, account.locale ?? "ar");
   const t = C[lang];
+  // Members spend the team's credits but don't buy them; billing says who does.
+  if (!canManageTeam(account)) redirect(`/billing?lang=${lang}`);
   const [credits, expiresAt] = await Promise.all([repo.creditBalance(account.id), repo.creditExpiry(account.id)]);
   const windowEnd = new Date(Date.now() + (EXPIRY_DAYS[pack.id] ?? 30) * 86_400_000).toISOString();
   const validUntil = expiresAt && expiresAt > windowEnd ? expiresAt : windowEnd;
