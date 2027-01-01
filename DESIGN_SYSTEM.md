@@ -42,8 +42,8 @@ dot. Use the tokens below (Tailwind classes from `app/site.css`, e.g.
 | Mark & live state | `accent` | `#c8432b` |
 | Footer band | gradient | `#0f2a20 → #16362b → #1d3d33` |
 | Text | `ink` / `ink-2` / `muted` / `subtle` | `#141613` / `#383c36` / `#575b54` / `#696d66` |
-| Lines | `line` / `line-2` | `#e5e6e0` / `#eeeeea` |
-| Grounds | white, paper `#f4f3ee` (tools pages), `surface` `#f4f4f1` | |
+| Lines | `line` / `line-2` (app), `rule` (public pages) | `#e5e6e0` / `#eeeeea`, `#e2dfd5` |
+| Grounds | white, `paper` `#fafaf7` (public pages), `wash` `#e9f1ee` (alternate bands), `surface` `#f4f4f1` | |
 | Panels | `mint` / `peach` / `sand` | `#e8f0ea` / `#f7ddd2` / `#f3ecdf` |
 | Success | `success` | `#3e8e63` |
 
@@ -59,9 +59,30 @@ colour is `#7fb8a8`.
   tracking in Arabic (`rtl:tracking-normal`), looser Arabic line-height.
 - Body 15–17px; footer and menu hints 13–14px.
 
+## Products
+
+Five names say what Intro does, in the order the work happens: **Map** الخريطة,
+**Decide** صاحب القرار, **Read** القراءة, **Write** الرسالة, **Follow** المتابعة.
+Names, hints, icons and what is free or paid live in `lib/site/products.ts`.
+`<ProductMark>` is the forest tile with the product's icon and the logo's red
+dot; `<ProductName>` puts the name beside it and is the only label used above a
+section heading.
+
+Red (`accent`, `accent-soft`) is for the person who decides and the reason to
+reach them. Do not use it for buttons or decoration.
+
+Public Arabic copy is plain Modern Standard Arabic with Latin digits.
+
+## Front page (`components/site/Landing.tsx`)
+
+One search box that answers on the page, then one example followed through the
+products, then use cases, ready lists, free tools, packs and questions. Words:
+`lib/site/landing.ts`. What a visitor types is routed by `lib/site/ask.ts`, and
+sign-in shows what was kept (`pendingLabel` in `lib/pending.ts`).
+
 ## Header (`<SiteHeader>`, `components/site/SiteChrome.tsx`)
 
-Badge · **Free tools** menu · **Product** menu · Pricing · language · Sign in ·
+Badge · **Products** menu · **Free tools** menu · Pricing · language · Sign in ·
 **Start free** (or **Open the app** when signed in).
 
 - Menus open on hover and keyboard focus with no script; each item has a label
@@ -81,4 +102,6 @@ Only put a promise in the footer if the product enforces it today.
 ## Signed-in app
 
 `components/app/AppShell.tsx`: `md` badge in the sidebar, `sm` badge in the
-phone top bar; brand buttons are `bg-brand` pills.
+phone top bar; the sidebar is Home, the five products with their marks, then the
+account, all from `lib/nav.ts`. On phones Home, Decide, Write and Follow are tabs
+and the rest is under More. Brand buttons are `bg-brand` pills.

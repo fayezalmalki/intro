@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { getSessionUser, googleEnabled } from "@/lib/auth";
 import { AuthSplit, pickLang, withLang } from "@/components/site/AuthShell";
+import { pendingFromCookieHeader, pendingLabel } from "@/lib/pending";
 import { LoginForm } from "./LoginForm";
 
 export const dynamic = "force-dynamic";
@@ -25,12 +26,13 @@ export default async function LoginPage({
   // a freshly-signed-in user to an attacker's page carrying our domain's trust.
   const target = next && next.startsWith("/") && !next.startsWith("//") ? next : "/resume";
 
-  if (await getSessionUser(await headers())) redirect(target);
+  const requestHeaders = await headers();
+  if (await getSessionUser(requestHeaders)) redirect(target);
 
   const lang = pickLang(langParam, next);
   return (
     <AuthSplit lang={lang} switchHref={withLang("/login", { next }, lang === "ar" ? "en" : "ar")}>
-      <LoginForm target={target} providers={{ google: googleEnabled() }} lang={lang} />
+      <LoginForm target={target} providers={{ google: googleEnabled() }} lang={lang} pending={pendingLabel(target, pendingFromCookieHeader(requestHeaders.get("cookie")))} />
     </AuthSplit>
   );
 }

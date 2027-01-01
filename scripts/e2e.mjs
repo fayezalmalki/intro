@@ -272,6 +272,15 @@ const guest = await guestContext.newPage();
 guest.setDefaultTimeout(90_000);
 guest.setDefaultNavigationTimeout(90_000);
 watch(guest, "v2 guest");
+// The front door: a role typed in the one search box answers on the page, and
+// unlocking someone says at sign-in that they are kept.
+await guest.goto(`${BASE}/`, { waitUntil: "networkidle" });
+await guest.fill("[data-testid=hero-q]", "head of claims");
+await guest.click("[data-testid=hero-go]");
+await guest.locator("[data-testid=hero-answer] [data-testid=unlock-signed-out]").first().click();
+await guest.locator("[data-testid=login-pending]").waitFor();
+step("front page search answers signed out", (await guest.locator("[data-testid=login-pending]").innerText()).split("\n")[0]);
+
 await guest.goto(`${BASE}/v2`, { waitUntil: "networkidle" });
 await guest.fill("[data-testid=v2-q]", "head of claims");
 await guest.click("[data-testid=v2-go]");

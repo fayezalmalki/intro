@@ -16,7 +16,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
   const lang = pickLang(l, undefined, account.locale ?? "ar");
   const credits = await repo.creditBalance(account.id);
   return (
-    <AppShell account={account} lang={lang} on="search" credits={credits}>
+    <AppShell account={account} lang={lang} on="company" credits={credits}>
       <a href={`/search?lang=${lang}&mode=companies`} className="mb-4 inline-flex items-center gap-1.5 text-[13.5px] text-muted hover:text-ink">
         <Icon name="arrow-right" size={14} className="rotate-180 rtl:rotate-0" />{lang === "ar" ? "البحث" : "Search"}
       </a>

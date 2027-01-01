@@ -33,6 +33,8 @@ describe("targeting", () => {
     expect(fits(c({ name: "c", sector: "health", size: "mid", city: "Riyadh" }), t).ok).toBe(false);
     expect(fits(c({ name: "d", sector: "tech", size: "large", city: "Riyadh" }), t).ok).toBe(false);
     expect(fits(c({ name: "e", kind: "pif" }), { kinds: ["listed"] }).ok).toBe(false);
+    // Where it has jobs (careers.sa) counts as being in that city.
+    expect(fits(c({ name: "f", sector: "health", size: "large", cities: ["Jeddah", "Madinah"] }), { cities: ["madinah"] })).toEqual({ ok: true });
   });
 
   it("narrows a ready-made list, or builds one from the filter alone", () => {

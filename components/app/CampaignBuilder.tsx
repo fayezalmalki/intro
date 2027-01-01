@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon, cx } from "@/components/site/ui";
 import { SECTORS, type DirectoryCompany, type KindKey } from "@/lib/campaigns/directory";
 import { CAMPAIGN_GOALS, CITIES, CUSTOM_GOAL, GOAL_GROUPS, goalById, type CampaignGoal } from "@/lib/campaigns/goals";
@@ -158,9 +158,28 @@ export function CampaignBuilder({
 
   const canWiden = Boolean(goal && (goal.query.places || goal.query.sectors?.length || goal.query.sizes?.length || !isEmptyTargeting(filter)));
 
+  /** City lookups already run by the page itself, so each runs once. */
+  const looked = useRef(new Set<string>());
+
   async function changeFilter(next: Targeting) {
     setFilter(next);
     await reload(city, next);
+    // A newly picked city with few companies yet: ask treg for that city's
+    // companies straight away (free for the person), then read the list again.
+    const added = (next.cities ?? []).filter((c) => !(filter.cities ?? []).includes(c) && !looked.current.has(c));
+    if (!goal || goal.query.places || !added.length) return;
+    const fresh = await postJson<Targets>("/api/campaigns/targets", { goal: goal.id, filter: next });
+    if (!fresh.ok || fresh.data.total >= 25) return;
+    for (const c of added) looked.current.add(c);
+    setBusy(true);
+    setNote(L("Looking up companies in this city…", "نجيب شركات هذه المدينة…"));
+    const r = await postJson<{ error?: string; total?: number }>("/api/campaigns/more", { goal: goal.id, filter: { ...next, cities: added }, auto: true });
+    if (r.ok && typeof r.data.total === "number") setExpected(r.data.total);
+    await reload(city, next);
+    setBusy(false);
+    setNote(r.ok ? null : r.data.error === "budget"
+      ? L("You've reached today's search limit. Try again tomorrow.", "وصلت حد البحث اليوم. جرّب بكرة.")
+      : L("The city lookup didn't answer. Use Find more below to try again.", "البحث عن المدينة ما رد. جرّب «ابحث عن المزيد» تحت."));
   }
 
   /** Keep this targeting and the ticked companies as one of the account's lists (or update the open one). */

@@ -86,6 +86,7 @@ const CITY_NAMES: Record<string, string[]> = {
   khobar: ["khobar", "al khobar", "الخبر"], makkah: ["makkah", "mecca", "مكة"], madinah: ["madinah", "medina", "المدينة"],
   taif: ["taif", "الطائف"], abha: ["abha", "أبها"], tabuk: ["tabuk", "تبوك"], buraidah: ["buraidah", "buraydah", "بريدة"],
   alahsa: ["al ahsa", "al hasa", "hofuf", "الأحساء", "الهفوف"], jubail: ["jubail", "الجبيل"],
+  dhahran: ["dhahran", "الظهران"], yanbu: ["yanbu", "ينبع"], jazan: ["jazan", "jizan", "gizan", "جازان", "جيزان"], alula: ["alula", "al ula", "العلا"],
 };
 
 /** Is this city text one of the city ids? */
@@ -110,8 +111,9 @@ export function fits(c: DirectoryCompany, t: Targeting): { ok: boolean; unknownC
   if (t.sizes?.length && !t.sizes.includes(c.size)) return { ok: false };
   if (t.kinds?.length && !(c.kind && t.kinds.includes(c.kind))) return { ok: false };
   if (t.cities?.length) {
-    if (!c.city) return { ok: false, unknownCity: true };
-    if (!cityMatches(c.city, t.cities)) return { ok: false };
+    const known = [c.city, ...(c.cities ?? [])].filter((v): v is string => Boolean(v));
+    if (!known.length) return { ok: false, unknownCity: true };
+    if (!known.some((k) => cityMatches(k, t.cities!))) return { ok: false };
   }
   return { ok: true };
 }

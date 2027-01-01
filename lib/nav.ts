@@ -1,56 +1,58 @@
 import type { IconKey } from "@/components/site/ui";
+import { PRODUCTS, type ProductId } from "@/lib/site/products";
 
 /**
- * The app's map, kept short on purpose. The main loop sits at the top with
- * no heading: Home, Search, Leads, Outreach (find people, keep them, write to
- * them). The extra ways to build a list sit in one quiet group under it, and
- * the account (credits, settings) lives at the foot of the sidebar. Search's
- * modes are tabs on the search page itself, so the sidebar doesn't repeat them.
+ * The app's map: Home, then the five products under the same names and marks
+ * the landing uses (lib/site/products.ts), then the account at the foot of the
+ * sidebar. A product that covers several screens lists them under it while it
+ * is open. Names only: no URL depends on them.
  */
 
-export type NavId = "home" | "search" | "campaigns" | "leads" | "outreach" | "requests" | "billing" | "settings";
+/** What a page says it is. Search's screens belong to different products, so they also pass their mode. */
+export type NavId = "home" | "search" | "company" | "campaigns" | "leads" | "outreach" | "requests" | "billing" | "settings";
+export type SearchScreen = "companies" | "people" | "person" | "news" | "list";
 
-export interface NavItem {
-  id: NavId;
-  href: string;
-  icon: IconKey;
-  en: string;
-  ar: string;
-  /** On the phone tab bar. */
-  tab?: boolean;
-}
+export interface NavLink { id: string; href: string; en: string; ar: string }
 
-export interface NavGroup {
-  id: "main" | "more" | "account";
-  en: string;
-  ar: string;
-  items: NavItem[];
-}
+/** One set of names for the ways to search: the tabs, the summary line and the sidebar all read these. */
+export const SEARCH_NAMES: Record<SearchScreen, { en: string; ar: string }> = {
+  companies: { en: "Companies", ar: "شركات" },
+  people: { en: "People", ar: "أشخاص" },
+  person: { en: "A person", ar: "شخص محدد" },
+  news: { en: "News", ar: "أخبار" },
+  list: { en: "Full list", ar: "قائمة كاملة" },
+};
 
-export const NAV: NavGroup[] = [
-  {
-    id: "main", en: "", ar: "",
-    items: [
-      { id: "home", href: "/home", icon: "home", en: "Home", ar: "الرئيسية", tab: true },
-      { id: "search", href: "/search", icon: "search", en: "Search", ar: "البحث", tab: true },
-      { id: "leads", href: "/leads", icon: "users", en: "Leads", ar: "العملاء المحتملون", tab: true },
-      { id: "outreach", href: "/outreach", icon: "send", en: "Outreach", ar: "التواصل", tab: true },
-    ],
+const search = (mode: SearchScreen, name = SEARCH_NAMES[mode]): NavLink => ({ id: mode, href: `/search?mode=${mode}`, ...name });
+
+const SCREENS: Record<ProductId, { href: string; tab?: boolean; screens: NavLink[] }> = {
+  map: {
+    href: "/campaigns",
+    screens: [{ id: "campaigns", href: "/campaigns", en: "Ready lists", ar: "القوائم الجاهزة" }, search("companies", { en: "Company search", ar: "بحث الشركات" })],
   },
-  {
-    id: "more", en: "More ways to build a list", ar: "طرق أخرى لبناء قائمة",
-    items: [
-      { id: "requests", href: "/requests", icon: "file-text", en: "Full lists", ar: "القوائم الكاملة" },
-      { id: "campaigns", href: "/campaigns", icon: "target", en: "Campaigns", ar: "الحملات" },
-    ],
+  decide: {
+    href: "/search?mode=people", tab: true,
+    screens: [search("people"), search("person"), search("list", { en: "New full list", ar: "قائمة كاملة جديدة" }), { id: "requests", href: "/requests", en: "Your full lists", ar: "قوائمك الكاملة" }],
   },
-  {
-    id: "account", en: "Account", ar: "الحساب",
-    items: [
-      { id: "billing", href: "/billing", icon: "sparkles", en: "Credits", ar: "الرصيد" },
-      { id: "settings", href: "/settings", icon: "user-check", en: "Settings", ar: "الإعدادات" },
-    ],
-  },
+  read: { href: "/search?mode=news", screens: [] },
+  write: { href: "/outreach", tab: true, screens: [] },
+  follow: { href: "/leads", tab: true, screens: [] },
+};
+
+/** `tab` puts a product on the phone's tab bar, beside Home; the rest sit behind More. */
+export const NAV_PRODUCTS = PRODUCTS.map((p) => ({ id: p.id, en: p.en, ar: p.ar, icon: p.icon, ...SCREENS[p.id] }));
+
+export const NAV_ACCOUNT: (NavLink & { icon: IconKey })[] = [
+  { id: "billing", href: "/billing", icon: "sparkles", en: "Credits", ar: "الرصيد" },
+  { id: "settings", href: "/settings", icon: "user-check", en: "Settings", ar: "الإعدادات" },
 ];
 
-export const navItems = (): NavItem[] => NAV.flatMap((g) => g.items);
+/** Adds the language to a link that may already carry a query. */
+export const withLang = (href: string, lang: string): string => `${href}${href.includes("?") ? "&" : "?"}lang=${lang}`;
+
+/** The product a page belongs to, and which of its screens it is. */
+export function productOf(on: NavId, mode?: SearchScreen): { product: ProductId | null; screen: string } {
+  if (on === "search") return { product: mode === "companies" ? "map" : mode === "news" ? "read" : "decide", screen: mode ?? "people" };
+  const product: Partial<Record<NavId, ProductId>> = { campaigns: "map", requests: "decide", company: "read", outreach: "write", leads: "follow" };
+  return { product: product[on] ?? null, screen: on };
+}

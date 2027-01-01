@@ -29,9 +29,11 @@ export interface DirectoryCompany {
   tier?: number;
   /** Open jobs on careers.sa when the directory was built: a growth signal. */
   openJobs?: number;
-  /** Find places rows: the category and city on Google Maps. */
+  /** Find places rows: the category and city on Google Maps. A search's HQ city. */
   category?: string;
   city?: string;
+  /** Saudi cities it has open jobs in on careers.sa, most jobs first: where it operates. */
+  cities?: string[];
   source?: CompanySource;
 }
 
@@ -115,6 +117,7 @@ export function mergeCompanies(...lists: DirectoryCompany[][]): DirectoryCompany
       known.tier ??= c.tier;
       known.category ??= c.category;
       known.city ??= c.city;
+      known.cities ??= c.cities;
     }
   }
   return [...byDomain.values()];

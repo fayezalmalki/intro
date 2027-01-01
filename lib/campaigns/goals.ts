@@ -132,6 +132,10 @@ export const CITIES: { id: string; en: string; ar: string }[] = [
   { id: "buraidah", en: "Buraidah", ar: "بريدة" },
   { id: "alahsa", en: "Al Ahsa", ar: "الأحساء" },
   { id: "jubail", en: "Jubail", ar: "الجبيل" },
+  { id: "dhahran", en: "Dhahran", ar: "الظهران" },
+  { id: "yanbu", en: "Yanbu", ar: "ينبع" },
+  { id: "jazan", en: "Jazan", ar: "جازان" },
+  { id: "alula", en: "AlUla", ar: "العلا" },
 ];
 
 /**

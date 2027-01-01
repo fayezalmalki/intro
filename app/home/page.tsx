@@ -1,3 +1,4 @@
+import { SEARCH_NAMES } from "@/lib/nav";
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app/AppShell";
 import { Badge, Card, PageHeader, Tip } from "@/components/app/ui";
@@ -29,7 +30,7 @@ const C = {
       reveal: ["Reveal a verified email", "One credit; refunded if we find nothing"],
     },
     quick: "Who do you need to reach?", quickPh: "e.g. heads of procurement at private hospitals in Riyadh", quickGo: "Search",
-    companies: "Companies", people: "People", person: "A person", news: "News",
+    companies: SEARCH_NAMES.companies.en, people: SEARCH_NAMES.people.en, person: SEARCH_NAMES.person.en, news: SEARCH_NAMES.news.en,
     due: "Follow-ups due", dueSub: "Drafted and ready. Open each one and send it from your email.", dueStep: (n: number) => (n === 0 ? "Follow-up 1" : "Last note"),
     starters: "Try:", startersSub: "Each opens a ready search you can refine.",
     own: "Describe your own goal", ownSub: "One sentence; we'll take it from there",
@@ -51,7 +52,7 @@ const C = {
       reveal: ["اكشف بريدًا موثّقًا", "رصيد واحد، ويُسترجع إذا ما لقينا شيئًا"],
     },
     quick: "مين تبي توصل له؟", quickPh: "مثال: رؤساء المشتريات في المستشفيات الخاصة بالرياض", quickGo: "ابحث",
-    companies: "الجهات", people: "الأشخاص", person: "شخص محدد", news: "الأخبار",
+    companies: SEARCH_NAMES.companies.ar, people: SEARCH_NAMES.people.ar, person: SEARCH_NAMES.person.ar, news: SEARCH_NAMES.news.ar,
     due: "متابعات حان وقتها", dueSub: "جاهزة ومكتوبة، افتح كل وحدة وأرسلها من بريدك.", dueStep: (n: number) => (n === 0 ? "المتابعة الأولى" : "آخر رسالة"),
     starters: "جرّب:", startersSub: "كل هدف يفتح لك بحثًا جاهزًا تقدر تعدّله.",
     own: "اكتب هدفك الخاص", ownSub: "جملة وحدة، والباقي علينا",

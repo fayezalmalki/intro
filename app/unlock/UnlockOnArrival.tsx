@@ -10,9 +10,9 @@ const C = {
     done: "Unlocked", noEmail: "No work email on file. Name and LinkedIn are saved.", refunded: "We couldn't find them, so your credit is back.", open: "Open the lead", left: (n: number) => `${n} credits left`,
   },
   ar: {
-    working: (n: string) => `نكشف ${n}…`, sub: "حسابك جاهز ومعه 20 رصيد، والكشف ياخذ رصيد واحد.",
-    out: "خلص رصيدك.", outCta: "اشحن رصيدك", failed: "ما قدرنا نكشفه الحين.", retry: "جرّب مرة ثانية", search: "روح للبحث",
-    done: "انكشف", noEmail: "ما عنده بريد عمل مسجّل، وحفظنا الاسم ولينكدإن.", refunded: "ما لقيناه، ورجع لك الرصيد.", open: "افتح العميل", left: (n: number) => `باقي لك ${n} رصيد`,
+    working: (n: string) => `نكشف ${n}…`, sub: "حسابك جاهز ومعه 20 رصيد، والكشف برصيد واحد.",
+    out: "انتهى رصيدك.", outCta: "اشحن رصيدك", failed: "لم نتمكن من كشفه الآن.", retry: "حاول مرة أخرى", search: "اذهب إلى البحث",
+    done: "تم الكشف", noEmail: "لا يوجد له بريد عمل مسجّل، وحفظنا الاسم ولينكدإن.", refunded: "لم نجده، فرجع لك الرصيد.", open: "افتح العميل", left: (n: number) => `المتبقي من رصيدك: ${n}`,
   },
 };
 

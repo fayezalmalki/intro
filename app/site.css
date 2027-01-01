@@ -42,6 +42,12 @@
   --color-success-ink: #2f6b4f;
   --color-success-soft: #e6efe8;
 
+  /* The front door's grounds and rules (handover, 31 Dec 2026). */
+  --color-paper: #fafaf7;
+  --color-wash: #e9f1ee;
+  --color-wash-2: #d4e3dd;
+  --color-rule: #e2dfd5;
+
   --color-mint: #e8f0ea;
   --color-peach: #f7ddd2;
   --color-sand: #f3ecdf;
@@ -63,6 +69,8 @@
 .site {
   background: #fff;
   color: var(--color-ink);
+  /* The root layout sets --font-latin to the old app face; the site has its own. */
+  --font-latin: "AzmX", var(--font-geist), system-ui, sans-serif;
   font-family: var(--font-sans);
   line-height: normal;
   -webkit-font-smoothing: antialiased;
