@@ -29,7 +29,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   return (
     <AppShell account={account} lang={lang} on="leads" credits={credits}>
       <a href={`/leads?lang=${lang}`} className="mb-4 inline-flex items-center gap-1.5 text-[13.5px] text-muted hover:text-ink">
-        <Icon name="arrow-right" size={14} className="rotate-180 rtl:rotate-0" />{lang === "ar" ? "العملاء المحتملون" : "Leads"}
+        <Icon name="arrow-right" size={14} className="rotate-180 rtl:rotate-0" />{lang === "ar" ? "المتابعة" : "Follow"}
       </a>
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <aside className="flex h-fit flex-col gap-4 rounded-[20px] bg-white p-6 outline outline-1 -outline-offset-1 outline-line">

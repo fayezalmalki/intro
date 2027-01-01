@@ -102,4 +102,6 @@ Only put a promise in the footer if the product enforces it today.
 ## Signed-in app
 
 `components/app/AppShell.tsx`: `md` badge in the sidebar, `sm` badge in the
-phone top bar; brand buttons are `bg-brand` pills.
+phone top bar; the sidebar is Home, the five products with their marks, then the
+account, all from `lib/nav.ts`. On phones Home, Decide, Write and Follow are tabs
+and the rest is under More. Brand buttons are `bg-brand` pills.

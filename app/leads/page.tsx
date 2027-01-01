@@ -9,11 +9,11 @@ import { loadMyRequests } from "@/lib/db/loaders";
 import { pageAccount } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Leads · Intro" };
+export const metadata: Metadata = { title: "Follow · Intro" };
 
 const C = {
   en: {
-    title: "Your leads", sub: (n: number, v: number) => `${n} saved · ${v} with a verified email`,
+    title: "Follow", sub: (n: number, v: number) => `${n} saved · ${v} with a verified email`,
     empty: "Your relationships start here", emptySub: "Save anyone from search or a company page, then follow them from saved to meeting, with your notes and the date of your next step.", emptyWays: "Or bring the people you already know:", start: "Find people",
     export: "Export CSV", exportHint: "Your saved leads, for your own CRM or sheet. Exporting is free and contacts no one.",
     search: "Search name, company or title", all: "All", revealed: "Email revealed", locked: "Not revealed",
@@ -21,7 +21,7 @@ const C = {
     head: { person: "Person", company: "Company", email: "Email", saved: "Saved" },
     lockedCell: "Not revealed", verified: "Verified", unconfirmed: "Unconfirmed", notFound: "Not found",
     suggestTitle: "Find more people like these", suggestBody: "A full list picks the best-fit people for your goal, with why now and a first line. 5 credits, refunded if we find no one.", suggestCta: "Start a full list",
-    add: "Add a lead", import: "Import", outreach: "Outreach", board: "Board", list: "List", tag: "Tag", nextStep: "Next",
+    add: "Add a lead", import: "Import", outreach: "Write", board: "Board", list: "List", tag: "Tag", nextStep: "Next",
     imported: (n: number, k: number) => `Imported ${n} lead${n === 1 ? "" : "s"}${k ? ` · ${k} row(s) skipped (need a name and a company)` : ""}.`,
     emptyCrm: "Your leads work without sending anything from Intro.",
     lists: "Your lists", allLeads: "All leads", newList: "+ New list", listTargeting: "Its targeting",
@@ -29,7 +29,7 @@ const C = {
     due: "Follow-up due", stages: { saved: "", contacted: "Contacted", replied: "Replied", meeting: "Meeting", closed: "Closed" } as Record<string, string>,
   },
   ar: {
-    title: "عملاؤك المحتملون", sub: (n: number, v: number) => `${n} محفوظ · ${v} ببريد موثّق`,
+    title: "المتابعة", sub: (n: number, v: number) => `${n} محفوظ · ${v} ببريد موثّق`,
     empty: "علاقاتك تبدأ هنا", emptySub: "احفظ أي شخص من البحث أو صفحة شركة، وتابعه من «محفوظ» إلى «اجتماع»، مع ملاحظاتك وموعد خطوتك الجاية.", emptyWays: "أو أضف الأشخاص اللي تعرفهم:", start: "ابحث عن أشخاص",
     export: "تنزيل CSV", exportHint: "عملاؤك المحفوظون لأدواتك أو جدولك. التنزيل مجاني وما نتواصل مع أحد.",
     search: "ابحث بالاسم أو الشركة أو المنصب", all: "الكل", revealed: "بريد مكشوف", locked: "غير مكشوف",
@@ -37,7 +37,7 @@ const C = {
     head: { person: "الشخص", company: "الشركة", email: "البريد", saved: "تاريخ الحفظ" },
     lockedCell: "لم يُكشف بعد", verified: "موثّق", unconfirmed: "غير مؤكد", notFound: "ما لقيناه",
     suggestTitle: "تبي ناس زي هؤلاء؟", suggestBody: "القائمة الكاملة تختار أنسب الأشخاص لهدفك، ومع كل واحد ليش الحين وأول سطر. ٥ أرصدة، وترجع إذا ما لقينا أحد.", suggestCta: "ابدأ قائمة كاملة",
-    add: "أضف عميلًا", import: "استيراد", outreach: "التواصل", board: "لوحة", list: "قائمة", tag: "وسم", nextStep: "التالي",
+    add: "أضف عميلًا", import: "استيراد", outreach: "الرسالة", board: "لوحة", list: "قائمة", tag: "وسم", nextStep: "التالي",
     imported: (n: number, k: number) => `استوردنا ${n} عميل${k ? ` · تخطينا ${k} صف (يلزم الاسم والشركة)` : ""}.`,
     emptyCrm: "قائمة عملائك تشتغل بدون ما ترسل شيئًا من انترو",
     lists: "قوائمك", allLeads: "كل العملاء", newList: "+ قائمة جديدة", listTargeting: "استهدافها",

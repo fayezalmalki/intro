@@ -1,4 +1,5 @@
 "use client";
+import { SEARCH_NAMES } from "@/lib/nav";
 import { creditsAr } from "@/lib/app-copy";
 import { SignalList } from "./SignalList";
 
@@ -26,7 +27,6 @@ const C = {
     twoModes: "Search is instant and you pick. A full list is ranked and explained for you.",
     title: "Find the right people",
     sub: "Search companies, decision makers and news across the Gulf. Save leads and reveal verified emails.",
-    modes: { companies: "Companies", people: "People", person: "A specific person", news: "News & signals" } as Record<SearchMode, string>,
     modeHint: {
       companies: "By sector, keywords or name",
       people: "By company + role, or describe them",
@@ -91,7 +91,6 @@ const C = {
     twoModes: "البحث فوري وأنت تختار. القائمة الكاملة نرتّبها ونشرحها لك.",
     title: "اعثر على الأشخاص الصح",
     sub: "ابحث عن الجهات وأصحاب القرار والأخبار في الخليج، واحفظ العملاء المحتملين واكشف بريدهم الموثّق.",
-    modes: { companies: "الجهات", people: "الأشخاص", person: "شخص محدد", news: "الأخبار والمؤشرات" } as Record<SearchMode, string>,
     modeHint: {
       companies: "حسب القطاع أو الكلمات أو الاسم",
       people: "حسب الجهة والمنصب، أو صفهم",
@@ -372,13 +371,13 @@ export function SearchApp({ lang, defaults, initialCredits, saved: initialSaved 
 
   return (
     <div className="flex flex-col gap-6">
-      <SearchTop lang={lang} active={mode} onMode={(m) => { setMode(m); setError(null); setEditing(true); }} />
+      <SearchTop lang={lang} active={mode} market={market} />
 
       {results && !editing && !busy ? (
         <div className="flex flex-wrap items-center gap-3 rounded-[16px] bg-white px-4 py-3 outline outline-1 -outline-offset-1 outline-line">
           <Icon name={MODE_ICON[mode]} size={15} className="text-brand" />
           <span className="min-w-0 flex-1 truncate text-[14px] text-ink" dir="auto">
-            <b className="font-semibold">{t.modes[mode]}</b> · {MARKETS[market][lang]}{summaryOf()}
+            <b className="font-semibold">{SEARCH_NAMES[mode][lang]}</b> · {MARKETS[market][lang]}{summaryOf()}
           </span>
           <button type="button" onClick={() => setEditing(true)} className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-medium text-brand outline outline-1 -outline-offset-1 outline-line hover:bg-surface">{t.ws.edit}</button>
         </div>
@@ -524,7 +523,7 @@ export function SearchApp({ lang, defaults, initialCredits, saved: initialSaved 
         </p>
       )}
 
-      {busy && <Progress steps={t.ws.steps} summary={`${t.modes[mode]} · ${MARKETS[market][lang]}${summaryOf()}`} />}
+      {busy && <Progress steps={t.ws.steps} summary={`${SEARCH_NAMES[mode][lang]} · ${MARKETS[market][lang]}${summaryOf()}`} />}
 
       {!busy && results && results.length === 0 && <p className="rounded-xl bg-white px-4 py-6 text-center text-[14.5px] leading-[23px] text-muted outline outline-1 -outline-offset-1 outline-line">{/[\u0600-\u06FF]/.test(`${keywords} ${describe}`) ? t.noneArabic : t.none}</p>}
 

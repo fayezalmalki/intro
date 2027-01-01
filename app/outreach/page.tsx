@@ -12,7 +12,7 @@ import { pageAccount } from "@/lib/session";
 import type { Account } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Outreach · Intro" };
+export const metadata: Metadata = { title: "Write · Intro" };
 
 /** The most people one studio session drafts for. */
 const MAX = 60;
