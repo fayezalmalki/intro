@@ -2,6 +2,7 @@ import * as repo from "@/lib/db/repo";
 import { openToken, revoke, safeNext, withParam } from "@/lib/gmail";
 import { forgetToken, mailboxSecret } from "@/lib/mailbox";
 import { apiAccount } from "@/lib/search/http";
+import { personId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -12,8 +13,8 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const account = await apiAccount(request);
   if (account instanceof Response) return account;
-  const row = await repo.deleteMailConnection(account.id);
-  forgetToken(account.id);
+  const row = await repo.deleteMailConnection(personId(account));
+  forgetToken(personId(account));
   if (row) {
     const token = await openToken(row.refreshToken, mailboxSecret()).catch(() => null);
     if (token) await revoke(token);

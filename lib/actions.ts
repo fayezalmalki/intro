@@ -11,7 +11,7 @@ import { loadRequestContext } from "./db/loaders";
 import { sendThroughGate } from "./send";
 import { liveWorkflow, startMoreSourcing, startSourcing } from "./sourcing/live";
 import { chargeThroughGate } from "./charge";
-import { adminEmails, currentAccount, requireAccountManager, requireAdmin, requireRequestOwner } from "./session";
+import { adminEmails, canManageTeam, currentAccount, personId, requireAccountManager, requireAdmin, requireRequestOwner } from "./session";
 import { sendActivated, sendActivationRequested, sendCreditRequest } from "./mailer";
 import { packageById } from "./billing/packages";
 import { createInvoice, moyasarKey } from "./billing/moyasar";
@@ -41,6 +41,7 @@ export async function createRequest(formData: FormData): Promise<void> {
   const brief = await extractBrief(rawText);
   const requestId = await repo.createRequest({
     accountId: account.id,
+    requester: { id: personId(account), displayName: account.displayName, initial: account.initial },
     rawText,
     brief,
     slaHours: SLA_HOURS,
@@ -73,7 +74,7 @@ export async function createStructuredRequest(formData: FormData): Promise<void>
     await requireRequestOwner(editing, "edit this request");
     if (await repo.updateRequestBrief(editing, account.id, built)) redirect(`/requests/${editing}/confirm`);
   }
-  const requestId = await repo.createRequest({ accountId: account.id, rawText: built.rawText, brief: built.brief, sectors: built.sectors, slaHours: SLA_HOURS });
+  const requestId = await repo.createRequest({ accountId: account.id, requester: { id: personId(account), displayName: account.displayName, initial: account.initial }, rawText: built.rawText, brief: built.brief, sectors: built.sectors, slaHours: SLA_HOURS });
   redirect(`/requests/${requestId}/confirm`);
 }
 
@@ -317,10 +318,10 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
     redirect(`/welcome?next=${encodeURIComponent(next)}&missing=1${locale === "en" ? "&lang=en" : ""}`);
   }
   const useCase = String(formData.get("useCase") ?? "");
-  await repo.grantWelcomeCredits(account.id);
-  await repo.markSignupOnboarded(account.id).catch(() => undefined);
+  await repo.grantWelcomeCredits(personId(account));
+  await repo.markSignupOnboarded(personId(account)).catch(() => undefined);
   await repo.completeOnboarding({
-    accountId: account.id,
+    accountId: personId(account),
     name,
     company,
     companyWebsite: cleanUrl(formData.get("companyWebsite")),
@@ -343,6 +344,8 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
 /** /activate. An observer asks to send; admins are told by email. */
 export async function requestActivation(formData: FormData): Promise<void> {
   const account = await currentAccount();
+  // Verification is about the account's owner; /activate tells a member to ask them.
+  if (account.team) redirect("/activate");
   const linkedinUrl = cleanUrl(formData.get("linkedinUrl"));
   const companyWebsite = cleanUrl(formData.get("companyWebsite"));
   const next = safeNext(formData.get("next"), "/requests");
@@ -424,7 +427,7 @@ export async function buyCredits(formData: FormData): Promise<void> {
   const account = await currentAccount();
   const pack = packageById(String(formData.get("package") ?? ""), { admin: account.role === "admin" });
   const lang = formData.get("lang") === "en" ? "en" : "ar";
-  if (!pack) redirect(`/billing?lang=${lang}`);
+  if (!pack || !canManageTeam(account)) redirect(`/billing?lang=${lang}`);
 
   const key = moyasarKey();
   if (!key) {
@@ -435,7 +438,7 @@ export async function buyCredits(formData: FormData): Promise<void> {
     redirect(`/billing?lang=${lang}&requested=${pack.id}`);
   }
 
-  const orderId = await repo.createOrder({ accountId: account.id, package: pack.id, credits: pack.credits, amountHalalas: pack.sar * 100 });
+  const orderId = await repo.createOrder({ accountId: account.id, boughtById: personId(account), package: pack.id, credits: pack.credits, amountHalalas: pack.sar * 100 });
   const origin = siteOrigin();
   const invoice = await createInvoice(key, {
     amountHalalas: pack.sar * 100,
@@ -444,7 +447,15 @@ export async function buyCredits(formData: FormData): Promise<void> {
     backUrl: `${origin}/billing?lang=${lang}`,
     callbackUrl: `${origin}/api/billing/moyasar`,
     metadata: { order_id: orderId, account_id: account.id },
+  }).catch((error) => {
+    console.error("[buyCredits] Moyasar refused the invoice", error);
+    return null;
   });
+  // Nothing was charged: say so on the billing page rather than crash.
+  if (!invoice) {
+    await repo.cancelOrder(orderId);
+    redirect(`/billing?lang=${lang}&failed=1`);
+  }
   await repo.attachInvoice(orderId, invoice.id);
   redirect(invoice.url);
 }
@@ -569,7 +580,7 @@ export async function updateSettingsAction(formData: FormData): Promise<void> {
   const txt = (k: string, n = 120) => (formData.has(k) ? String(formData.get(k) ?? "").trim().slice(0, n) || null : undefined);
   const locale = String(formData.get("locale") ?? account.locale) === "en" ? "en" : "ar";
   const displayName = txt("displayName");
-  await repo.updateProfile(account.id, {
+  await repo.updateProfile(personId(account), {
     ...(displayName && { displayName }),
     jobTitle: txt("jobTitle"), company: txt("company"),
     companyWebsite: txt("companyWebsite", 200), linkedinUrl: txt("linkedinUrl", 300),
@@ -581,6 +592,16 @@ export async function updateSettingsAction(formData: FormData): Promise<void> {
   redirect(`/settings?lang=${locale}&saved=1`);
 }
 
+/** Signs out every other browser and phone; this one stays. */
+export async function signOutOthersAction(formData: FormData): Promise<void> {
+  await currentAccount();
+  const lang = String(formData.get("lang") ?? "ar") === "en" ? "en" : "ar";
+  const { headers } = await import("next/headers");
+  const { getAuth } = await import("./auth");
+  await getAuth().api.revokeOtherSessions({ headers: await headers() });
+  redirect(`/settings?lang=${lang}&others=1#security`);
+}
+
 /** Deletes the account for good — only when they typed their own email to confirm. */
 export async function deleteAccountAction(formData: FormData): Promise<void> {
   const account = await currentAccount();
@@ -589,13 +610,13 @@ export async function deleteAccountAction(formData: FormData): Promise<void> {
     redirect(`/settings?lang=${lang}&confirm=1#delete`);
   }
   // A connected mailbox: revoke Intro's access at Google before the row goes with the account.
-  const conn = await repo.getMailConnection(account.id);
+  const conn = await repo.getMailConnection(personId(account));
   if (conn) {
     const [{ openToken, revoke }, { mailboxSecret }] = await Promise.all([import("./gmail"), import("./mailbox")]);
     const token = await openToken(conn.refreshToken, mailboxSecret()).catch(() => null);
     if (token) await revoke(token);
   }
-  await repo.deleteAccount(account.id);
+  await repo.deleteAccount(personId(account));
   // The session row went with the user; drop the cookie too.
   const { cookies } = await import("next/headers");
   const jar = await cookies();

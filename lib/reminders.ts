@@ -1,4 +1,5 @@
 import * as repo from "./db/repo";
+import { workingIn } from "./db/team";
 import { sendFollowUpDigest } from "./mailer";
 
 /**
@@ -16,10 +17,12 @@ export async function sendDueReminders(now = new Date()): Promise<{ accounts: nu
   }
   let leads = 0;
   for (const { account, leads: items, seq, steps } of due.values()) {
+    // Everyone working in this account gets it: its owner, and the team members in it.
+    const people = (await workingIn(account.id)).filter((p) => p.notifyReminders);
     // Turned off in /settings: mark them covered so they don't pile up for later.
-    if (!account.notifyReminders) { await repo.markReminded(seq, now); await repo.markNextStepReminded(steps, now); continue; }
+    if (!people.length) { await repo.markReminded(seq, now); await repo.markNextStepReminded(steps, now); continue; }
     try {
-      await sendFollowUpDigest(account.email, account.displayName.split(/\s+/)[0] ?? account.displayName, account.locale === "en" ? "en" : "ar", items);
+      for (const p of people) await sendFollowUpDigest(p.email, p.displayName.split(/\s+/)[0] ?? p.displayName, p.locale === "en" ? "en" : "ar", items);
       await repo.markReminded(seq, now);
       await repo.markNextStepReminded(steps, now);
       leads += items.length;

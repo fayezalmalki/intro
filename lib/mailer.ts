@@ -26,7 +26,7 @@ export function transportFor(e: MailEnv): "smtp" | "binding" | "log" {
   return e.EMAIL ? "binding" : "log";
 }
 
-type Kind = "otp" | "activation_requested" | "activated" | "credit_request" | "follow_up_digest" | "invite_back" | "outreach" | "admin_alert" | "list_ready";
+type Kind = "otp" | "activation_requested" | "activated" | "credit_request" | "follow_up_digest" | "invite_back" | "outreach" | "admin_alert" | "list_ready" | "receipt" | "team_invite";
 
 /** Where replies to app mail land: the intro.sa catch-all forwards to the team. */
 const REPLY_TO = { name: "Intro", email: "hello@intro.sa" };
@@ -353,4 +353,41 @@ export async function sendListReady(input: {
     : `<p style="color:#6B6F67;font-size:12px;margin-top:22px">Don't want these? <a href="${SITE}/settings?lang=en" style="color:#6B6F67">Change it in settings</a>.</p>`;
   const text = `${subject}\n\n${input.top.slice(0, 3).map((p) => `- ${p.name} · ${p.title} · ${p.company}`).join("\n")}\n\n${url}`;
   await send("list_ready", input.to, subject, layout(ar ? "rtl" : "ltr", body + footer), text);
+}
+
+/** After a payment clears: what was bought, and where the receipt lives. */
+export async function sendReceipt(input: {
+  to: string; name: string; locale: "ar" | "en"; orderId: string; pack: string; credits: number; sar: number; expiresAt: string | null;
+}): Promise<void> {
+  const ar = input.locale === "ar";
+  const { formatDate } = await import("./billing/expiry");
+  const url = `${SITE}/billing/receipt?order=${input.orderId}&lang=${input.locale}`;
+  const subject = ar ? `وصلنا دفعك: ${creditsAr(input.credits)}` : `Payment received: ${input.credits} credits`;
+  const rows: [string, string][] = ar
+    ? [["الباقة", input.pack], ["الرصيد المضاف", creditsAr(input.credits)], ["المبلغ", `${input.sar} ريال`]]
+    : [["Pack", input.pack], ["Credits added", String(input.credits)], ["Amount", `${input.sar} SAR`]];
+  if (input.expiresAt) rows.push([ar ? "صالح حتى" : "Valid until", formatDate(input.expiresAt, input.locale)]);
+  await send("receipt", input.to, subject, layout(ar ? "rtl" : "ltr",
+    `<h1 style="font-size:22px;margin:0 0 14px;color:#141613">${ar ? "وصلنا دفعك، وأضفنا رصيدك" : "Payment received, credits added"}</h1>
+     <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:22px">
+       ${rows.map(([k, v]) => `<tr><td style="color:#6B6F67;padding:6px 0;width:130px">${k}</td><td style="color:#141613;padding:6px 0">${esc(v)}</td></tr>`).join("")}
+     </table>${button(url, ar ? "افتح الإيصال" : "Open the receipt")}`),
+  `${subject}\n${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}\n${url}`, REPLY_TO);
+}
+
+/** "X invited you to their team". Only this address can accept, after signing in with it. */
+export async function sendTeamInvite(input: { to: string; from: string; team: string; inviteId: string; locale: "ar" | "en" }): Promise<void> {
+  const ar = input.locale === "ar";
+  // Names are typed by users and land in a stranger's inbox: one short line, no links.
+  const plain = (s: string) => s.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/https?:\/\/|www\./gi, "").trim().slice(0, 60);
+  const from = plain(input.from), team = plain(input.team);
+  const url = `${SITE}/team/join?invite=${input.inviteId}&lang=${input.locale}`;
+  const subject = ar ? `${from} يدعوك إلى فريق ${team} في انترو` : `${from} invited you to ${team} on Intro`;
+  await send("team_invite", input.to, subject, layout(ar ? "rtl" : "ltr", ar
+    ? `<h1 style="font-size:22px;margin:0 0 8px;color:#141613">انضم إلى فريق ${esc(team)}</h1>
+       <p style="color:#3A3D37;line-height:1.8;margin:0 0 22px">دعاك ${esc(from)} للعمل معه في انترو: العملاء والقوائم والرصيد مشتركة بينكم. ادخل بهذا البريد نفسه لقبول الدعوة، وهي صالحة 14 يومًا.</p>${button(url, "اقبل الدعوة")}`
+    : `<h1 style="font-size:22px;margin:0 0 8px;color:#141613">Join ${esc(team)} on Intro</h1>
+       <p style="color:#3A3D37;line-height:1.7;margin:0 0 22px">${esc(from)} invited you to work with them on Intro, sharing leads, lists and credits. Sign in with this same email address to accept. The invite lasts 14 days.</p>${button(url, "Accept the invite")}`,
+  ar ? "لا تعرف المرسل؟ تجاهل الرسالة ولن يحدث شيء." : "Don't know them? Ignore this email and nothing happens."),
+  `${subject}\n${url}`);
 }

@@ -112,8 +112,39 @@ export const accounts = sqliteTable("accounts", {
   // follow-up / next-step reminder.
   notifyResults: bool("notify_results").notNull().default(true),
   notifyReminders: bool("notify_reminders").notNull().default(true),
+  // The team workspace this person is working in; null is their own. Only a
+  // hint: lib/session.ts checks the membership on every request.
+  activeTeamId: text("active_team_id"),
   createdAt: isoNow("created_at"),
 }, (t) => [uniqueIndex("accounts_user_id_idx").on(t.userId)]);
+
+// ── Teams ─────────────────────────────────────────────────────
+
+/**
+ * A team is one person's account opened to others: its leads, lists and
+ * credits are the team's. Each member keeps their own account (sign-in,
+ * profile, mailbox) and switches between the two (accounts.activeTeamId).
+ * The account's own person is the owner and has no row here.
+ */
+export const teamMembers = sqliteTable("team_members", {
+  teamId: text("team_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  memberId: text("member_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  role: text("role").$type<"manager" | "member">().notNull().default("member"),
+  createdAt: isoNow("created_at"),
+}, (t) => [
+  primaryKey({ columns: [t.teamId, t.memberId] }),
+  index("team_members_member_idx").on(t.memberId),
+]);
+
+/** Invites still waiting. Accepting or cancelling deletes the row; only the invited email can accept. */
+export const teamInvites = sqliteTable("team_invites", {
+  id: id(),
+  teamId: text("team_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  email: text("email").notNull(),
+  role: text("role").$type<"manager" | "member">().notNull().default("member"),
+  expiresAt: text("expires_at").notNull(),
+  createdAt: isoNow("created_at"),
+}, (t) => [uniqueIndex("team_invites_team_email_idx").on(t.teamId, t.email)]);
 
 // ── People graph ──────────────────────────────────────────────
 
@@ -163,6 +194,8 @@ export const requests = sqliteTable("requests", {
   accountId: text("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
   requesterName: text("requester_name").notNull(),
   requesterInitial: text("requester_initial").notNull(),
+  // The person who asked, when a team shares the account: the "list is ready" email goes to them.
+  createdById: text("created_by_id"),
   rawText: text("raw_text").notNull(),
   status: text("status").$type<RequestStatus>().notNull(),
   goalType: text("goal_type").$type<GoalType>(),
@@ -434,6 +467,8 @@ export const outbound = sqliteTable("outbound", {
   error: text("error"),
   /** "intro" = reach.intro.sa; "gmail" = the user's own connected mailbox. */
   via: text("via").$type<"intro" | "gmail">().notNull().default("intro"),
+  /** The person who sent it (their own account id); null means the account's owner. */
+  senderId: text("sender_id"),
   createdAt: isoNow("created_at"),
 }, (t) => [
   index("outbound_account_idx").on(t.accountId, t.createdAt),
@@ -443,8 +478,8 @@ export const outbound = sqliteTable("outbound", {
 // ── Connected mailboxes ───────────────────────────────────────
 
 /**
- * A user's own Gmail / Google Workspace mailbox, connected with the gmail.send
- * scope only (lib/gmail.ts). One per account. The refresh token is encrypted;
+ * A person's own Gmail / Google Workspace mailbox, connected with the gmail.send
+ * scope only (lib/gmail.ts). One per person, never shared with their team. The refresh token is encrypted;
  * nothing that can read mail is ever granted or stored.
  */
 export const mailConnections = sqliteTable("mail_connections", {
@@ -467,7 +502,7 @@ export const mailConnections = sqliteTable("mail_connections", {
 /** Every email the app tried to send, and how it went (the monitoring page). */
 export const emailLog = sqliteTable("email_log", {
   id: id(),
-  kind: text("kind").$type<"otp" | "activation_requested" | "activated" | "credit_request" | "follow_up_digest" | "invite_back" | "outreach" | "admin_alert" | "list_ready">().notNull(),
+  kind: text("kind").$type<"otp" | "activation_requested" | "activated" | "credit_request" | "follow_up_digest" | "invite_back" | "outreach" | "admin_alert" | "list_ready" | "receipt" | "team_invite">().notNull(),
   to: text("to").notNull(),
   transport: text("transport").$type<"smtp" | "binding" | "log">().notNull(),
   status: text("status").$type<"sent" | "failed">().notNull(),
@@ -533,6 +568,8 @@ export const creditOrders = sqliteTable("credit_orders", {
   status: text("status").$type<"created" | "initiated" | "paid" | "failed" | "expired" | "canceled">().notNull().default("created"),
   createdAt: isoNow("created_at"),
   paidAt: text("paid_at"),
+  /** The person who paid (their own account id); null means the account's owner. */
+  boughtById: text("bought_by_id"),
 }, (t) => [
   index("credit_orders_account_idx").on(t.accountId),
   uniqueIndex("credit_orders_invoice_idx").on(t.invoiceId),

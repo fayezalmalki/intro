@@ -111,6 +111,7 @@ export function isIntentfulNext(next: string): boolean {
     return (u.pathname === "/search" && Boolean(u.searchParams.get("q") || u.searchParams.get("preset")))
       || (u.pathname === "/new" && Boolean(u.searchParams.get("q")))
       || u.pathname.startsWith("/requests/") || u.pathname.startsWith("/leads/")
+      || (u.pathname === "/team/join" && Boolean(u.searchParams.get("invite")))
       || (u.pathname === "/billing/checkout" && Boolean(u.searchParams.get("package")));
   } catch {
     return false;

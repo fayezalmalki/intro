@@ -54,19 +54,23 @@ export async function createRequest(
   input: {
     accountId: string; rawText: string; brief: Brief; slaHours: number;
     assignedAm?: string; useCase?: string; sectors?: string[];
+    /** The person asking, when it isn't the account's owner. */
+    requester?: { id: string; displayName: string; initial: string };
   },
   database: Database = defaultDb,
 ): Promise<string> {
   const [account] = await database.select().from(accounts).where(eq(accounts.id, input.accountId)).limit(1);
   if (!account) throw new Error(`unknown account ${input.accountId}`);
 
+  const who = input.requester ?? account;
   const id = crypto.randomUUID();
   await commit(database, [
     database.insert(requests).values({
       id,
       accountId: input.accountId,
-      requesterName: account.displayName,
-      requesterInitial: account.initial,
+      requesterName: who.displayName,
+      requesterInitial: who.initial,
+      createdById: who.id,
       rawText: input.rawText,
       status: "intent_review",
       goalType: input.brief.goalType,
@@ -76,7 +80,7 @@ export async function createRequest(
       assignedAm: input.assignedAm,
       dueAt: new Date(Date.now() + input.slaHours * 3600_000).toISOString(),
     }),
-    audit(database, account.displayName, id, "request.created", `عبر ${input.brief.extractedBy}`),
+    audit(database, who.displayName, id, "request.created", `عبر ${input.brief.extractedBy}`),
   ]);
   return id;
 }
@@ -1108,7 +1112,7 @@ export async function journeyStats(accountId: string, database: Database = defau
 
 export type CreditOrder = typeof creditOrders.$inferSelect;
 
-export async function createOrder(input: { accountId: string; package: string; credits: number; amountHalalas: number }, database: Database = defaultDb): Promise<string> {
+export async function createOrder(input: { accountId: string; boughtById?: string; package: string; credits: number; amountHalalas: number }, database: Database = defaultDb): Promise<string> {
   const id = crypto.randomUUID();
   await database.insert(creditOrders).values({ id, ...input });
   return id;
@@ -1137,28 +1141,49 @@ export async function settleOrder(
   order: CreditOrder,
   invoice: { id: string; status: string; amount: number; currency: string },
   database: Database = defaultDb,
+  /** Called once per order, by whichever caller's write granted the credits. */
+  onGranted?: () => Promise<void> | void,
 ): Promise<"paid" | "pending" | "failed"> {
   if (invoice.id !== order.invoiceId) return "failed";
   if (invoice.status === "paid") {
     // Never grant for a different amount than the order was created for.
     if (invoice.amount !== order.amountHalalas || invoice.currency !== "SAR") return "failed";
-    await commit(database, [
-      database.insert(ledger).values({ accountId: order.accountId, delta: order.credits, reason: "purchase", ref: `moyasar:${invoice.id}` }).onConflictDoNothing(),
+    const [granted] = await database.batch([
+      database.insert(ledger).values({ accountId: order.accountId, delta: order.credits, reason: "purchase", ref: `moyasar:${invoice.id}` }).onConflictDoNothing().returning({ id: ledger.id }),
       database.update(creditOrders).set({ status: "paid", paidAt: order.paidAt ?? nowIso() }).where(eq(creditOrders.id, order.id)),
       audit(database, order.accountId, order.id, "credits.purchased", `${order.credits} credits · ${order.amountHalalas / 100} SAR`),
     ]);
+    if (granted.length) await onGranted?.();
     return "paid";
   }
   const terminal = ["failed", "expired", "canceled", "voided"].includes(invoice.status);
   if (terminal) {
-    await database.update(creditOrders).set({ status: invoice.status === "voided" ? "canceled" : (invoice.status as "failed" | "expired" | "canceled") }).where(eq(creditOrders.id, order.id));
+    await database.update(creditOrders).set({ status: invoice.status === "voided" ? "canceled" : (invoice.status as "failed" | "expired" | "canceled") }).where(and(eq(creditOrders.id, order.id), ne(creditOrders.status, "paid")));
     return "failed";
   }
   return "pending";
 }
 
-export async function listOrders(accountId: string, database: Database = defaultDb): Promise<CreditOrder[]> {
-  return database.select().from(creditOrders).where(eq(creditOrders.accountId, accountId)).orderBy(sql`${creditOrders.createdAt} desc`).limit(20);
+export async function paidOrders(accountId: string, database: Database = defaultDb): Promise<CreditOrder[]> {
+  return database.select().from(creditOrders).where(and(eq(creditOrders.accountId, accountId), eq(creditOrders.status, "paid"))).orderBy(sql`${creditOrders.createdAt} desc`).limit(50);
+}
+
+/**
+ * Orders with an invoice we haven't seen paid, from the last few days: a
+ * checkout whose confirmation never reached us. "failed" counts too, since a
+ * Moyasar invoice can be retried and paid after a declined card.
+ */
+export async function openOrders(opts: { accountId?: string; since: Date; limit: number }, database: Database = defaultDb): Promise<CreditOrder[]> {
+  return database.select().from(creditOrders).where(and(
+    opts.accountId ? eq(creditOrders.accountId, opts.accountId) : undefined,
+    inArray(creditOrders.status, ["initiated", "failed"]), sql`${creditOrders.invoiceId} IS NOT NULL`,
+    sql`${creditOrders.createdAt} >= ${opts.since.toISOString()}`,
+  )).orderBy(sql`${creditOrders.createdAt} desc`).limit(opts.limit);
+}
+
+/** A checkout that never opened (Moyasar refused or was down). */
+export async function cancelOrder(orderId: string, database: Database = defaultDb): Promise<void> {
+  await database.update(creditOrders).set({ status: "canceled" }).where(and(eq(creditOrders.id, orderId), eq(creditOrders.status, "created")));
 }
 
 /** Recent credit movements, for the billing page. */
@@ -1607,9 +1632,10 @@ export async function signupNeverVerified(email: string, database: Database = de
 /** Everything the send checks need for one lead (lib/outbound.ts). */
 /**
  * Everything the send checks read, for one lead. `via` picks whose daily count
- * applies: sends through Intro and from the user's own mailbox have separate caps.
+ * applies: sends through Intro share the account's cap; a mailbox's cap is its
+ * own, so `senderId` counts only what that person sent.
  */
-export async function outboundContext(accountId: string, leadId: string, configured: boolean, now = new Date(), database: Database = defaultDb, via: "intro" | "gmail" = "intro") {
+export async function outboundContext(accountId: string, leadId: string, configured: boolean, now = new Date(), database: Database = defaultDb, via: "intro" | "gmail" = "intro", senderId = accountId) {
   const { hashEmail } = await import("../suppression");
   const { RECIPIENT_COOLDOWN_DAYS } = await import("../outbound");
   const lead = await getLead(accountId, leadId, database);
@@ -1621,7 +1647,9 @@ export async function outboundContext(accountId: string, leadId: string, configu
   const [[supp], [others], [mineToday], [allToday], firsts, [sentHere]] = await Promise.all([
     toHash ? database.select({ h: suppressions.emailHash }).from(suppressions).where(eq(suppressions.emailHash, toHash)).limit(1) : Promise.resolve([]),
     toHash ? database.select({ n: sql<number>`count(*)` }).from(outbound).where(and(eq(outbound.toHash, toHash), eq(outbound.status, "sent"), eq(outbound.via, "intro"), sql`${outbound.accountId} != ${accountId}`, sql`${outbound.createdAt} >= ${cooldown}`)) : Promise.resolve([{ n: 0 }]),
-    database.select({ n: sql<number>`count(*)` }).from(outbound).where(and(eq(outbound.accountId, accountId), eq(outbound.status, "sent"), eq(outbound.via, via), sql`${outbound.createdAt} >= ${dayStart.toISOString()}`)),
+    database.select({ n: sql<number>`count(*)` }).from(outbound).where(and(eq(outbound.accountId, accountId), eq(outbound.status, "sent"), eq(outbound.via, via),
+      via === "gmail" ? sql`coalesce(${outbound.senderId}, ${outbound.accountId}) = ${senderId}` : undefined,
+      sql`${outbound.createdAt} >= ${dayStart.toISOString()}`)),
     // The platform cap protects reach.intro.sa; mail from people's own mailboxes doesn't count toward it.
     database.select({ n: sql<number>`count(*)` }).from(outbound).where(and(eq(outbound.status, "sent"), eq(outbound.via, "intro"), sql`${outbound.createdAt} >= ${dayStart.toISOString()}`)),
     database.select({ body: outbound.body }).from(outbound).where(and(eq(outbound.accountId, accountId), eq(outbound.status, "sent"), eq(outbound.step, 0))).orderBy(sql`${outbound.createdAt} desc`).limit(30),
@@ -1657,7 +1685,7 @@ const PAUSE_RATE = 0.1;
  * email keeps working.
  */
 export async function recordOutbound(
-  input: { accountId: string; leadId: string; toHash: string; step: number; subject: string; body: string; status: "sent" | "failed" | "refused"; failures?: string[]; error?: string; via?: "intro" | "gmail" },
+  input: { accountId: string; senderId?: string; leadId: string; toHash: string; step: number; subject: string; body: string; status: "sent" | "failed" | "refused"; failures?: string[]; error?: string; via?: "intro" | "gmail" },
   database: Database = defaultDb,
 ): Promise<{ paused: boolean }> {
   const { variantHash } = await import("../gate");

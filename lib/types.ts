@@ -207,6 +207,14 @@ export interface Account {
   /** An observer asked to send (/activate); an admin approves in /am/team. */
   activationRequestedAt?: string;
   activationNote?: string;
+  /**
+   * Who is signed in, when `id` is a team they work in: `id` owns the leads,
+   * lists and credits, `personId` owns the profile, mailbox and sign-in. Read
+   * it through personId() in lib/session.ts.
+   */
+  personId?: string;
+  /** Set only while working in someone else's team. */
+  team?: { name: string; role: "manager" | "member" };
   createdAt: string;
 }
 

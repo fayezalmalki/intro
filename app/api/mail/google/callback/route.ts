@@ -2,6 +2,7 @@ import * as repo from "@/lib/db/repo";
 import { GMAIL_SEND_SCOPE, NONCE_COOKIE, connectedAddress, exchangeCode, openToken, readState, revoke, sealToken, withParam } from "@/lib/gmail";
 import { forgetToken, mailboxClient, mailboxSecret } from "@/lib/mailbox";
 import { apiAccount } from "@/lib/search/http";
+import { personId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export async function GET(request: Request) {
   if (!state || !client) return back("/settings", "failed");
   const cookieNonce = cookie(request.headers.get("cookie"), NONCE_COOKIE);
   const account = await apiAccount(request);
-  if (account instanceof Response || account.id !== state.accountId || cookieNonce !== state.nonce) return back(state.next, "failed");
+  if (account instanceof Response || personId(account) !== state.accountId || cookieNonce !== state.nonce) return back(state.next, "failed");
   if (url.searchParams.get("error")) return back(state.next, "denied");
   const code = url.searchParams.get("code");
   if (!code) return back(state.next, "failed");
@@ -38,9 +39,9 @@ export async function GET(request: Request) {
     if (!tokens.refreshToken) return back(state.next, "failed");
     const who = await connectedAddress(tokens.accessToken);
     // Reconnecting replaces the old grant; let Google drop it too.
-    const old = await repo.getMailConnection(account.id);
-    await repo.saveMailConnection({ accountId: account.id, email: who.email, name: who.name, refreshToken: await sealToken(tokens.refreshToken, secret), scope: tokens.scope });
-    forgetToken(account.id);
+    const old = await repo.getMailConnection(personId(account));
+    await repo.saveMailConnection({ accountId: personId(account), email: who.email, name: who.name, refreshToken: await sealToken(tokens.refreshToken, secret), scope: tokens.scope });
+    forgetToken(personId(account));
     if (old) {
       const prev = await openToken(old.refreshToken, secret).catch(() => null);
       if (prev && prev !== tokens.refreshToken) await revoke(prev);

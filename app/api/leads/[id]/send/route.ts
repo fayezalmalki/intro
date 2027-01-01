@@ -6,6 +6,7 @@ import { sendFromMailbox } from "@/lib/mailbox";
 import { OUTBOUND_REASON, checkMailbox, checkOutbound, mailboxReason } from "@/lib/outbound";
 import { optOutToken } from "@/lib/optout";
 import { apiAccount } from "@/lib/search/http";
+import { personId } from "@/lib/session";
 import type { Account } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const lang = account.locale === "en" ? "en" : "ar";
   const failures = checkOutbound(ctx, body);
   if (failures.length) {
-    await repo.recordOutbound({ accountId: account.id, leadId: id, toHash: toHash || "none", step: ctx.step, subject, body, status: "refused", failures });
+    await repo.recordOutbound({ accountId: account.id, senderId: personId(account), leadId: id, toHash: toHash || "none", step: ctx.step, subject, body, status: "refused", failures });
     return Response.json({ error: "refused", failures, reasons: failures.map((f) => OUTBOUND_REASON[f][lang]) }, { status: 422 });
   }
 
@@ -46,10 +47,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       optOutUrl: `https://intro.sa/optout?t=${optOutToken(lead.email!, secret)}`,
     });
   } catch (error) {
-    const { paused } = await repo.recordOutbound({ accountId: account.id, leadId: id, toHash, step: ctx.step, subject, body, status: "failed", error: String((error as Error)?.message ?? error) });
+    const { paused } = await repo.recordOutbound({ accountId: account.id, senderId: personId(account), leadId: id, toHash, step: ctx.step, subject, body, status: "failed", error: String((error as Error)?.message ?? error) });
     return Response.json({ error: "delivery_failed", paused }, { status: 502 });
   }
-  await repo.recordOutbound({ accountId: account.id, leadId: id, toHash, step: ctx.step, subject, body, status: "sent" });
+  await repo.recordOutbound({ accountId: account.id, senderId: personId(account), leadId: id, toHash, step: ctx.step, subject, body, status: "sent" });
   const updated = await repo.updateLeadStage(account.id, id, "sent");
   return Response.json({ sent: true, stage: updated?.stage, followUps: updated?.followUps, followUpAt: updated?.followUpAt, contactedAt: updated?.contactedAt });
 }
@@ -57,8 +58,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 /** The same lead, the same record, sent from the user's own Gmail. */
 async function sendViaMailbox(account: Account, id: string, subject: string, body: string) {
   const [loaded, conn] = await Promise.all([
-    repo.outboundContext(account.id, id, true, new Date(), undefined, "gmail"),
-    repo.getMailConnection(account.id),
+    repo.outboundContext(account.id, id, true, new Date(), undefined, "gmail", personId(account)),
+    repo.getMailConnection(personId(account)),
   ]);
   if (!loaded) return Response.json({ error: "not_found" }, { status: 404 });
   const { lead, toHash, ctx } = loaded;
@@ -67,7 +68,7 @@ async function sendViaMailbox(account: Account, id: string, subject: string, bod
     ? checkMailbox({ mailbox: conn?.status ?? null, emailStatus: ctx.emailStatus, suppressed: ctx.suppressed, step: ctx.step, sentToday: ctx.sentToday, recentFirstBodies: ctx.recentFirstBodies }, body)
     : ["invalid_email" as const];
   if (failures.length) {
-    await repo.recordOutbound({ accountId: account.id, leadId: id, toHash: toHash || "none", step: ctx.step, subject, body, status: "refused", failures, via: "gmail" });
+    await repo.recordOutbound({ accountId: account.id, senderId: personId(account), leadId: id, toHash: toHash || "none", step: ctx.step, subject, body, status: "refused", failures, via: "gmail" });
     return Response.json({ error: "refused", failures, reasons: failures.map((f) => mailboxReason(f, lang)), reconnect: failures.includes("mailbox_broken") }, { status: 422 });
   }
 
@@ -79,7 +80,7 @@ async function sendViaMailbox(account: Account, id: string, subject: string, bod
     });
   } catch (error) {
     const code = error instanceof GmailError ? error.code : "upstream";
-    await repo.recordOutbound({ accountId: account.id, leadId: id, toHash, step: ctx.step, subject, body, status: "failed", error: String((error as Error)?.message ?? error), via: "gmail" });
+    await repo.recordOutbound({ accountId: account.id, senderId: personId(account), leadId: id, toHash, step: ctx.step, subject, body, status: "failed", error: String((error as Error)?.message ?? error), via: "gmail" });
     const reconnect = code === "invalid_grant" || code === "insufficient_scope";
     return Response.json({
       error: "delivery_failed", code, reconnect,
@@ -90,7 +91,7 @@ async function sendViaMailbox(account: Account, id: string, subject: string, bod
         : (lang === "ar" ? "Gmail ما قبل الرسالة." : "Gmail didn't accept that message.")],
     }, { status: 502 });
   }
-  await repo.recordOutbound({ accountId: account.id, leadId: id, toHash, step: ctx.step, subject, body, status: "sent", via: "gmail" });
+  await repo.recordOutbound({ accountId: account.id, senderId: personId(account), leadId: id, toHash, step: ctx.step, subject, body, status: "sent", via: "gmail" });
   const updated = await repo.updateLeadStage(account.id, id, "sent");
   return Response.json({ sent: true, via: "gmail", stage: updated?.stage, followUps: updated?.followUps, followUpAt: updated?.followUpAt, contactedAt: updated?.contactedAt });
 }

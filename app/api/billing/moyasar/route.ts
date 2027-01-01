@@ -1,5 +1,6 @@
 import * as repo from "@/lib/db/repo";
 import { fetchInvoice, moyasarKey } from "@/lib/billing/moyasar";
+import { settle } from "@/lib/billing/settle";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,6 @@ export async function POST(request: Request) {
   const order = await repo.orderByInvoice(invoiceId);
   if (!order) return new Response("ok");
   const invoice = await fetchInvoice(key, invoiceId);
-  if (invoice) await repo.settleOrder(order, invoice);
+  if (invoice) await settle(order, invoice);
   return new Response("ok");
 }

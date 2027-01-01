@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import type { Database } from "./db";
 import { db as defaultDb } from "./db";
 import { accounts, requests } from "./db/schema";
+import { activeTeam } from "./db/team";
 import type { Account, Role } from "./types";
 
 /**
@@ -52,6 +53,38 @@ function normalize(row: typeof accounts.$inferSelect): Account {
   };
 }
 
+/** The signed-in person's own account id, whichever workspace they are in. */
+export const personId = (account: Account): string => account.personId ?? account.id;
+
+/** Who may top up, invite and see payments: the owner and the team's managers. */
+export const canManageTeam = (account: Account): boolean => account.team?.role !== "member";
+
+/** Their own account, for things that are about the person and not the workspace (platform roles). */
+const asPerson = (account: Account): Account => ({ ...account, id: personId(account), team: undefined });
+
+/**
+ * The account a person acts as. Alone, their own. In a team, the person's
+ * identity (name, email, language, platform role) on the team's account: its
+ * id, company and sending status, so every query by `account.id` reads and
+ * writes the team's data. Membership is read here on every request, so
+ * removing someone takes effect at once.
+ */
+async function acting(own: typeof accounts.$inferSelect, database: Database): Promise<Account> {
+  const me = { ...normalize(own), personId: own.id };
+  if (!own.activeTeamId || own.activeTeamId === own.id) return me;
+  const found = await activeTeam(own.id, own.activeTeamId, database);
+  if (!found) return me;
+  const t = normalize(found.team);
+  return {
+    ...me,
+    id: t.id, state: t.state, verifiedAt: t.verifiedAt, dailyCap: t.dailyCap,
+    frozenAt: t.frozenAt, frozenReason: t.frozenReason, assignedAm: t.assignedAm,
+    company: t.company, companyWebsite: t.companyWebsite,
+    activationRequestedAt: t.activationRequestedAt, activationNote: t.activationNote,
+    team: { name: t.company || t.displayName, role: found.role },
+  };
+}
+
 /**
  * Resolves the account for a signed-in user, creating it on first sign-in.
  *
@@ -66,7 +99,7 @@ export async function accountForUser(
 ): Promise<Account> {
   const [existing] = await database
     .select().from(accounts).where(eq(accounts.userId, userId)).limit(1);
-  if (existing) return normalize(existing);
+  if (existing) return acting(existing, database);
 
   const role: Role = isAdminEmail(email) ? "admin" : "requester";
   const name = email.split("@")[0];
@@ -91,14 +124,14 @@ export async function accountForUser(
     } catch (err) {
       console.error("linkSignup failed", err);
     }
-    return normalize(created);
+    return acting(created, database);
   }
 
   // Another request won the insert.
   const [raced] = await database
     .select().from(accounts).where(eq(accounts.userId, userId)).limit(1);
   if (!raced) throw new Error(`Failed to provision an account for ${email}`);
-  return normalize(raced);
+  return acting(raced, database);
 }
 
 /**
@@ -206,7 +239,7 @@ export async function requireAccountManager(
 ): Promise<Account> {
   const account = await currentAccount(database);
   if (!isAccountManager(account)) throw new NotPermitted(action);
-  return account;
+  return asPerson(account);
 }
 
 /**
@@ -222,7 +255,7 @@ export async function requireAdmin(
 ): Promise<Account> {
   const account = await currentAccount(database);
   if (account.role !== "admin") throw new NotPermitted(action);
-  return account;
+  return asPerson(account);
 }
 
 /**
@@ -243,5 +276,5 @@ export async function accountForPage(
 ): Promise<Account | null> {
   const account = await pageAccount(need === "admin" ? "/am/team" : "/am", database);
   const permitted = need === "admin" ? account.role === "admin" : isAccountManager(account);
-  return permitted ? account : null;
+  return permitted ? asPerson(account) : null;
 }

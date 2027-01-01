@@ -8,7 +8,7 @@ import { mailboxConfigured } from "@/lib/mailbox";
 import { outreachConfigured } from "@/lib/mailer";
 import { openerFor } from "@/lib/search/opener";
 import { waNumber } from "@/lib/whatsapp";
-import { pageAccount } from "@/lib/session";
+import { pageAccount, personId } from "@/lib/session";
 import type { Account } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +32,7 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
   const { lang: l, ids: rawIds, mailbox: mailboxNote } = await searchParams;
   const account = await pageAccount("/outreach");
   const lang = pickLang(l, undefined, account.locale ?? "ar");
-  const [all, credits, conn] = await Promise.all([repo.listLeads(account.id), repo.creditBalance(account.id), repo.getMailConnection(account.id)]);
+  const [all, credits, conn] = await Promise.all([repo.listLeads(account.id), repo.creditBalance(account.id), repo.getMailConnection(personId(account))]);
   const now = new Date();
 
   const wanted = rawIds ? new Set(rawIds.split(",").map((s) => s.trim()).filter(Boolean)) : null;
