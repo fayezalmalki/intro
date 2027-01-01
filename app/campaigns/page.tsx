@@ -12,7 +12,7 @@ import * as repo from "@/lib/db/repo";
 import { pageAccount } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Campaigns · Intro" };
+export const metadata: Metadata = { title: "Map · Intro" };
 
 /**
  * Campaigns: ready company lists by goal (a kind of company, a sector,
@@ -40,7 +40,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
     <AppShell account={account} lang={lang} on="campaigns" credits={credits}>
       <div className="flex flex-col gap-8">
         <PageHeader
-          title={L("Campaigns", "الحملات")}
+          title={L("Map", "الخريطة")}
           sub={L(
             "Pick a ready list of companies or target your own by city, sector, size and type, save it as one of your lists, and write one message that fits them all.",
             "اختر قائمة شركات جاهزة أو استهدف بنفسك حسب المدينة والقطاع والحجم والنوع، واحفظها ضمن قوائمك، واكتب رسالة واحدة تناسبها كلها.",

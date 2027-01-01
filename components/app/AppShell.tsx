@@ -2,7 +2,8 @@ import { creditsAr } from "@/lib/app-copy";
 import type { ReactNode } from "react";
 import { Geist, Inter_Tight } from "next/font/google";
 import { BrandBadge, Icon, cx } from "@/components/site/ui";
-import { NAV, navItems, type NavId } from "@/lib/nav";
+import { ProductMark } from "@/components/site/ProductMark";
+import { NAV_ACCOUNT, NAV_PRODUCTS, productOf, withLang, type NavId, type SearchScreen } from "@/lib/nav";
 import type { Account } from "@/lib/types";
 import "../../app/site.css";
 
@@ -14,18 +15,23 @@ export type Lang = "ar" | "en";
 /**
  * The frame for every signed-in screen.
  *
- * Desktop: a short sidebar — the main loop (Home, Search, Leads, Outreach),
- * one quiet group for the other ways to build a list, and the account
- * (credits, settings, language, sign out) at its foot. Phones: a slim top bar
- * and a bottom tab bar with the main loop. Both come from lib/nav.ts.
+ * Desktop: a sidebar with Home, the five products (the open one lists its
+ * screens) and the account (credits, settings, language, sign out) at its
+ * foot. Phones: a slim top bar and a bottom tab bar whose last tab, More,
+ * opens everything else. All of it comes from lib/nav.ts.
  */
 export function AppShell({
-  account, lang, on, credits, children,
-}: { account: Account; lang: Lang; on: NavId; credits: number; mode?: string; children: ReactNode }) {
+  account, lang, on, mode, credits, children,
+}: { account: Account; lang: Lang; on: NavId; credits: number; /** Which search screen, when `on` is "search". */ mode?: SearchScreen; children: ReactNode }) {
   const rtl = lang === "ar";
   const other = rtl ? "en" : "ar";
   const L = (en: string, ar: string) => (rtl ? ar : en);
   const q = `lang=${lang}`;
+  const { product: open, screen } = productOf(on, mode);
+  const tabs = NAV_PRODUCTS.filter((p) => p.tab);
+  const more = NAV_PRODUCTS.filter((p) => !p.tab);
+  const inMore = on !== "home" && !tabs.some((p) => p.id === open);
+  const tab = "flex flex-col items-center gap-1 py-2.5 text-[11.5px] font-medium";
 
   return (
     <div lang={lang} dir={rtl ? "rtl" : "ltr"} data-dir={rtl ? "rtl" : "ltr"} className={`site ${geist.variable} ${interTight.variable} min-h-dvh bg-surface-3`}>
@@ -39,23 +45,33 @@ export function AppShell({
             <Icon name="search" size={14} />{L("Search", "ابحث")}
           </a>
         </div>
-        <nav className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 pb-4" aria-label={L("Primary", "التنقل")}>
-          {NAV.filter((g) => g.id !== "account").map((g) => (
-            <div key={g.id} className="flex flex-col gap-0.5">
-              {g.en && <span className="px-3 pb-1 text-[11.5px] font-medium text-subtle">{L(g.en, g.ar)}</span>}
-              {g.items.map((n) => (
-                <a key={n.id} href={`${n.href}?${q}`} aria-current={on === n.id ? "page" : undefined}
-                  className={cx("flex items-center gap-2.5 rounded-[10px] px-3 py-2 font-medium transition-colors", g.id === "main" ? "text-[14px]" : "text-[13.5px]",
-                    on === n.id ? "bg-mint text-brand" : g.id === "main" ? "text-ink-2 hover:bg-surface hover:text-ink" : "text-muted hover:bg-surface hover:text-ink")}>
-                  <Icon name={n.icon} size={g.id === "main" ? 15 : 14} />
-                  <span className="flex-1">{L(n.en, n.ar)}</span>
+        <nav className="flex flex-1 flex-col overflow-y-auto px-3 pb-4" aria-label={L("Primary", "التنقل")}>
+          <a href={`/home?${q}`} aria-current={on === "home" ? "page" : undefined}
+            className={cx("flex items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] font-medium transition-colors", on === "home" ? "bg-mint text-brand" : "text-ink-2 hover:bg-surface hover:text-ink")}>
+            <span className="flex size-6 items-center justify-center"><Icon name="home" size={16} /></span>{L("Home", "الرئيسية")}
+          </a>
+          <span id="nav-products" className="px-3 pt-4 pb-1 text-[12px] font-medium text-subtle">{L("Products", "المنتجات")}</span>
+          <ul aria-labelledby="nav-products" className="flex flex-col gap-0.5">
+            {NAV_PRODUCTS.map((p) => (
+              <li key={p.id}>
+                <a href={withLang(p.href, lang)} data-testid={`nav-${p.id}`} aria-current={open === p.id ? (p.screens.length ? "true" : "page") : undefined}
+                  className={cx("flex items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] font-medium transition-colors", open === p.id ? "bg-mint text-brand" : "text-ink-2 hover:bg-surface hover:text-ink")}>
+                  <ProductMark id={p.id} size={24} />{L(p.en, p.ar)}
                 </a>
-              ))}
-            </div>
-          ))}
+                {open === p.id && p.screens.length > 0 && (
+                  <ul className="my-1 ms-6 flex flex-col border-s border-line ps-3.5">
+                    {p.screens.map((s) => (
+                      <li key={s.id}><a href={withLang(s.href, lang)} aria-current={screen === s.id ? "page" : undefined}
+                        className={cx("block rounded-[8px] px-2.5 py-1.5 text-[13.5px]", screen === s.id ? "font-medium text-brand" : "text-muted hover:bg-surface hover:text-ink")}>{L(s.en, s.ar)}</a></li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
         </nav>
         <div className="flex flex-col gap-1 border-t border-line p-3">
-          {NAV.find((g) => g.id === "account")!.items.map((n) => (
+          {NAV_ACCOUNT.map((n) => (
             <a key={n.id} href={`${n.href}?${q}`} aria-current={on === n.id ? "page" : undefined}
               className={cx("flex items-center gap-2.5 rounded-[10px] px-3 py-1.5 text-[13.5px] font-medium transition-colors", on === n.id ? "bg-mint text-brand" : "text-muted hover:bg-surface hover:text-ink")}>
               <Icon name={n.icon} size={14} />
@@ -97,8 +113,8 @@ export function AppShell({
             <a href={`/billing?lang=${lang}`} data-testid="low-credits" className="mb-5 flex flex-wrap items-center gap-2 rounded-[14px] bg-sand/70 px-4 py-2.5 text-[13.5px] text-ink-2 outline outline-1 -outline-offset-1 outline-line hover:bg-sand">
               <Icon name="sparkles" size={14} className="text-accent" />
               <span className="flex-1">{credits <= 0
-                ? L("You're out of credits. Previews stay free; top up to unlock people and see why now.", "رصيدك خلص. المعاينة تبقى مجانية، واشحن عشان تكشف الأشخاص وتشوف ليش الحين.")
-                : L(`${credits} credit${credits === 1 ? "" : "s"} left, enough for about ${credits} unlock${credits === 1 ? "" : "s"}. Previews stay free.`, `باقي ${creditsAr(credits)}، يعني تقريبًا ${credits} كشف. والمعاينة تبقى مجانية.`)}</span>
+                ? L("You're out of credits. Previews stay free; top up to unlock people and see why now.", "انتهى رصيدك. المعاينة تبقى مجانية، واشحن لتكشف الأشخاص وترى سبب التواصل الآن.")
+                : L(`${credits} credit${credits === 1 ? "" : "s"} left, enough for about ${credits} unlock${credits === 1 ? "" : "s"}. Previews stay free.`, `المتبقي ${creditsAr(credits)}، أي نحو ${credits} كشف. والمعاينة تبقى مجانية.`)}</span>
               <span className="font-medium text-brand">{L("Top up", "اشحن")}</span>
             </a>
           )}
@@ -108,14 +124,30 @@ export function AppShell({
 
       {/* ── Tab bar (phones, tablets) ── */}
       <nav aria-label={L("Primary", "التنقل")} className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        <div className="mx-auto grid max-w-[560px] grid-cols-4">
-          {navItems().filter((n) => n.tab).map((n) => (
-            <a key={n.id} href={`${n.href}?${q}`} aria-current={on === n.id ? "page" : undefined}
-              className={cx("flex flex-col items-center gap-1 py-2.5 text-[11.5px] font-medium", on === n.id ? "text-brand" : "text-muted")}>
-              <span className={cx("flex h-7 w-12 items-center justify-center rounded-full", on === n.id && "bg-mint")}><Icon name={n.icon} size={17} /></span>
-              {L(n.en, n.ar)}
-            </a>
-          ))}
+        <div className="mx-auto grid max-w-[560px] grid-cols-5">
+          {[{ id: "home", href: "/home", icon: "home" as const, en: "Home", ar: "الرئيسية" }, ...tabs].map((n) => {
+            const here = n.id === "home" ? on === "home" : open === n.id;
+            return (
+              <a key={n.id} href={withLang(n.href, lang)} aria-current={here ? "page" : undefined} className={cx(tab, here ? "text-brand" : "text-muted")}>
+                <span className={cx("flex h-7 w-12 items-center justify-center rounded-full", here && "bg-mint")}><Icon name={n.icon} size={17} /></span>
+                <span className="whitespace-nowrap">{L(n.en, n.ar)}</span>
+              </a>
+            );
+          })}
+          <details className="group" data-testid="nav-more">
+            <summary className={cx(tab, "cursor-pointer list-none [&::-webkit-details-marker]:hidden", inMore ? "text-brand" : "text-muted")}>
+              <span className={cx("flex h-7 w-12 items-center justify-center rounded-full group-open:bg-mint", inMore && "bg-mint")}><Icon name="menu" size={17} /></span>
+              {L("More", "المزيد")}
+            </summary>
+            <div className="absolute inset-x-3 bottom-full mb-2 flex max-h-[70dvh] flex-col overflow-y-auto rounded-[20px] bg-white p-2 shadow-[0_18px_48px_-18px_#14161359] outline outline-1 -outline-offset-1 outline-line">
+              {more.map((p) => (
+                <a key={p.id} href={withLang(p.href, lang)} className="flex min-h-12 items-center gap-3 rounded-[12px] px-3 text-[15px] font-medium text-ink hover:bg-surface"><ProductMark id={p.id} size={28} />{L(p.en, p.ar)}</a>
+              ))}
+              {[...NAV_PRODUCTS.flatMap((p) => p.screens).filter((s) => s.id === "companies" || s.id === "requests"), ...NAV_ACCOUNT].map((s) => (
+                <a key={s.id} href={withLang(s.href, lang)} className="flex min-h-11 items-center rounded-[12px] px-3 text-[15px] text-ink-2 hover:bg-surface">{L(s.en, s.ar)}</a>
+              ))}
+            </div>
+          </details>
         </div>
       </nav>
     </div>

@@ -41,7 +41,7 @@ type Status = "ready" | "opened" | "wa_opened" | "sending" | "sent" | "failed";
 
 const C = {
   en: {
-    title: "Outreach", sub: "Each person's next message, drafted from what changed at their company. Read it, change it, send it.",
+    title: "Write", sub: "Each person's next message, drafted from what changed at their company. Read it, change it, send it.",
     list: "To write", ready: (n: number) => `${n} ready`, needsEmail: "Needs email", sent: "Sent", failed: "Not sent", draft: "Draft ready",
     steps: ["First message", "Follow-up 1", "Last follow-up"], why: "Why now",
     to: "To", subject: "Subject", body: "Message", writeIn: "Write in",
@@ -64,7 +64,7 @@ const C = {
     mailboxNote: { connected: "Gmail connected. You can send from your own address now.", denied: "Gmail wasn't connected: the request was cancelled.", scope: "Gmail wasn't connected: the permission to send was left unticked.", failed: "Gmail couldn't be connected. Try again.", unavailable: "Connecting Gmail isn't switched on yet.", disconnected: "Gmail disconnected." } as Record<string, string>,
   },
   ar: {
-    title: "التواصل", sub: "رسالتك الجاية لكل شخص، مكتوبة من آخر تغيير في شركته. اقرأها، عدّلها، وأرسلها.",
+    title: "الرسالة", sub: "رسالتك الجاية لكل شخص، مكتوبة من آخر تغيير في شركته. اقرأها، عدّلها، وأرسلها.",
     list: "للكتابة", ready: (n: number) => `${n} جاهزة`, needsEmail: "يحتاج بريد", sent: "انرسلت", failed: "ما انرسلت", draft: "المسودة جاهزة",
     steps: ["أول رسالة", "متابعة ١", "آخر متابعة"], why: "ليش الحين",
     to: "إلى", subject: "الموضوع", body: "الرسالة", writeIn: "اللغة",
