@@ -36,7 +36,7 @@ export function AppShell({
   return (
     <div lang={lang} dir={rtl ? "rtl" : "ltr"} data-dir={rtl ? "rtl" : "ltr"} className={`site ${geist.variable} ${interTight.variable} min-h-dvh bg-surface-3`}>
       {/* ── Sidebar (desktop) ── */}
-      <aside className="fixed inset-y-0 start-0 z-30 hidden w-[256px] flex-col border-e border-line bg-white lg:flex" aria-label={L("App", "التطبيق")}>
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-[256px] flex-col border-e border-line bg-white lg:flex print:hidden!" aria-label={L("App", "التطبيق")}>
         <div className="flex h-16 items-center px-5">
           <a href={`/home?${q}`} aria-label={L("Home", "الرئيسية")}><BrandBadge lang={lang} /></a>
         </div>
@@ -99,7 +99,7 @@ export function AppShell({
       </aside>
 
       {/* ── Top bar (phones, tablets) ── */}
-      <header className="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur lg:hidden print:hidden!">
         <div className="flex h-14 items-center gap-3 px-4">
           <a href={`/home?${q}`} aria-label={L("Home", "الرئيسية")}><BrandBadge lang={lang} size="sm" /></a>
           <span className="flex-1" />
@@ -111,7 +111,7 @@ export function AppShell({
         </div>
       </header>
 
-      <div className="lg:ps-[256px]">
+      <div className="lg:ps-[256px] print:ps-0!">
         <main className="mx-auto w-full max-w-[1120px] px-4 pt-6 pb-28 sm:px-6 lg:pt-10 lg:pb-20">
           {credits <= 5 && on !== "billing" && on !== "settings" && on !== "team" && (
             // Running low: say what credits buy, never block — previews stay free.
@@ -128,7 +128,7 @@ export function AppShell({
       </div>
 
       {/* ── Tab bar (phones, tablets) ── */}
-      <nav aria-label={L("Primary", "التنقل")} className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <nav aria-label={L("Primary", "التنقل")} className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden!">
         <div className="mx-auto grid max-w-[560px] grid-cols-5">
           {[{ id: "home", href: "/home", icon: "home" as const, en: "Home", ar: "الرئيسية" }, ...tabs].map((n) => {
             const here = n.id === "home" ? on === "home" : open === n.id;

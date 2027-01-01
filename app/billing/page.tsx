@@ -5,9 +5,10 @@ import { SubmitButton } from "@/components/app/SubmitButton";
 import { Badge, Card, PageHeader, Tip } from "@/components/app/ui";
 import { pickLang } from "@/components/site/AuthShell";
 import { Icon, cx } from "@/components/site/ui";
-import { buyCredits } from "@/lib/actions";
+import { buyCredits, saveBillingDetailsAction } from "@/lib/actions";
 import { daysLeft, formatDate } from "@/lib/billing/expiry";
 import { settleOpenOrders } from "@/lib/billing/settle";
+import { getBillingDetails, invoicedOrders, seller } from "@/lib/billing/tax-invoice";
 import { moyasarIsLive, moyasarKey } from "@/lib/billing/moyasar";
 import { LIVE_TEST_PACK, PACKAGES, packFeatures } from "@/lib/billing/packages";
 import * as repo from "@/lib/db/repo";
@@ -49,7 +50,8 @@ const C = {
     vat: "Prices in Saudi riyals.",
     failed: "We couldn't open the payment page", failedBody: "You weren't charged. Try again in a minute.",
     memberTitle: "This is your team's balance", memberBody: "The owner and managers top it up. Ask one of them when it runs low.",
-    payments: "Payments", receipt: "Receipt",
+    payments: "Payments", receipt: "Receipt", invoice: "Tax invoice", vatIncluded: "Prices include 15% VAT.",
+    inv: { title: "Invoice details", sub: "Printed on the tax invoices for your next payments. Add your VAT number if your business needs to claim the VAT back.", name: "Registered name", vat: "VAT number", address: "Address", save: "Save", saving: "Saving…", saved: "Saved. Your next invoice will show these details.", vat_bad: "A Saudi VAT number has 15 digits, and starts and ends with 3.", needs: "With a VAT number, we also need the registered name and address." },
     validUntil: (d: string) => `Valid until ${d}`,
     expiring: (n: number, d: number) => `${n} credits expire ${d <= 1 ? "within a day" : `in ${d} days`}`,
     expiringBody: "Buy any pack below and they roll over onto its window. Growth lasts 3 months, Scale 6.",
@@ -70,15 +72,16 @@ const C = {
     vat: "الأسعار بالريال السعودي.",
     failed: "لم نتمكن من فتح صفحة الدفع", failedBody: "لم يُخصم منك شيء. حاول مرة أخرى بعد دقيقة.",
     memberTitle: "هذا رصيد فريقك", memberBody: "يشحنه مالك الفريق والمديرون. اطلب من أحدهم إذا أوشك على الانتهاء.",
-    payments: "المدفوعات", receipt: "الإيصال",
+    payments: "المدفوعات", receipt: "الإيصال", invoice: "الفاتورة الضريبية", vatIncluded: "الأسعار تشمل ضريبة القيمة المضافة 15%.",
+    inv: { title: "بيانات الفاتورة", sub: "تظهر في الفواتير الضريبية لدفعاتك القادمة. أضف رقمك الضريبي إذا كانت منشأتك تسترد الضريبة.", name: "الاسم المسجّل", vat: "الرقم الضريبي", address: "العنوان", save: "احفظ", saving: "نحفظ…", saved: "حُفظت، وستظهر في فاتورتك القادمة.", vat_bad: "الرقم الضريبي السعودي من 15 رقمًا، ويبدأ وينتهي بالرقم 3.", needs: "مع الرقم الضريبي نحتاج الاسم المسجّل والعنوان أيضًا." },
     validUntil: (d: string) => `صالح حتى ${d}`,
     expiring: (n: number, d: number) => `${creditsAr(n)} تنتهي ${d <= 1 ? "خلال يوم" : d === 2 ? "بعد يومين" : `بعد ${d} أيام`}`,
     expiringBody: "اشترِ أي باقة تحت، وينتقل رصيدك لمدتها. النمو صالح 3 أشهر، والتوسّع 6 أشهر.",
   },
 };
 
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ lang?: string; requested?: string; need?: string; next?: string; failed?: string }> }) {
-  const { lang: l, requested, need, next, failed } = await searchParams;
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ lang?: string; requested?: string; need?: string; next?: string; failed?: string; invoice?: string }> }) {
+  const { lang: l, requested, need, next, failed, invoice } = await searchParams;
   const account = await pageAccount("/billing");
   const lang = pickLang(l, undefined, account.locale ?? "ar");
   const t = C[lang];
@@ -88,6 +91,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const [orders, credits, ledger, usage, expiresAt] = await Promise.all([pays ? repo.paidOrders(account.id) : [], repo.creditBalance(account.id), repo.recentLedger(account.id), repo.usageThisMonth(account.id), repo.creditExpiry(account.id)]);
   const left = credits > 0 && expiresAt ? daysLeft(expiresAt) : null;
   const econ = account.role === "admin" ? await repo.platformEconomics() : null;
+  const invoicing = pays && Boolean(seller());
+  const buyer = invoicing ? await getBillingDetails(account.id) : null;
+  const invoiced = pays ? await invoicedOrders(account.id) : new Set<string>();
   const live = Boolean(moyasarKey());
   const testMode = live && !moyasarIsLive();
 
@@ -199,8 +205,24 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               <SubmitButton pending={t.buying} testId="buy-live-test">{t.buy}</SubmitButton>
             </form>
           )}
-          <p className="flex items-center gap-2 text-[12.5px] text-subtle"><Icon name="lock" size={12} />{t.secure}</p>
+          <p className="flex items-center gap-2 text-[12.5px] text-subtle"><Icon name="lock" size={12} />{t.secure}{invoicing && ` ${t.vatIncluded}`}</p>
         </section>}
+
+        {invoicing && (
+          <Card as="section" className="flex flex-col gap-4 p-5">
+            <div id="invoice"><h2 className="text-[16px] font-semibold text-ink">{t.inv.title}</h2><p className="text-[13px] text-subtle">{t.inv.sub}</p></div>
+            {invoice && <p role="status" className={cx("rounded-[12px] px-4 py-3 text-[14px]", invoice === "saved" ? "bg-success-soft text-success-ink" : "bg-peach/60 text-ink")}>{invoice === "saved" ? t.inv.saved : invoice === "vat" ? t.inv.vat_bad : t.inv.needs}</p>}
+            <form action={saveBillingDetailsAction} className="grid gap-4 sm:grid-cols-2">
+              <input type="hidden" name="lang" value={lang} />
+              {([["name", t.inv.name, buyer?.name, "auto"], ["vat", t.inv.vat, buyer?.vat, "ltr"], ["address", t.inv.address, buyer?.address, "auto"]] as const).map(([name, label, value, dir]) => (
+                <label key={name} className={cx("flex flex-col gap-1.5 text-[13px] font-medium text-subtle", name === "address" && "sm:col-span-2")}>{label}
+                  <input name={name} defaultValue={value ?? ""} dir={dir} inputMode={name === "vat" ? "numeric" : undefined} className="h-11 w-full rounded-[12px] bg-surface-2 px-3.5 text-[14.5px] font-normal text-ink outline-none focus:ring-2 focus:ring-brand" />
+                </label>
+              ))}
+              <div className="sm:col-span-2"><SubmitButton pending={t.inv.saving} testId="save-invoice-details">{t.inv.save}</SubmitButton></div>
+            </form>
+          </Card>
+        )}
 
         {orders.length > 0 && (
           <Card as="section" className="flex flex-col gap-2 p-5">
@@ -209,7 +231,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               {orders.map((o) => (
                 <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-[14px]">
                   <span className="flex flex-col"><span className="text-ink">{t.per(o.credits)}</span><span className="text-[12.5px] text-subtle">{formatDate(o.paidAt ?? o.createdAt, lang)}</span></span>
-                  <span className="flex items-center gap-4"><span className="font-semibold text-ink">{o.amountHalalas / 100} {lang === "ar" ? "ريال" : "SAR"}</span><a href={`/billing/receipt?order=${o.id}&lang=${lang}`} className="text-[13.5px] font-medium text-brand">{t.receipt}</a></span>
+                  <span className="flex items-center gap-4"><span className="font-semibold text-ink">{o.amountHalalas / 100} {lang === "ar" ? "ريال" : "SAR"}</span><a href={`/billing/receipt?order=${o.id}&lang=${lang}`} className="text-[13.5px] font-medium text-brand">{invoiced.has(o.id) ? t.invoice : t.receipt}</a></span>
                 </li>
               ))}
             </ul>

@@ -357,7 +357,7 @@ export async function sendListReady(input: {
 
 /** After a payment clears: what was bought, and where the receipt lives. */
 export async function sendReceipt(input: {
-  to: string; name: string; locale: "ar" | "en"; orderId: string; pack: string; credits: number; sar: number; expiresAt: string | null;
+  to: string; name: string; locale: "ar" | "en"; orderId: string; pack: string; credits: number; sar: number; expiresAt: string | null; taxInvoice?: string;
 }): Promise<void> {
   const ar = input.locale === "ar";
   const { formatDate } = await import("./billing/expiry");
@@ -366,12 +366,13 @@ export async function sendReceipt(input: {
   const rows: [string, string][] = ar
     ? [["الباقة", input.pack], ["الرصيد المضاف", creditsAr(input.credits)], ["المبلغ", `${input.sar} ريال`]]
     : [["Pack", input.pack], ["Credits added", String(input.credits)], ["Amount", `${input.sar} SAR`]];
+  if (input.taxInvoice) rows.push([ar ? "رقم الفاتورة" : "Invoice", input.taxInvoice]);
   if (input.expiresAt) rows.push([ar ? "صالح حتى" : "Valid until", formatDate(input.expiresAt, input.locale)]);
   await send("receipt", input.to, subject, layout(ar ? "rtl" : "ltr",
     `<h1 style="font-size:22px;margin:0 0 14px;color:#141613">${ar ? "وصلنا دفعك، وأضفنا رصيدك" : "Payment received, credits added"}</h1>
      <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:22px">
        ${rows.map(([k, v]) => `<tr><td style="color:#6B6F67;padding:6px 0;width:130px">${k}</td><td style="color:#141613;padding:6px 0">${esc(v)}</td></tr>`).join("")}
-     </table>${button(url, ar ? "افتح الإيصال" : "Open the receipt")}`),
+     </table>${button(url, input.taxInvoice ? (ar ? "افتح الفاتورة الضريبية" : "Open the tax invoice") : ar ? "افتح الإيصال" : "Open the receipt")}`),
   `${subject}\n${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}\n${url}`, REPLY_TO);
 }
 

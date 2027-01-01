@@ -5,13 +5,15 @@ import { Card, PageHeader } from "@/components/app/ui";
 import { pickLang } from "@/components/site/AuthShell";
 import { formatDate } from "@/lib/billing/expiry";
 import { PACKAGES } from "@/lib/billing/packages";
+import { taxInvoiceFor } from "@/lib/billing/tax-invoice";
+import { TaxInvoiceView } from "@/components/app/TaxInvoice";
 import * as repo from "@/lib/db/repo";
 import { canManageTeam, pageAccount, personId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Receipt · Intro", robots: { index: false, follow: false } };
 
-/** One paid order, laid out to print or save as PDF. A payment receipt, not a tax invoice. */
+/** One paid order, laid out to print or save as PDF: its tax invoice when one was issued, else a payment receipt. */
 export default async function Receipt({ searchParams }: { searchParams: Promise<{ order?: string; lang?: string }> }) {
   const { order: id, lang: l } = await searchParams;
   const account = await pageAccount(`/billing/receipt?order=${encodeURIComponent(id ?? "")}`);
@@ -21,6 +23,9 @@ export default async function Receipt({ searchParams }: { searchParams: Promise<
   const allowed = order && ((order.accountId === account.id && canManageTeam(account)) || order.boughtById === personId(account) || order.accountId === personId(account));
   if (!order || !allowed || order.status !== "paid") notFound();
   const credits = await repo.creditBalance(account.id);
+  const back = <a href={`/billing?lang=${lang}`} className="text-[13.5px] font-medium text-brand print:hidden">{ar ? "الرصيد والمدفوعات" : "Back to billing"}</a>;
+  const invoice = await taxInvoiceFor(order.id);
+  if (invoice) return <AppShell account={account} lang={lang} on="billing" credits={credits}><TaxInvoiceView invoice={invoice} lang={lang} back={back} /></AppShell>;
   const pack = PACKAGES.find((p) => p.id === order.package)?.[lang] ?? order.package;
   const rows: [string, string][] = [
     [ar ? "رقم الطلب" : "Order", order.id],
@@ -34,7 +39,7 @@ export default async function Receipt({ searchParams }: { searchParams: Promise<
   return (
     <AppShell account={account} lang={lang} on="billing" credits={credits}>
       <div className="mx-auto flex max-w-[620px] flex-col gap-5">
-        <PageHeader title={ar ? "إيصال دفع" : "Payment receipt"} sub="intro.sa" actions={<a href={`/billing?lang=${lang}`} className="text-[13.5px] font-medium text-brand print:hidden">{ar ? "الرصيد والمدفوعات" : "Back to billing"}</a>} />
+        <PageHeader title={ar ? "إيصال دفع" : "Payment receipt"} sub="intro.sa" actions={back} />
         <Card className="flex flex-col gap-4 p-6" as="section">
           <dl className="flex flex-col divide-y divide-line-2 text-[14.5px]" data-testid="receipt">
             {rows.map(([k, v]) => <div key={k} className="flex flex-wrap justify-between gap-x-6 gap-y-1 py-2.5"><dt className="text-muted">{k}</dt><dd className="text-ink [overflow-wrap:anywhere]" dir="auto">{v}</dd></div>)}

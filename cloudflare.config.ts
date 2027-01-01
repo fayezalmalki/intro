@@ -58,6 +58,12 @@ export default defineConfig({
       // MVP.sa's live key, used only when MOYASAR_MODE is "live".
       MOYASAR_LIVE_SECRET_KEY: bindings.secret(),
       MOYASAR_MODE: bindings.secret(),
+      // The VAT-registered business printed on tax invoices. Until all four are
+      // set, customers get a payment receipt instead (lib/billing/tax-invoice.ts).
+      SELLER_NAME_AR: bindings.secret(),
+      SELLER_NAME_EN: bindings.secret(),
+      SELLER_VAT: bindings.secret(),
+      SELLER_ADDRESS: bindings.secret(),
       // ImprovMX SMTP login for intro.sa (e.g. noreply@intro.sa) — transactional
       // mail to any recipient (lib/mailer.ts). Cloudflare Email Service is the fallback.
       IMPROVMX_SMTP_USER: bindings.secret(),

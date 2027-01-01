@@ -28,11 +28,11 @@ export default {
     const { sendAdminAlerts } = await import("../lib/alerts");
     const { refreshWatched } = await import("../lib/watch");
     const { expireDueCredits } = await import("../lib/db/repo");
-    const { settleOpenOrders } = await import("../lib/billing/settle");
+    const { issueMissingInvoices, settleOpenOrders } = await import("../lib/billing/settle");
     const { buildPlacePages } = await import("../lib/place-pages-build");
     ctx.waitUntil(Promise.allSettled([
       // Late payments first, so a pack bought yesterday carries the balance over before anything expires.
-      settleOpenOrders().catch((error) => console.error("[billing] settling open orders failed", error)).then(() => expireDueCredits()).then((r) => console.log(`[credits] expired ${r.credits} credits on ${r.accounts} accounts`)),
+      settleOpenOrders().catch((error) => console.error("[billing] settling open orders failed", error)).then(() => issueMissingInvoices()).catch((error) => console.error("[billing] issuing missing invoices failed", error)).then(() => expireDueCredits()).then((r) => console.log(`[credits] expired ${r.credits} credits on ${r.accounts} accounts`)),
       refreshWatched().then((r) => console.log(`[watch] refreshed ${r.companies} companies, ${r.failed} failed`)),
       buildPlacePages().then((r) => console.log(`[place-pages] built ${r.pages} pages, ${r.failed} failed`)),
       sendDueReminders().then((r) => console.log(`[reminders] ${r.leads} follow-ups across ${r.accounts} accounts`)),
