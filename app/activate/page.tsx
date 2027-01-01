@@ -29,6 +29,8 @@ const COPY = {
     pendingSub: (email: string) => <>We're checking your account and will email <b className="font-latin font-semibold text-ink">{email}</b> when you can send through Intro, usually within one business day.</>,
     pendingMeanwhile: "Meanwhile, every lead still opens in your own email.",
     pendingCta: "Back to my leads",
+    teamTitle: "Your team's owner turns this on",
+    teamSub: "Sending through Intro is approved once for the whole team. Ask the owner to do it. Until then, send from your own Gmail or email app.",
     doneTitle: "You can send through Intro",
     doneSub: (cap: number) => `Open any lead and press "Send through Intro". Up to ${cap} a day, to verified addresses.`,
     doneCta: "Open my leads",
@@ -54,6 +56,8 @@ const COPY = {
     pendingSub: (email: string) => <>نراجع حسابك، ونراسلك على <b className="font-latin font-semibold text-ink" dir="ltr">{email}</b> أول ما تقدر ترسل عبر انترو، وعادةً خلال يوم عمل.</>,
     pendingMeanwhile: "وفي الوقت نفسه، كل عميل يفتح في بريدك عادي.",
     pendingCta: "ارجع لعملائي",
+    teamTitle: "يفعّل هذا مالك الفريق",
+    teamSub: "يُعتمد الإرسال عبر انترو مرة واحدة للفريق كله. اطلب من المالك تفعيله، وحتى ذلك الحين أرسل من Gmail أو من بريدك.",
     doneTitle: "تقدر ترسل عبر انترو",
     doneSub: (cap: number) => `افتح أي عميل واضغط «أرسلها عبر انترو»، بحد ${cap} رسائل يوميًا للبريد الموثّق.`,
     doneCta: "افتح عملائي",
@@ -78,6 +82,11 @@ export default async function ActivatePage({
         <Status icon="check-circle" title={t.doneTitle} body={t.doneSub(account.dailyCap)} href={`/leads?lang=${lang}`} cta={t.doneCta} />
       </AuthShell>
     );
+  }
+
+  // The check is about the team's owner, so only they can ask for it.
+  if (account.team) {
+    return <AuthShell {...shell}><Status icon="clock" title={t.teamTitle} body={t.teamSub} href={`/leads?lang=${lang}`} cta={t.pendingCta} /></AuthShell>;
   }
 
   if (sent || account.activationRequestedAt) {

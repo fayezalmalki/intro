@@ -29,7 +29,7 @@ export function shareMeta(lang: "ar" | "en", title: string, description: string,
 
 /** App and preview paths that never belong in search. */
 export const PRIVATE_PATHS = [
-  "/api/", "/am", "/home", "/search", "/new", "/company/", "/person", "/leads", "/outreach", "/requests", "/billing", "/settings",
+  "/api/", "/am", "/home", "/search", "/new", "/company/", "/person", "/leads", "/outreach", "/requests", "/billing", "/settings", "/team",
   "/welcome", "/activate", "/unlock", "/start", "/resume", "/login", "/signout", "/optout", "/v2", "/ar/v2", "/campaigns",
 ];
 

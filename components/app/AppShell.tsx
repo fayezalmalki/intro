@@ -83,12 +83,17 @@ export function AppShell({
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-avatar text-[13px] font-semibold text-ink">{account.initial}</span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-[13px] font-medium text-ink">{account.displayName}</span>
-              <span className="truncate font-latin text-[11.5px] text-subtle" dir="ltr">{account.email}</span>
+              {account.team
+                ? <span className="truncate text-[11.5px] text-brand" dir="auto" data-testid="workspace">{L("Team", "فريق")} {account.team.name}</span>
+                : <span className="truncate font-latin text-[11.5px] text-subtle" dir="ltr">{account.email}</span>}
             </span>
             <a href={`?lang=${other}`} lang={other} className={cx("rounded-full px-2 py-1 text-[12.5px] font-medium text-muted hover:bg-surface hover:text-ink", rtl ? "font-latin" : "font-ar")} title={L("العربية", "English")}>{rtl ? "EN" : "ع"}</a>
-            <a href="/signout" className="rounded-full p-1.5 text-muted hover:bg-surface hover:text-ink" title={L("Sign out", "تسجيل الخروج")} aria-label={L("Sign out", "تسجيل الخروج")}>
-              <Icon name="arrow-right" size={14} flip={rtl} />
-            </a>
+            {/* A form, not a link: signing out is POST only (app/signout/route.ts). */}
+            <form action="/signout" method="post" className="flex">
+              <button type="submit" data-testid="sign-out" className="cursor-pointer rounded-full p-1.5 text-muted hover:bg-surface hover:text-ink" title={L("Sign out", "تسجيل الخروج")} aria-label={L("Sign out", "تسجيل الخروج")}>
+                <Icon name="arrow-right" size={14} flip={rtl} />
+              </button>
+            </form>
           </div>
         </div>
       </aside>
@@ -102,13 +107,13 @@ export function AppShell({
             <Icon name="sparkles" size={13} className="text-accent" /><span data-credits>{credits}</span>
           </a>
           <a href={`?lang=${other}`} lang={other} className={cx("text-[13px] font-medium text-muted", rtl ? "font-latin" : "font-ar")}>{rtl ? "EN" : "ع"}</a>
-          <a href="/signout" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-avatar text-[13px] font-semibold text-ink" title={L("Sign out", "تسجيل الخروج")}>{account.initial}</a>
+          <a href={`/settings?${q}`} className="flex size-8 shrink-0 items-center justify-center rounded-full bg-avatar text-[13px] font-semibold text-ink" title={L("Settings", "الإعدادات")} aria-label={L("Settings", "الإعدادات")}>{account.initial}</a>
         </div>
       </header>
 
       <div className="lg:ps-[256px]">
         <main className="mx-auto w-full max-w-[1120px] px-4 pt-6 pb-28 sm:px-6 lg:pt-10 lg:pb-20">
-          {credits <= 5 && on !== "billing" && on !== "settings" && (
+          {credits <= 5 && on !== "billing" && on !== "settings" && on !== "team" && (
             // Running low: say what credits buy, never block — previews stay free.
             <a href={`/billing?lang=${lang}`} data-testid="low-credits" className="mb-5 flex flex-wrap items-center gap-2 rounded-[14px] bg-sand/70 px-4 py-2.5 text-[13.5px] text-ink-2 outline outline-1 -outline-offset-1 outline-line hover:bg-sand">
               <Icon name="sparkles" size={14} className="text-accent" />

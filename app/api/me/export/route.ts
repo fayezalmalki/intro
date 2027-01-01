@@ -1,5 +1,6 @@
 import * as repo from "@/lib/db/repo";
 import { apiAccount } from "@/lib/search/http";
+import { personId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const account = await apiAccount(request);
   if (account instanceof Response) return account;
-  const data = await repo.exportAccountData(account.id);
+  const data = await repo.exportAccountData(personId(account));
   return new Response(JSON.stringify(data, null, 2), {
     headers: {
       "content-type": "application/json; charset=utf-8",

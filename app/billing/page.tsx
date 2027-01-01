@@ -7,10 +7,11 @@ import { pickLang } from "@/components/site/AuthShell";
 import { Icon, cx } from "@/components/site/ui";
 import { buyCredits } from "@/lib/actions";
 import { daysLeft, formatDate } from "@/lib/billing/expiry";
+import { settleOpenOrders } from "@/lib/billing/settle";
 import { moyasarIsLive, moyasarKey } from "@/lib/billing/moyasar";
 import { LIVE_TEST_PACK, PACKAGES, packFeatures } from "@/lib/billing/packages";
 import * as repo from "@/lib/db/repo";
-import { pageAccount } from "@/lib/session";
+import { canManageTeam, pageAccount } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Billing · Intro" };
@@ -46,6 +47,9 @@ const C = {
     requested: "Request sent. We'll add the credits and email you.",
     history: "Recent activity", none: "No activity yet.", secure: "Payments are processed securely by Moyasar. We never see your card details.",
     vat: "Prices in Saudi riyals.",
+    failed: "We couldn't open the payment page", failedBody: "You weren't charged. Try again in a minute.",
+    memberTitle: "This is your team's balance", memberBody: "The owner and managers top it up. Ask one of them when it runs low.",
+    payments: "Payments", receipt: "Receipt",
     validUntil: (d: string) => `Valid until ${d}`,
     expiring: (n: number, d: number) => `${n} credits expire ${d <= 1 ? "within a day" : `in ${d} days`}`,
     expiringBody: "Buy any pack below and they roll over onto its window. Growth lasts 3 months, Scale 6.",
@@ -64,18 +68,24 @@ const C = {
     requested: "وصلنا طلبك، ونضيف الرصيد ونراسلك.",
     history: "آخر الحركات", none: "ما فيه حركات بعد.", secure: "المدفوعات تتم بأمان عبر ميسّر، وما نطّلع على بيانات بطاقتك.",
     vat: "الأسعار بالريال السعودي.",
+    failed: "لم نتمكن من فتح صفحة الدفع", failedBody: "لم يُخصم منك شيء. حاول مرة أخرى بعد دقيقة.",
+    memberTitle: "هذا رصيد فريقك", memberBody: "يشحنه مالك الفريق والمديرون. اطلب من أحدهم إذا أوشك على الانتهاء.",
+    payments: "المدفوعات", receipt: "الإيصال",
     validUntil: (d: string) => `صالح حتى ${d}`,
     expiring: (n: number, d: number) => `${creditsAr(n)} تنتهي ${d <= 1 ? "خلال يوم" : d === 2 ? "بعد يومين" : `بعد ${d} أيام`}`,
     expiringBody: "اشترِ أي باقة تحت، وينتقل رصيدك لمدتها. النمو صالح 3 أشهر، والتوسّع 6 أشهر.",
   },
 };
 
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ lang?: string; requested?: string; need?: string; next?: string }> }) {
-  const { lang: l, requested, need, next } = await searchParams;
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ lang?: string; requested?: string; need?: string; next?: string; failed?: string }> }) {
+  const { lang: l, requested, need, next, failed } = await searchParams;
   const account = await pageAccount("/billing");
   const lang = pickLang(l, undefined, account.locale ?? "ar");
   const t = C[lang];
-  const [credits, ledger, usage, expiresAt] = await Promise.all([repo.creditBalance(account.id), repo.recentLedger(account.id), repo.usageThisMonth(account.id), repo.creditExpiry(account.id)]);
+  const pays = canManageTeam(account);
+  // A payment whose confirmation never reached us shows up here on the next visit.
+  await settleOpenOrders(account.id);
+  const [orders, credits, ledger, usage, expiresAt] = await Promise.all([pays ? repo.paidOrders(account.id) : [], repo.creditBalance(account.id), repo.recentLedger(account.id), repo.usageThisMonth(account.id), repo.creditExpiry(account.id)]);
   const left = credits > 0 && expiresAt ? daysLeft(expiresAt) : null;
   const econ = account.role === "admin" ? await repo.platformEconomics() : null;
   const live = Boolean(moyasarKey());
@@ -86,6 +96,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       <div className="flex flex-col gap-7">
         <PageHeader title={t.title} sub={t.sub} />
         {requested && <Tip icon="check-circle" title={t.requested}>{""}</Tip>}
+        {failed && <Tip icon="ban" tone="peach" title={t.failed}>{t.failedBody}</Tip>}
+        {!pays && <Tip icon="users" title={t.memberTitle}>{t.memberBody}</Tip>}
         {left !== null && left <= 7 && <Tip icon="clock" tone="peach" title={t.expiring(credits, left)}>{t.expiringBody}</Tip>}
         {need === "request" && <Tip icon="target" tone="peach" action={next && next.startsWith("/") ? <a href={next} className="text-[13.5px] font-medium text-brand">{lang === "ar" ? "ارجع للطلب" : "Back to the request"}</a> : undefined}>{t.need}</Tip>}
 
@@ -144,7 +156,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           </Card>
         )}
 
-        <section className="flex flex-col gap-3.5">
+        {pays && <section id="packs" className="flex flex-col gap-3.5">
           <h2 className="text-[18px] font-semibold text-ink">{t.packs}</h2>
           {!live && <Tip icon="clock" tone="sand">{t.soon}</Tip>}
           {testMode && <Tip icon="shield-check" tone="sand">{lang === "ar" ? "وضع التجربة: استخدم بطاقة اختبار ميسّر، وما يُخصم أي مبلغ حقيقي." : "Test mode: use a Moyasar test card. No real money is charged."}</Tip>}
@@ -188,7 +200,21 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             </form>
           )}
           <p className="flex items-center gap-2 text-[12.5px] text-subtle"><Icon name="lock" size={12} />{t.secure}</p>
-        </section>
+        </section>}
+
+        {orders.length > 0 && (
+          <Card as="section" className="flex flex-col gap-2 p-5">
+            <h2 className="pb-1 text-[16px] font-semibold text-ink">{t.payments}</h2>
+            <ul className="flex flex-col divide-y divide-line-2" data-testid="payments">
+              {orders.map((o) => (
+                <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-[14px]">
+                  <span className="flex flex-col"><span className="text-ink">{t.per(o.credits)}</span><span className="text-[12.5px] text-subtle">{formatDate(o.paidAt ?? o.createdAt, lang)}</span></span>
+                  <span className="flex items-center gap-4"><span className="font-semibold text-ink">{o.amountHalalas / 100} {lang === "ar" ? "ريال" : "SAR"}</span><a href={`/billing/receipt?order=${o.id}&lang=${lang}`} className="text-[13.5px] font-medium text-brand">{t.receipt}</a></span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
 
         <Card as="section" className="flex flex-col gap-2 p-5">
           <h2 className="pb-1 text-[16px] font-semibold text-ink">{t.history}</h2>
