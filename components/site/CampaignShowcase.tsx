@@ -1,3 +1,4 @@
+import { ProductName } from "@/components/site/ProductMark";
 import { Icon } from "@/components/site/ui";
 import { DIRECTORY_SIZE, showcase } from "@/lib/campaigns/showcase";
 
@@ -5,18 +6,16 @@ type Lang = "ar" | "en";
 
 const COPY = {
   en: {
-    eyebrow: "Campaigns",
-    heading: "Ready company lists, one message",
-    body: (n: number) => `Pick a list for your goal: PIF companies, listed groups, startups, a sector, or cafés in your city. Choose who to reach at each, and write one message that fits them all. ${n.toLocaleString("en")} Saudi companies to start, and every company anyone finds joins them.`,
+    heading: "Or start from a ready list",
+    body: (n: number) => `Pick a list, choose who to reach at each company, and write one message that fits them all. ${n.toLocaleString("en")} Saudi companies to start, and the list grows as people search.`,
     companies: (n: number) => `${n.toLocaleString("en")} companies`,
     byCity: "By city, from Google Maps",
     open: "Open the list",
     all: "See every list",
   },
   ar: {
-    eyebrow: "الحملات",
-    heading: "قوائم شركات جاهزة، ورسالة واحدة",
-    body: (n: number) => `اختر قائمة لهدفك: شركات الصندوق، الشركات المدرجة، الناشئة، قطاع بعينه، أو المقاهي في مدينتك. حدد من تتواصل معه في كل شركة، واكتب رسالة واحدة تناسبها كلها. نبدأ بـ ${n.toLocaleString("en")} شركة سعودية، وكل شركة يلقاها أي أحد تنضم لها.`,
+    heading: "أو ابدأ من قائمة جاهزة",
+    body: (n: number) => `اختر القائمة، وحدّد من تريد في كل شركة، واكتب رسالة واحدة تناسبهم كلهم. نبدأ بـ${n.toLocaleString("en")} شركة سعودية، وتكبر القائمة مع كل بحث.`,
     companies: (n: number) => `${n.toLocaleString("en")} شركة`,
     byCity: "حسب المدينة، من خرائط Google",
     open: "افتح القائمة",
@@ -33,31 +32,33 @@ export function CampaignShowcase({ lang }: { lang: Lang }) {
   const c = COPY[lang];
   const items = showcase();
   return (
-    <section id="campaigns" aria-labelledby="campaigns-heading" className="mb-14 flex scroll-mt-20 flex-col gap-6" data-testid="campaign-showcase">
-      <div className="flex max-w-[720px] flex-col gap-2">
-        <span className="font-mono text-[11px] tracking-[0.18em] uppercase" style={{ color: "#5f5c54" }}>{c.eyebrow}</span>
-        <h2 id="campaigns-heading" className="display font-display text-[24px] leading-[1.15] font-medium tracking-[-0.6px] text-ink sm:text-[28px]">{c.heading}</h2>
-        <p className="text-[15px] leading-[1.65]" style={{ color: "#5f5c54" }}>{c.body(DIRECTORY_SIZE)}</p>
+    <section id="map" aria-labelledby="campaigns-heading" className="flex scroll-mt-24 flex-col gap-8" data-testid="campaign-showcase">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-10">
+        <div className="flex max-w-[680px] flex-col gap-3">
+          <ProductName id="map" lang={lang} />
+          <h2 id="campaigns-heading" className="display font-display text-[30px] leading-[1.15] font-medium tracking-[-0.9px] text-balance text-ink sm:text-[40px] sm:tracking-[-1.3px]">{c.heading}</h2>
+          <p className="text-[16.5px] leading-[1.65] text-muted rtl:leading-[1.9]">{c.body(DIRECTORY_SIZE)}</p>
+        </div>
+        <a href={`/campaigns?lang=${lang}`} data-track="Ready list opened" className="flex h-11 w-fit shrink-0 items-center gap-2 rounded-[12px] bg-white px-5 text-[15px] font-medium text-ink outline outline-1 -outline-offset-1 outline-rule hover:bg-wash">{c.all}<Icon name="arrow-right" size={14} flip /></a>
       </div>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {items.map(({ goal, count, names }) => (
-          <li key={goal.id}>
-            <a href={`/campaigns?t=${goal.id}&lang=${lang}`} data-goal={goal.id}
-              className="group flex h-full flex-col gap-2 rounded-[18px] bg-white p-4 outline outline-1 -outline-offset-1 outline-line transition-shadow hover:shadow-[0_18px_40px_-24px_#14161359]">
+        {items.map(({ goal, count, names }, i) => (
+          <li key={goal.id} className={i > 4 ? "max-sm:hidden" : undefined}>
+            <a href={`/campaigns?t=${goal.id}&lang=${lang}`} data-goal={goal.id} data-track="Ready list opened"
+              className="group flex h-full flex-col gap-2 rounded-[20px] bg-white p-5 outline outline-1 -outline-offset-1 outline-rule transition-colors hover:outline-brand">
               <span className="flex items-center justify-between gap-2">
-                <span className="flex size-9 items-center justify-center rounded-[10px] bg-mint text-brand"><Icon name={goal.icon} size={16} /></span>
-                <span className="rounded-full bg-surface px-2.5 py-0.5 text-[12px] font-medium text-ink-2">{count === null ? c.byCity : c.companies(count)}</span>
+                <span className="flex size-9 items-center justify-center rounded-[10px] bg-wash text-brand"><Icon name={goal.icon} size={16} /></span>
+                <span className="rounded-full bg-wash px-3 py-1 text-[13px] text-brand">{count === null ? c.byCity : c.companies(count)}</span>
               </span>
-              <span className="text-[15.5px] font-semibold text-ink">{lang === "ar" ? goal.ar : goal.en}</span>
-              <span className="flex-1 text-[13.5px] leading-[22px] text-muted">
+              <span className="mt-2 text-[17px] font-medium text-ink">{lang === "ar" ? goal.ar : goal.en}</span>
+              <span className="flex-1 text-[14.5px] leading-[24px] text-muted">
                 {names.length ? names.map((n) => (lang === "ar" ? n.ar : n.en)).join(lang === "ar" ? "، " : ", ") : lang === "ar" ? goal.hintAr : goal.hintEn}
               </span>
-              <span className="flex items-center gap-1 text-[13.5px] font-medium text-brand">{c.open}<Icon name="arrow-right" size={13} flip /></span>
+              <span className="flex items-center gap-1.5 pt-1 text-[14.5px] font-medium text-brand">{c.open}<Icon name="arrow-right" size={13} flip /></span>
             </a>
           </li>
         ))}
       </ul>
-      <a href={`/campaigns?lang=${lang}`} className="flex h-11 w-fit items-center gap-2 rounded-full bg-brand px-5 text-[14.5px] font-medium text-white hover:bg-brand-2">{c.all}<Icon name="arrow-right" size={14} flip /></a>
     </section>
   );
 }

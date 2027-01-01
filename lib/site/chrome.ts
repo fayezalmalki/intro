@@ -4,8 +4,10 @@
  * sign in. Every link points at a page that is live today.
  */
 
+import { PRODUCTS, type ProductId } from "./products";
+
 export type ChromeLang = "ar" | "en";
-export type ChromeLink = { key: string; label: string; href: string; hint?: string };
+export type ChromeLink = { key: string; label: string; href: string; hint?: string; /** Shows the product's mark beside it in the menu. */ product?: ProductId };
 export type ChromeGroup = { key: string; label: string; items: ChromeLink[] };
 
 export interface ChromeCopy {
@@ -38,12 +40,12 @@ export function chrome(lang: ChromeLang): ChromeCopy {
   const q = `lang=${lang}`;
   const tools: ChromeLink[] = ar
     ? [
-        { key: "gtm", label: "خطة دخول السوق", href: `/gtm?${q}`, hint: "من موقع الشركة: مين يشتري منها ومين يقرر" },
-        { key: "examples", label: "100 مثال جاهز", href: "/ar/examples", hint: "ابحث واختر، وتشتغل بضغطة" },
+        { key: "gtm", label: "خطة دخول السوق", href: `/gtm?${q}`, hint: "من موقع الشركة: من يشتري منها ومن يقرّر" },
+        { key: "examples", label: "100 مثال جاهز", href: "/ar/examples", hint: "ابحث واختر، وتعمل بضغطة" },
         { key: "directory", label: "دليل الأنشطة", href: "/ar/places", hint: "أفضل المقاهي والعيادات وغيرها في كل مدينة" },
-        { key: "places", label: "لقّ الأماكن", href: `${home}#places`, hint: "مقاهي، عيادات، محلات على الخريطة" },
-        { key: "people", label: "مين في هالمنصب", href: `${home}#people`, hint: "أصحاب القرار في الشركات السعودية" },
-        { key: "company", label: "اقرأ شركة", href: `${home}#company`, hint: "وش تسوي، وحجمها، والناس اللي في القمة" },
+        { key: "places", label: "ابحث عن الأماكن", href: `${home}#places`, hint: "مقاهٍ وعيادات ومحلات على الخريطة" },
+        { key: "people", label: "من يشغل هذا المنصب", href: `${home}#people`, hint: "أصحاب القرار في الشركات السعودية" },
+        { key: "company", label: "اقرأ شركة", href: `${home}#company`, hint: "ماذا تفعل، وحجمها، ومن يقودها" },
         { key: "similar", label: "شركات تشبهها", href: `${home}#similar`, hint: "موقع واحد، والشركات الشبيهة في السعودية" },
       ]
     : [
@@ -55,24 +57,18 @@ export function chrome(lang: ChromeLang): ChromeCopy {
         { key: "company", label: "Read a company", href: `${home}#company`, hint: "What it does, its size, the people at the top" },
         { key: "similar", label: "Companies like this", href: `${home}#similar`, hint: "One website in, Saudi lookalikes out" },
       ];
-  const product: ChromeLink[] = ar
-    ? [
-        { key: "how", label: "كيف يشتغل", href: `${about}#how`, hint: "من طلبك إلى قائمة أشخاص وسبب للتواصل" },
-        { key: "products", label: "المنتجات", href: `${about}#products`, hint: "البحث، القوائم، والتواصل" },
-        { key: "faq", label: "الأسئلة الشائعة", href: `${about}#faq`, hint: "الخصوصية، الإرسال، والرصيد" },
-      ]
-    : [
-        { key: "how", label: "How it works", href: `${about}#how`, hint: "From your ask to a list of people and a reason" },
-        { key: "products", label: "Products", href: `${about}#products`, hint: "Search, lists and outreach" },
-        { key: "faq", label: "FAQ", href: `${about}#faq`, hint: "Privacy, sending and credits" },
-      ];
+  const product: ChromeLink[] = [
+    ...PRODUCTS.map((p) => ({ key: p.id, label: p[lang], href: `${home}#${p.id}`, hint: p.hint[lang], product: p.id })),
+    { key: "faq", label: ar ? "الأسئلة الشائعة" : "FAQ", href: `${home}#faq`, hint: ar ? "الحساب والرصيد والبيانات" : "Accounts, credits and data" },
+  ];
+  const aboutLink: ChromeLink = { key: "about", label: ar ? "عن انترو" : "About Intro", href: about };
   const pricing = { key: "pricing", label: ar ? "الأسعار" : "Pricing", href: ar ? "/ar/pricing" : "/pricing" };
   return {
     home,
     brand: ar ? "انترو: الصفحة الرئيسية" : "Intro: home",
     groups: [
+      { key: "product", label: ar ? "المنتجات" : "Products", items: product },
       { key: "tools", label: ar ? "الأدوات المجانية" : "Free tools", items: tools },
-      { key: "product", label: ar ? "عن انترو" : "Product", items: product },
     ],
     pricing,
     signIn: ar ? "دخول" : "Sign in",
@@ -81,16 +77,16 @@ export function chrome(lang: ChromeLang): ChromeCopy {
     menu: ar ? "القائمة" : "Menu",
     other: ar ? { label: "English", short: "EN" } : { label: "العربية", short: "ع" },
     foot: {
-      heading: ar ? "الشخص الصح في أي شركة سعودية، وسبب تتواصل معه" : "The right person at any Saudi company, and a reason to reach them",
-      body: ar ? "اكتب اللي تبيه، ونرجع لك بقائمة أشخاص ومصدر كل معلومة. الأدوات مجانية وبدون حساب." : "Say who you need. Get a list of people with a source for every fact. The tools are free, no account needed.",
+      heading: ar ? "الشخص المناسب في أي شركة سعودية، وسبب للتواصل معه" : "The right person at any Saudi company, and a reason to reach them",
+      body: ar ? "صِف من تبحث عنه، ونعطيك قائمة أشخاص ومصدر كل معلومة. الأدوات مجانية وبلا حساب." : "Say who you need. Get a list of people with a source for every fact. The tools are free, no account needed.",
       cta: ar ? "ابدأ مجانًا" : "Start free",
       secondary: ar ? "جرّب أداة" : "Try a tool",
       about: ar
-        ? "انترو منصة سعودية توصلك لأصحاب القرار في الشركات: تبني القائمة، وتقرأ كل شركة، وتجهّز رسالتك، وما يطلع شي باسمك إلا بموافقتك."
+        ? "منصّة سعودية للوصول إلى أصحاب القرار: تبني القائمة، وتقرأ كل شركة، وتكتب رسالتك. ولا يخرج شيء باسمك بدون موافقتك."
         : "Intro is a Saudi platform for reaching decision makers: it builds the list, reads each company, drafts your message, and nothing goes out in your name without your approval.",
       columns: [
         { title: ar ? "الأدوات المجانية" : "Free tools", links: tools },
-        { title: ar ? "عن انترو" : "Product", links: [...product, pricing] },
+        { title: ar ? "المنتجات" : "Products", links: [...product, aboutLink, pricing] },
         {
           title: ar ? "حسابك" : "Your account",
           links: [
@@ -109,9 +105,9 @@ export function chrome(lang: ChromeLang): ChromeCopy {
         },
       ],
       promises: ar
-        ? ["ما يطلع أي إيميل باسمك إلا برسالة توافق عليها", "إذا البحث ما لقى أحد، يرجع لك الرصيد", "الأسعار بالريال، والدفع بمدى أو البطاقة"]
+        ? ["لا يخرج أي بريد باسمك إلا برسالة توافق عليها", "إذا لم يجد البحث أحدًا يرجع لك الرصيد", "الأسعار بالريال، والدفع بمدى أو البطاقة"]
         : ["No email goes out in your name unless you approve it", "If a search finds no one, the credit comes back", "Prices in Saudi riyals, pay with mada or card"],
-      rights: ar ? "© 2026 انترو (intro.sa). جميع الحقوق محفوظة." : "© 2026 Intro (intro.sa). All rights reserved.",
+      rights: ar ? "© 2027 انترو (intro.sa). جميع الحقوق محفوظة." : "© 2027 Intro (intro.sa). All rights reserved.",
       pay: ar ? "طرق الدفع المقبولة" : "Accepted payment methods",
     },
   };

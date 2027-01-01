@@ -1,5 +1,6 @@
 import { chrome, type ChromeLang, type ChromeLink } from "@/lib/site/chrome";
 import { BrandBadge } from "./Logo";
+import { ProductMark } from "./ProductMark";
 import { Icon, cx } from "./ui";
 
 const wrap = "mx-auto w-full max-w-[1152px] px-4 sm:px-6";
@@ -37,9 +38,9 @@ export function SiteHeader({ lang, signedIn, active, otherHref, surface = "white
   const cta = signedIn ? { href: `/home?lang=${lang}`, label: t.open } : { href: `/login?lang=${lang}`, label: t.start };
   return (
     <header
-      className={cx("sticky top-0 z-30 border-b backdrop-blur", surface === "paper" ? "border-[#e4e1d8] bg-[#f4f3ee]/90" : "border-line/70 bg-white/90")}
+      className={cx("sticky top-0 z-30 border-b backdrop-blur", surface === "paper" ? "border-rule bg-paper/90" : "border-line/70 bg-white/90")}
     >
-      <div className={cx(surface === "paper" ? "mx-auto w-full max-w-[1120px] px-5 sm:px-8" : wrap, "flex h-16 items-center gap-3 sm:h-[68px] lg:gap-6")}>
+      <div className={cx(wrap, "flex h-16 items-center gap-3 sm:h-[68px] lg:gap-6")}>
         <a href={t.home} aria-label={t.brand} className="shrink-0" data-testid="site-brand">
           <BrandBadge lang={lang} />
         </a>
@@ -62,9 +63,12 @@ export function SiteHeader({ lang, signedIn, active, otherHref, surface = "white
                     <ul className="w-[320px] rounded-[16px] border border-line bg-white p-2 text-ink shadow-[0_24px_60px_-24px_rgb(12_12_11/0.25)]">
                       {g.items.map((item) => (
                         <li key={item.key}>
-                          <A link={item} className={cx("block rounded-[12px] px-3 py-2.5 hover:bg-surface", item.key === active && "bg-mint/60")}>
-                            <span className="block text-[14.5px] font-medium">{item.label}</span>
-                            {item.hint && <span className="mt-0.5 block text-[13px] text-muted">{item.hint}</span>}
+                          <A link={item} className={cx("flex items-start gap-3 rounded-[12px] px-3 py-2.5 hover:bg-surface", item.key === active && "bg-mint/60")}>
+                            {item.product && <ProductMark id={item.product} size={34} />}
+                            <span>
+                              <span className="block text-[14.5px] font-medium">{item.label}</span>
+                              {item.hint && <span className="mt-0.5 block text-[13px] text-muted">{item.hint}</span>}
+                            </span>
                           </A>
                         </li>
                       ))}
@@ -133,23 +137,23 @@ export function SiteHeader({ lang, signedIn, active, otherHref, surface = "white
  * badge and what Intro is, four link columns, three promises we keep, and the
  * legal line with the payment methods.
  */
-export function SiteFooter({ lang, otherHref }: { lang: ChromeLang; otherHref: string }) {
+export function SiteFooter({ lang, otherHref, cta = true }: { lang: ChromeLang; otherHref: string; /** The call to action on top; off where the page already ends with its own. */ cta?: boolean }) {
   const t = chrome(lang);
   const f = t.foot;
   const ar = lang === "ar";
   return (
     <footer className="bg-[linear-gradient(180deg,#0f2a20_0%,#16362b_55%,#1d3d33_100%)] text-white" data-testid="site-footer">
       <div className={cx(wrap, "pt-16 pb-8")}>
-        <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
+        {cta && <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
           <h2 className="display font-display text-[30px] leading-[1.15] font-medium tracking-[-1px] text-balance sm:text-[40px] rtl:leading-[1.35] rtl:tracking-normal">{f.heading}</h2>
           <p className="mt-4 max-w-xl text-[16px] leading-[26px] text-white/75 rtl:leading-[29px]">{f.body}</p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <a href={`/login?lang=${lang}`} className="flex h-11 items-center rounded-full bg-white px-5 text-[15px] font-semibold text-[#0f2a20] hover:bg-[#f4f3ee]">{f.cta}</a>
             <a href={t.home} className="flex h-11 items-center rounded-full px-5 text-[15px] font-medium text-white outline outline-1 -outline-offset-1 outline-white/30 hover:bg-white/10">{f.secondary}</a>
           </div>
-        </div>
+        </div>}
 
-        <div className="mt-14 grid gap-10 border-t border-white/15 pt-10 lg:grid-cols-[1.2fr_2fr]">
+        <div className={cx("grid gap-10 lg:grid-cols-[1.2fr_2fr]", cta && "mt-14 border-t border-white/15 pt-10")}>
           <div>
             <BrandBadge lang={lang} tone="dark" />
             <p className="mt-4 max-w-sm text-[14px] leading-7 text-white/75">{f.about}</p>

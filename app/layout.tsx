@@ -30,8 +30,8 @@ const latin = Space_Grotesk({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://intro.sa"),
-  title: { default: "انترو | الشخص الصح، وسبب تتواصل معه", template: "%s" },
-  description: "اعرف مين صاحب القرار في أي شركة سعودية، وليش الحين هو الوقت المناسب، ووصل له. معاينة مجانية بدون حساب.",
+  title: { default: "انترو | الشخص المناسب، وسبب للتواصل معه", template: "%s" },
+  description: "اعرف صاحب القرار في أي شركة سعودية، ولماذا الآن هو الوقت المناسب للتواصل معه. معاينة مجانية بلا حساب.",
   applicationName: "Intro",
   openGraph: { type: "website", siteName: "Intro", locale: "ar_SA", images: [{ url: "/brand/og-ar.png", width: 1200, height: 630, alt: "Intro" }] },
   twitter: { card: "summary_large_image", images: ["/brand/og-ar.png"] },

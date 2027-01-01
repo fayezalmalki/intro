@@ -230,7 +230,7 @@ export const EXAMPLES_PAGE = {
     run: "شغّل",
     count: (n: number) => `${n} مثال`,
     none: "ما فيه مثال يطابق. جرّب كلمة ثانية، أو اكتب طلبك في أداة.",
-    tool: { places: "لقّ الأماكن", people: "مين في هالمنصب", company: "اقرأ شركة", similar: "شركات تشبهها", gtm: "خطة دخول السوق", request: "قائمة كاملة · سجّل دخول" } as Record<ExampleTool, string>,
+    tool: { places: "ابحث عن الأماكن", people: "من يشغل هذا المنصب", company: "اقرأ شركة", similar: "شركات تشبهها", gtm: "خطة دخول السوق", request: "قائمة كاملة · سجّل دخول" } as Record<ExampleTool, string>,
     starters: "أو ابدأ من مثال",
     seeAll: "شوف الـ100 مثال",
   },
