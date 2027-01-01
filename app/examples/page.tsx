@@ -21,7 +21,7 @@ export default async function Page() {
   return (
     <ToolsShell lang="en" signedIn={signedIn} otherHref="/ar/examples">
       <section className="mb-8 flex max-w-[720px] flex-col gap-3">
-        <span className="font-mono text-[11px] tracking-[0.18em] uppercase" style={{ color: "#5f5c54" }}>{t.eyebrow}</span>
+        <span className="text-[14px] font-medium" style={{ color: "#5f5c54" }}>{t.eyebrow}</span>
         <h1 className="display font-display text-[34px] leading-[1.1] font-medium tracking-[-1.2px] text-ink sm:text-[44px]">{t.heading}</h1>
         <p className="text-[16px] leading-[1.65] rtl:leading-[1.85]" style={{ color: "#5f5c54" }}>{t.sub}</p>
       </section>

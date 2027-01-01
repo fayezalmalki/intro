@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Tools } from "@/components/site/Tools";
+import { Landing } from "@/components/site/Landing";
 import { getSessionUser } from "@/lib/auth";
 import { siteJsonLd } from "@/lib/seo";
-import { TOOLS_PAGE } from "@/lib/site/tools";
+import { LANDING } from "@/lib/site/landing";
 
 export const dynamic = "force-dynamic";
 
-const t = TOOLS_PAGE.ar.meta;
+const t = LANDING.ar.meta;
 
 export const metadata: Metadata = {
   title: t.title, description: t.description,
@@ -16,13 +16,13 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: t.title, description: t.description, images: ["/brand/og-ar.png"] },
 };
 
-/** The front door, Arabic: the tools. The pitch is at /ar/about; English at /. */
+/** The front door, Arabic: the search box, the story, the tools and the offer. The older pitch is at /ar/about; English at /. */
 export default async function Page() {
   const signedIn = Boolean(await getSessionUser(await headers()).catch(() => null));
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd("ar")).replace(/</g, "\\u003c") }} />
-      <Tools lang="ar" signedIn={signedIn} />
+      <Landing lang="ar" signedIn={signedIn} />
     </>
   );
 }

@@ -91,7 +91,7 @@ export async function PlacePageView({ params, lang }: { params: PageParams["para
       </nav>
 
       <section className="mb-8 flex max-w-[760px] flex-col gap-3">
-        <span className="font-mono text-[11px] tracking-[0.18em] uppercase" style={muted}>{t.eyebrow}</span>
+        <span className="text-[14px] font-medium" style={muted}>{t.eyebrow}</span>
         <h1 className="display font-display text-[34px] leading-[1.1] font-medium tracking-[-1.2px] text-ink sm:text-[44px]">{heading}</h1>
         {places.length > 0 && builtAt && <p className="text-[16px] leading-[1.65] rtl:leading-[1.85]" style={muted}>{t.sub(category[lang], city[lang], places.length, monthYear(builtAt, lang))}</p>}
         <div className="mt-2 flex flex-wrap gap-3">
@@ -171,7 +171,7 @@ export async function PlacesHub({ lang }: { lang: ToolLang }) {
   return (
     <ToolsShell lang={lang} signedIn={signedIn} otherHref={placesHubPath(lang === "ar" ? "en" : "ar")}>
       <section className="mb-10 flex max-w-[760px] flex-col gap-3">
-        <span className="font-mono text-[11px] tracking-[0.18em] uppercase" style={muted}>{t.hubEyebrow}</span>
+        <span className="text-[14px] font-medium" style={muted}>{t.hubEyebrow}</span>
         <h1 className="display font-display text-[34px] leading-[1.1] font-medium tracking-[-1.2px] text-ink sm:text-[44px]">{t.hubHeading}</h1>
         <p className="text-[16px] leading-[1.65] rtl:leading-[1.85]" style={muted}>{t.hubSub}</p>
       </section>

@@ -83,7 +83,7 @@ export function PreviewList({ lang, rows, market = "SA", credits, onCredits, loc
                 {s.error && <span className="text-[12px] text-accent-ink">{s.error}</span>}
               </span>
               {locked && signedOutUnlock && (
-                <a href={signedOutUnlock(p)} data-testid="unlock-signed-out" className="flex h-9 items-center gap-1.5 rounded-full bg-white px-3 text-[13px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface">
+                <a href={signedOutUnlock(p)} data-testid="unlock-signed-out" data-track="Unlock clicked" className="flex h-9 items-center gap-1.5 rounded-full bg-white px-3 text-[13px] font-medium text-ink outline outline-1 -outline-offset-1 outline-line hover:bg-surface">
                   <Icon name="lock" size={13} />{t.unlock}
                 </a>
               )}

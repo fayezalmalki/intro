@@ -88,8 +88,8 @@ const PEOPLE: Row[] = [
 ];
 
 const COMPANY: Site[] = [
-  ["What Foodics does", "وش تسوي فودكس", "foodics.com"],
-  ["Who runs Tabby", "مين يدير تابي", "tabby.ai"],
+  ["What Foodics does", "ماذا تفعل فودكس", "foodics.com"],
+  ["Who runs Tabby", "من يدير تابي", "tabby.ai"],
   ["Tamara at a glance", "تمارا باختصار", "tamara.co"],
   ["Inside Salla", "داخل سلة", "salla.sa"],
   ["Zid's leadership", "قيادة زد", "zid.sa"],
@@ -114,16 +114,16 @@ const SIMILAR: Site[] = [
 ];
 
 const GTM: Site[] = [
-  ["Who buys from Foodics", "مين يشتري من فودكس", "foodics.com"],
-  ["Who buys from Zid", "مين يشتري من زد", "zid.sa"],
-  ["Who buys from Unifonic", "مين يشتري من يونيفونك", "unifonic.com"],
-  ["Who buys from Rewaa", "مين يشتري من رواء", "rewaa.com"],
-  ["Who buys from Lucidya", "مين يشتري من لوسيديا", "lucidya.com"],
-  ["Who buys from Mozn", "مين يشتري من مزن", "mozn.ai"],
-  ["Who buys from Sary", "مين يشتري من ساري", "sary.sa"],
-  ["Who buys from Lean", "مين يشتري من لين", "lean.sa"],
-  ["Who buys from Salla", "مين يشتري من سلة", "salla.sa"],
-  ["Who buys from Tamara", "مين يشتري من تمارا", "tamara.co"],
+  ["Who buys from Foodics", "من يشتري من فودكس", "foodics.com"],
+  ["Who buys from Zid", "من يشتري من زد", "zid.sa"],
+  ["Who buys from Unifonic", "من يشتري من يونيفونك", "unifonic.com"],
+  ["Who buys from Rewaa", "من يشتري من رواء", "rewaa.com"],
+  ["Who buys from Lucidya", "من يشتري من لوسيديا", "lucidya.com"],
+  ["Who buys from Mozn", "من يشتري من مزن", "mozn.ai"],
+  ["Who buys from Sary", "من يشتري من ساري", "sary.sa"],
+  ["Who buys from Lean", "من يشتري من لين", "lean.sa"],
+  ["Who buys from Salla", "من يشتري من سلة", "salla.sa"],
+  ["Who buys from Tamara", "من يشتري من تمارا", "tamara.co"],
 ];
 
 const SELL: Row[] = [
@@ -221,7 +221,7 @@ export const EXAMPLES_PAGE = {
     seeAll: "See all 100 examples",
   },
   ar: {
-    meta: { title: "100 مثال: مين تتواصل معه في السعودية، جاهزة للتشغيل | انترو", description: "أمثلة جاهزة لإيجاد الأنشطة المحلية وأصحاب القرار والشركات الشبيهة وخطط دخول السوق في السعودية. ابحث، اختر، وشغّلها مجانًا." },
+    meta: { title: "100 مثال: مع من تتواصل في السعودية، جاهزة للتشغيل | انترو", description: "أمثلة جاهزة لإيجاد الأنشطة المحلية وأصحاب القرار والشركات الشبيهة وخطط دخول السوق في السعودية. ابحث، اختر، وشغّلها مجانًا." },
     eyebrow: "أمثلة",
     heading: "ابدأ من مثال",
     sub: "100 بداية جاهزة. ابحث، اختر وحدة، وتشتغل في الأداة المناسبة. أغلبها مجاني وبدون حساب.",
@@ -230,7 +230,7 @@ export const EXAMPLES_PAGE = {
     run: "شغّل",
     count: (n: number) => `${n} مثال`,
     none: "ما فيه مثال يطابق. جرّب كلمة ثانية، أو اكتب طلبك في أداة.",
-    tool: { places: "لقّ الأماكن", people: "مين في هالمنصب", company: "اقرأ شركة", similar: "شركات تشبهها", gtm: "خطة دخول السوق", request: "قائمة كاملة · سجّل دخول" } as Record<ExampleTool, string>,
+    tool: { places: "ابحث عن الأماكن", people: "من يشغل هذا المنصب", company: "اقرأ شركة", similar: "شركات تشبهها", gtm: "خطة دخول السوق", request: "قائمة كاملة · سجّل دخول" } as Record<ExampleTool, string>,
     starters: "أو ابدأ من مثال",
     seeAll: "شوف الـ100 مثال",
   },

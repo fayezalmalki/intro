@@ -70,32 +70,32 @@ export default async function SharedResultPage({ params, searchParams }: Props) 
   return (
     <ToolsShell lang={lang} signedIn={signedIn} otherHref={`${sharePath(id)}?lang=${lang === "ar" ? "en" : "ar"}`}>
       <section className="mb-8 flex max-w-[820px] flex-col gap-4">
-        <span className="font-mono text-[11px] tracking-[0.18em] uppercase" style={{ color: "#5f5c54" }}>
-          {copy.eyebrow}{tool ? ` · ${tool.copy[lang].title}` : ""}
+        <span className="text-[14px] font-medium text-success-ink">
+          {tool ? tool.copy[lang].title : copy.eyebrow}
         </span>
         <h1 className="display font-display text-[32px] leading-[1.1] font-medium tracking-[-1.2px] text-ink sm:text-[46px] sm:tracking-[-1.8px]" data-testid="result-heading">{heading}</h1>
-        <p className="font-mono text-[12px] tracking-[0.08em] uppercase" style={{ color: "#6e6b63" }}>
-          {copy.total(result.total)} · {copy.updated} {updated}
+        <p className="text-[14px] text-muted">
+          {copy.total(result.total)}{lang === "ar" ? "، " : ", "}{copy.updated} {updated}
         </p>
       </section>
 
-      <section className="relative p-6 sm:p-8" style={{ background: "#141613", color: "#f4f4f1", border: "1px solid #2a2d28" }} data-testid="shared-result">
+      <section className="rounded-[24px] bg-white p-5 outline outline-1 -outline-offset-1 outline-rule sm:p-8" data-testid="shared-result">
         <ShareBar path={sharePath(id)} lang={lang} text={copy.post(heading)} />
         <ToolAnswer result={result} lang={lang} startUrl={startUrl} signedIn={false} />
       </section>
 
-      <section className="mt-4 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:p-8" style={{ background: "#1b1e1a", color: "#f4f4f1", border: "1px solid #2a2d28" }}>
+      <section className="mt-4 flex flex-col gap-4 rounded-[24px] bg-brand p-6 text-white sm:flex-row sm:items-center sm:p-8">
         <div className="flex flex-1 flex-col gap-1.5">
           <h2 className="display font-display text-[22px] font-medium">{copy.yours}</h2>
-          <p className="text-[14.5px]" style={{ color: "rgba(244,244,241,0.66)" }}>{copy.yoursSub}</p>
+          <p className="text-[15px] text-white/80">{copy.yoursSub}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {tool && (
-            <a href={`${home}#${tool.slug}`} data-testid="run-yours" className="flex h-11 items-center gap-2 rounded-full px-5 text-[14.5px] font-medium" style={{ background: "#f4f4f1", color: "#141613" }}>
-              {tool.copy[lang].title}<Icon name="arrow-right" size={14} flip={lang === "ar"} />
+            <a href={`${home}#${tool.slug}`} data-testid="run-yours" className="flex h-11 items-center gap-2 rounded-[12px] bg-white px-5 text-[14.5px] font-medium text-brand hover:bg-wash">
+              {tool.copy[lang].title}<Icon name="arrow-right" size={14} flip />
             </a>
           )}
-          <a href={home} className="flex h-11 items-center rounded-full px-5 text-[14.5px] font-medium" style={{ outline: "1px solid rgba(244,244,241,0.2)" }}>{copy.allTools}</a>
+          <a href={home} className="flex h-11 items-center rounded-[12px] px-5 text-[14.5px] font-medium outline outline-1 -outline-offset-1 outline-white/30 hover:bg-white/10">{copy.allTools}</a>
         </div>
       </section>
     </ToolsShell>

@@ -1,3 +1,5 @@
+import { unpackRow } from "./unlock-row";
+
 /**
  * What a signed-out visitor was about to do, kept across sign-in.
  *
@@ -34,6 +36,27 @@ export function pendingFromCookieHeader(header: string | null | undefined): stri
     }
   }
   return undefined;
+}
+
+/**
+ * What a visitor at sign-in is on their way to, so the page can say it is
+ * kept: their own words for a search or request, a company's website, or the
+ * person they chose to unlock. Null when they just came to sign in. `next` is
+ * /login's own parameter: usually /resume?to=<app path>.
+ */
+export function pendingLabel(next: string | null | undefined, cookie?: string): { kind: "search" | "company" | "unlock"; text: string } | null {
+  let path = next ?? "";
+  if (path.startsWith("/resume")) path = new URLSearchParams(path.split("?")[1] ?? "").get("to") ?? cookie ?? "";
+  if (!isResumable(path) && !/^\/company\/[a-z0-9.-]+(\?|$)/.test(path)) return null;
+  const [pathname, query] = path.split("?");
+  const params = new URLSearchParams(query ?? "");
+  if (pathname === "/unlock") {
+    const row = unpackRow(params.get("row") ?? "");
+    return row ? { kind: "unlock", text: [row.firstName, row.title].filter(Boolean).join(", ") } : null;
+  }
+  if (pathname.startsWith("/company/")) return { kind: "company", text: pathname.slice("/company/".length) };
+  const q = (params.get("q") ?? "").trim();
+  return q ? { kind: "search", text: q.length > 120 ? `${q.slice(0, 117)}…` : q } : null;
 }
 
 const MODES = new Set(["companies", "people", "person", "news"]);

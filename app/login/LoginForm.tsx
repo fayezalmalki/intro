@@ -5,6 +5,7 @@ import { authClient } from "@/lib/auth-client";
 import { TURNSTILE_HEADER } from "@/lib/turnstile";
 import { useTurnstile } from "./use-turnstile";
 import { inputCls, labelCls, primaryBtn, type Lang } from "@/components/site/AuthShell";
+import { Icon } from "@/components/site/ui";
 
 type Providers = { google: boolean };
 
@@ -12,6 +13,7 @@ const COPY = {
   en: {
     title: "Sign in to Intro",
     sub: "Sign in with your email. We'll send a 6-digit code, so there's no password to remember.",
+    kept: { search: "Your search is saved and runs when you're in", company: "This company opens when you're in", unlock: "This person is unlocked when you're in, with your free credits" },
     google: "Continue with Google",
     or: "or with email",
     email: "Work email",
@@ -34,25 +36,26 @@ const COPY = {
   },
   ar: {
     title: "ادخل إلى انترو",
-    sub: "ادخل ببريدك، ونرسل لك رمزًا من ٦ أرقام. بدون كلمة مرور.",
+    sub: "ادخل ببريدك، ونرسل لك رمزًا من 6 أرقام. بلا كلمة مرور.",
+    kept: { search: "بحثك محفوظ، ويبدأ فور دخولك", company: "تفتح صفحة هذه الشركة فور دخولك", unlock: "نكشف لك هذا الشخص فور دخولك، من رصيدك المجاني" },
     google: "المتابعة بحساب Google",
     or: "أو بالبريد",
     email: "بريد العمل",
     send: "أرسل لي الرمز",
     wait: "لحظة…",
     codeTitle: "تفقّد بريدك",
-    codeSub: (e: string) => <>أرسلنا رمزًا من ٦ أرقام إلى <b className="font-latin font-semibold text-ink" dir="ltr">{e}</b>، وصلاحيته ١٠ دقائق.</>,
+    codeSub: (e: string) => <>أرسلنا رمزًا من 6 أرقام إلى <b className="font-latin font-semibold text-ink" dir="ltr">{e}</b>، وصلاحيته 10 دقائق.</>,
     code: "رمز الدخول",
     enter: "دخول",
     change: "استخدم بريدًا آخر",
     resend: "إعادة إرسال الرمز",
     resendIn: (s: number) => `إعادة الإرسال بعد ${s} ث`,
     resent: "أرسلنا لك رمزًا جديدًا.",
-    tooSoon: "أرسلنا لك رمزًا للتو. انتظر دقيقة وجرّب مرة ثانية.",
-    sendFail: "ما قدرنا نرسل الرمز. تأكد من البريد وجرّب مرة ثانية.",
-    blocked: "ما قدرنا نتحقق من متصفحك. حدّث الصفحة وجرّب مرة ثانية.",
-    offline: "ما قدرنا نتصل بانترو. تأكد من اتصالك وجرّب مرة ثانية.",
-    bad: "الرمز غير صحيح أو انتهت صلاحيته. جرّب مرة ثانية أو اطلب رمزًا جديدًا.",
+    tooSoon: "أرسلنا لك رمزًا للتو. انتظر دقيقة وحاول مرة أخرى.",
+    sendFail: "لم نتمكن من إرسال الرمز. تأكد من البريد وحاول مرة أخرى.",
+    blocked: "لم نتمكن من التحقق من متصفحك. حدّث الصفحة وحاول مرة أخرى.",
+    offline: "لم نتمكن من الاتصال بانترو. تأكد من اتصالك وحاول مرة أخرى.",
+    bad: "الرمز غير صحيح أو انتهت صلاحيته. حاول مرة أخرى أو اطلب رمزًا جديدًا.",
     fine: "أول مرة هنا؟ الدخول ينشئ حسابك، ويعني موافقتك على الشروط وسياسة الخصوصية.",
   },
 };
@@ -69,7 +72,11 @@ function challenged(failure: { status?: number; code?: string } | null | undefin
   return failure?.status === 403 && !failure.code;
 }
 
-export function LoginForm({ target, providers, lang }: { target: string; providers: Providers; lang: Lang }) {
+export function LoginForm({ target, providers, lang, pending }: {
+  target: string; providers: Providers; lang: Lang;
+  /** What they were doing when asked to sign in (lib/pending.ts). */
+  pending?: { kind: "search" | "company" | "unlock"; text: string } | null;
+}) {
   const t = COPY[lang];
   const [email, setEmail] = useState("");
   const [stage, setStage] = useState<"email" | "code">("email");
@@ -140,6 +147,16 @@ export function LoginForm({ target, providers, lang }: { target: string; provide
             <h1 className="display font-display text-[28px] leading-[1.1] font-medium tracking-[-1px] text-ink">{t.title}</h1>
             <p className="text-[15px] leading-[23px] text-muted rtl:leading-[26px]">{t.sub}</p>
           </div>
+
+          {pending && (
+            <div data-testid="login-pending" className="flex items-start gap-3 rounded-[14px] bg-mint px-4 py-3.5 text-brand">
+              <Icon name="check-circle" size={17} className="mt-0.5" />
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span dir="auto" className="text-[15px] font-medium [overflow-wrap:anywhere]">{pending.text}</span>
+                <span className="text-[13.5px]">{t.kept[pending.kind]}</span>
+              </span>
+            </div>
+          )}
 
           {providers.google && (
             <>
