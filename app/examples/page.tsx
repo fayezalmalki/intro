@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { shareMeta } from "@/lib/seo";
 import { headers } from "next/headers";
 import { Examples } from "@/components/site/Examples";
 import { ToolsShell } from "@/components/site/ToolsShell";
@@ -12,7 +13,7 @@ const t = EXAMPLES_PAGE.en;
 export const metadata: Metadata = {
   title: t.meta.title, description: t.meta.description,
   alternates: { canonical: "https://intro.sa/examples", languages: { en: "https://intro.sa/examples", ar: "https://intro.sa/ar/examples", "x-default": "https://intro.sa/examples" } },
-  openGraph: { title: t.meta.title, description: t.meta.description, url: "https://intro.sa/examples", siteName: "Intro", locale: "en_US", type: "website", images: [{ url: "/brand/og-en.png", width: 1200, height: 630, alt: t.meta.title }] },
+  ...shareMeta("en", t.meta.title, t.meta.description, "https://intro.sa/examples"),
 };
 
 /** Every starter, searchable: lib/site/examples.ts. */

@@ -12,10 +12,25 @@
 export const SITE = "https://intro.sa";
 export const SEO_BUDGET_USD_PER_MONTH = 25;
 
+/** The share preview image (1200x630) in each language; matches the front page. */
+export const SHARE_IMAGE = { en: "/brand/share-en.png", ar: "/brand/share-ar.png" } as const;
+
+/**
+ * Open Graph and X card tags for a public page, so every page shares with its
+ * own title, description, URL and the image in its language.
+ */
+export function shareMeta(lang: "ar" | "en", title: string, description: string, url: string) {
+  const image = { url: SHARE_IMAGE[lang], width: 1200, height: 630, alt: title };
+  return {
+    openGraph: { title, description, url: url.startsWith("http") ? url : `${SITE}${url}`, siteName: lang === "ar" ? "انترو" : "Intro", locale: lang === "ar" ? "ar_SA" : "en_US", alternateLocale: lang === "ar" ? "en_US" : "ar_SA", type: "website" as const, images: [image] },
+    twitter: { card: "summary_large_image" as const, title, description, images: [image.url] },
+  };
+}
+
 /** App and preview paths that never belong in search. */
 export const PRIVATE_PATHS = [
   "/api/", "/am", "/home", "/search", "/new", "/company/", "/person", "/leads", "/outreach", "/requests", "/billing", "/settings", "/team",
-  "/welcome", "/activate", "/unlock", "/start", "/resume", "/login", "/signout", "/optout", "/v2", "/ar/v2",
+  "/welcome", "/activate", "/unlock", "/start", "/resume", "/login", "/signout", "/optout", "/v2", "/ar/v2", "/campaigns",
 ];
 
 /**

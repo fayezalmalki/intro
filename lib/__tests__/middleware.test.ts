@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isProtected } from "../routes";
+import { isProtected, pageLang } from "../routes";
 
 describe("isProtected", () => {
   it("leaves the landing open", () => {
@@ -33,5 +33,27 @@ describe("isProtected", () => {
 
   it("leaves sign-out open, so a stale session can always be cleared", () => {
     expect(isProtected("/signout")).toBe(false);
+  });
+});
+
+describe("pageLang", () => {
+  it("marks English-first public pages English and their Arabic twins Arabic", () => {
+    expect(pageLang("/")).toBe("en");
+    expect(pageLang("/ar")).toBe("ar");
+    expect(pageLang("/pricing")).toBe("en");
+    expect(pageLang("/ar/pricing")).toBe("ar");
+    expect(pageLang("/places/riyadh/cafes")).toBe("en");
+    expect(pageLang("/ar/places/riyadh/cafes")).toBe("ar");
+    expect(pageLang("/gtm/foodics.com")).toBe("en");
+  });
+
+  it("lets ?lang= decide, and keeps everything else Arabic", () => {
+    expect(pageLang("/gtm", "?lang=ar")).toBe("ar");
+    expect(pageLang("/privacy")).toBe("ar");
+    expect(pageLang("/privacy", "?lang=en")).toBe("en");
+    expect(pageLang("/home")).toBe("ar");
+    expect(pageLang("/login")).toBe("ar");
+    expect(pageLang("/arabic-thing")).toBe("ar");
+    expect(pageLang("/pricingx")).toBe("ar");
   });
 });

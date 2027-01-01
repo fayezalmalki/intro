@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import * as repo from "@/lib/db/repo";
-import { SITE } from "@/lib/seo";
+import { SITE, shareMeta } from "@/lib/seo";
 import {
   MIN_PLACES, PLACE_CATEGORIES, PLACE_CITIES, PLACE_COPY, monthYear, placeCategory, placeCity, placePath, placeToolHref, placesHubPath,
 } from "@/lib/site/place-pages";
@@ -51,7 +51,7 @@ export async function placePageMetadata(params: PageParams["params"], lang: Tool
     alternates: langAlternates(placePath(p.city.id, p.category.id, "en"), placePath(p.city.id, p.category.id, "ar"), lang),
     // Too few real results is a thin page: kept out of the index until a build fills it.
     robots: p.places.length >= MIN_PLACES ? undefined : { index: false, follow: true },
-    openGraph: { title, description, url, siteName: "Intro", locale: lang === "ar" ? "ar_SA" : "en_US", type: "website", images: [{ url: `/brand/og-${lang}.png`, width: 1200, height: 630, alt: title }] },
+    ...shareMeta(lang, title, description, url),
   };
 }
 
@@ -159,7 +159,7 @@ export function placesHubMetadata(lang: ToolLang): Metadata {
   return {
     title: t.hubTitle, description: t.hubDescription,
     alternates: langAlternates("/places", "/ar/places", lang),
-    openGraph: { title: t.hubTitle, description: t.hubDescription, url: `${SITE}${placesHubPath(lang)}`, siteName: "Intro", locale: lang === "ar" ? "ar_SA" : "en_US", type: "website", images: [{ url: `/brand/og-${lang}.png`, width: 1200, height: 630, alt: t.hubTitle }] },
+    ...shareMeta(lang, t.hubTitle, t.hubDescription, placesHubPath(lang)),
   };
 }
 
