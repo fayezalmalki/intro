@@ -121,6 +121,13 @@
 }
 
 /* Front-door flows (components/site/Flows.tsx) */
+/* The crowd under the hero search: three copies of a row, moving by one copy. */
+@keyframes people-drift { to { transform: translateX(33.3333%); } }
+.people-row { animation: people-drift 110s linear infinite; }
+.people-row-back { animation-direction: reverse; animation-duration: 130s; }
+.people-row:hover { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .people-row { animation: none; } }
+
 @keyframes flow-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes flow-pin { from { opacity: 0; scale: 0.6; } to { opacity: 1; scale: 1; } }
 @keyframes flow-progress { from { width: 0; } to { width: 100%; } }

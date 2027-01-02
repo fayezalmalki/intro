@@ -29,7 +29,7 @@ export function ReadTabs({ lang }: { lang: ToolLang }) {
       <div id="read-panel" role="tabpanel" aria-labelledby={`read-tab-${tab.id}`} className="grid w-full gap-8 rounded-[24px] bg-white p-6 text-start outline outline-1 -outline-offset-1 outline-wash-2 sm:p-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-12">
         <div>
           <div className="flex items-center gap-4">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-sand text-[#8a5a3c]"><Icon name="coffee" size={24} /></span>
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-wash text-brand"><Icon name="building" size={24} /></span>
             <span className="flex flex-col"><span className="text-[19px] font-medium text-ink">{t.org}</span><span className="text-[14px] text-muted">{t.orgMeta}</span></span>
           </div>
           <dl className="mt-5">

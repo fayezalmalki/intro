@@ -13,7 +13,7 @@ export const SITE = "https://intro.sa";
 export const SEO_BUDGET_USD_PER_MONTH = 25;
 
 /** The share preview image (1200x630) in each language; matches the front page. */
-export const SHARE_IMAGE = { en: "/brand/share-en.png", ar: "/brand/share-ar.png" } as const;
+export const SHARE_IMAGE = { en: "/brand/reach-en.png", ar: "/brand/reach-ar.png" } as const;
 
 /**
  * Open Graph and X card tags for a public page, so every page shares with its

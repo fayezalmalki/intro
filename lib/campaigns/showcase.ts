@@ -4,7 +4,7 @@ import { goalById, type CampaignGoal } from "./goals";
 import { findTargets } from "./targets";
 
 /** The lists the landing shows, in order: one per kind of buyer. */
-export const SHOWCASE = ["pif", "top_brands", "hiring", "listed", "nomu", "startups", "banks", "real_estate", "cafes"];
+export const SHOWCASE = ["enterprise", "banks", "pif", "big_tech", "hiring", "listed", "retail", "logistics", "hotels"];
 
 const BUNDLED = (directory as { companies: DirectoryCompany[] }).companies.map((c) => ({ ...c, source: "careers" as const }));
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { routeAsk } from "@/lib/site/ask";
 import { EXAMPLES } from "@/lib/site/examples";
+import { previewTitles } from "@/lib/preview";
 import { PLACE_CATEGORIES, PLACE_CITIES, placeQuery } from "@/lib/site/place-pages";
 
 describe("the front door's one search box", () => {
@@ -11,6 +12,20 @@ describe("the front door's one search box", () => {
         .filter((l) => routeAsk(e.q[l]).tool !== expected[e.tool as keyof typeof expected])
         .map((l) => `${e.q[l]} → ${routeAsk(e.q[l]).tool}, not ${e.tool}`));
     expect(wrong).toEqual([]);
+  });
+
+  it("has exactly 100 examples, and a job title to search with for every role in both languages", () => {
+    expect(EXAMPLES).toHaveLength(100);
+    const empty = EXAMPLES.filter((e) => e.tool === "people").flatMap((e) => [e.q.en, e.q.ar]).filter((q) => !previewTitles(q).titles.length);
+    expect(empty).toEqual([]);
+  });
+
+  it("reads a job by its full Arabic name, and leaves company searches alone", () => {
+    expect(previewTitles("الرئيس التنفيذي").titles).toEqual(["Chief Executive Officer"]);
+    expect(previewTitles("مدير التوظيف").titles).toEqual(["Talent Acquisition"]);
+    expect(previewTitles("المدير التجاري").titles).toEqual(["Commercial"]);
+    expect(previewTitles("مدير الشؤون القانونية").titles).toEqual(["Legal"]);
+    expect(previewTitles("شركات الأمن السيبراني").titles).toEqual([]);
   });
 
   it("knows every directory category as a place", () => {

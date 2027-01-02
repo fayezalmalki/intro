@@ -37,8 +37,8 @@ export const TOOLS: Tool[] = [
   {
     slug: "places", kind: "places",
     copy: {
-      en: { title: "Find places", desc: "Cafés, clinics, shops: what and where. See them on a map with ratings, phone and website.", placeholder: "Specialty coffee in Riyadh", go: "Find" },
-      ar: { title: "ابحث عن الأماكن", desc: "مقاهٍ وعيادات ومحلات: اكتب النوع والمدينة، وتظهر على الخريطة بتقييمها ورقمها وموقعها.", placeholder: "مقهى مختص في الرياض", go: "ابحث" },
+      en: { title: "Find places", desc: "Hotels, clinics, schools, stores: what and where. See them on a map with ratings, phone and website.", placeholder: "Hotels in Riyadh", go: "Find" },
+      ar: { title: "ابحث عن الأماكن", desc: "فنادق وعيادات ومدارس ومتاجر: اكتب النوع والمدينة، وتظهر على الخريطة بتقييمها ورقمها وموقعها.", placeholder: "فنادق في الرياض", go: "ابحث" },
     },
   },
   {

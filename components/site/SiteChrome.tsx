@@ -35,7 +35,7 @@ export function SiteHeader({ lang, signedIn, active, otherHref, surface = "white
 }) {
   const t = chrome(lang);
   const ar = lang === "ar";
-  const cta = signedIn ? { href: `/home?lang=${lang}`, label: t.open } : { href: `/login?lang=${lang}`, label: t.start };
+  const cta = signedIn ? { href: `/home?lang=${lang}`, label: t.open } : active === "pricing" ? { href: `/login?lang=${lang}`, label: t.startFree } : t.lead;
   return (
     <header
       className={cx("sticky top-0 z-30 border-b backdrop-blur", surface === "paper" ? "border-rule bg-paper/90" : "border-line/70 bg-white/90")}
@@ -148,8 +148,8 @@ export function SiteFooter({ lang, otherHref, cta = true }: { lang: ChromeLang; 
           <h2 className="display font-display text-[30px] leading-[1.15] font-medium tracking-[-1px] text-balance sm:text-[40px] rtl:leading-[1.35] rtl:tracking-normal">{f.heading}</h2>
           <p className="mt-4 max-w-xl text-[16px] leading-[26px] text-white/75 rtl:leading-[29px]">{f.body}</p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <a href={`/login?lang=${lang}`} className="flex h-11 items-center rounded-full bg-white px-5 text-[15px] font-semibold text-[#0f2a20] hover:bg-[#f4f3ee]">{f.cta}</a>
-            <a href={t.home} className="flex h-11 items-center rounded-full px-5 text-[15px] font-medium text-white outline outline-1 -outline-offset-1 outline-white/30 hover:bg-white/10">{f.secondary}</a>
+            <a href={f.cta.href} className="flex h-11 items-center rounded-full bg-white px-5 text-[15px] font-semibold text-[#0f2a20] hover:bg-[#f4f3ee]">{f.cta.label}</a>
+            <a href={f.secondary.href} className="flex h-11 items-center rounded-full px-5 text-[15px] font-medium text-white outline outline-1 -outline-offset-1 outline-white/30 hover:bg-white/10">{f.secondary.label}</a>
           </div>
         </div>}
 

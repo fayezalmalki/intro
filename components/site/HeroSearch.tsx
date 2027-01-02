@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { routeAsk } from "@/lib/site/ask";
-import { LANDING } from "@/lib/site/landing";
+import { BUY_FIRST, LANDING } from "@/lib/site/landing";
 import type { ToolLang } from "@/lib/site/tools";
 import { AnswerPanel } from "./AnswerPanel";
 import { PeopleField } from "./PeopleField";
@@ -56,6 +56,7 @@ export function HeroSearch({ lang, signedIn }: { lang: ToolLang; signedIn: boole
   return (
     <>
       <div ref={top} className="mx-auto flex w-full max-w-[1152px] scroll-mt-24 flex-col items-center px-4 sm:px-6">
+        {BUY_FIRST && <p className="mb-3 text-[15px] font-medium text-ink">{t.orFree}</p>}
         <form action="/start" method="get" onSubmit={submit} role="search"
           className="flex w-full max-w-[720px] items-center gap-2 rounded-[18px] bg-white p-2 ps-4 shadow-[0_18px_44px_-24px_rgb(29_61_51/0.45)] outline outline-1 -outline-offset-1 outline-rule focus-within:outline-2 focus-within:outline-brand">
           <input type="hidden" name="lang" value={lang} />
@@ -66,7 +67,7 @@ export function HeroSearch({ lang, signedIn }: { lang: ToolLang; signedIn: boole
             placeholder={t.placeholder} aria-label={t.placeholder} data-testid="hero-q"
             className="h-12 min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-subtle sm:text-[17px] rtl:text-right"
           />
-          <button type="submit" disabled={busy} data-testid="hero-go" className="flex h-12 shrink-0 cursor-pointer items-center rounded-[12px] bg-brand px-5 text-[15.5px] font-medium text-white hover:bg-brand-2 disabled:opacity-70 sm:px-7">{t.go}</button>
+          <button type="submit" disabled={busy} data-testid="hero-go" className={cx("flex h-12 shrink-0 cursor-pointer items-center rounded-[12px] px-5 text-[15.5px] font-medium disabled:opacity-70 sm:px-7", BUY_FIRST ? "bg-wash-2 text-brand hover:bg-wash" : "bg-brand text-white hover:bg-brand-2")}>{t.go}</button>
         </form>
         <p className="mt-4 text-center text-[13.5px] leading-[22px] text-muted">{t.note}</p>
 
