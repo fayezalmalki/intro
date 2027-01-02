@@ -75,15 +75,20 @@ Public Arabic copy is plain Modern Standard Arabic with Latin digits.
 
 ## Front page (`components/site/Landing.tsx`)
 
-One search box that answers on the page, then one example followed through the
-products, then use cases, ready lists, free tools, packs and questions. Words:
-`lib/site/landing.ts`. What a visitor types is routed by `lib/site/ask.ts`, and
+The page speaks to companies selling to companies: a solution for a large
+company, a partnership, or supplies for retail chains and branches. Cafés and
+single shops are not the lead example. Order: buy credits with the free search
+under it, the three audiences (`Audiences.tsx`), packs, one example followed
+through the products, use cases, ready lists, free tools and questions. Words:
+`lib/site/landing.ts`; its `BUY_FIRST` switch decides whether buying credits or
+the free search leads, in the hero, the header, the packs' place and the footer. What a visitor types is routed by `lib/site/ask.ts`, and
 sign-in shows what was kept (`pendingLabel` in `lib/pending.ts`).
 
 ## Header (`<SiteHeader>`, `components/site/SiteChrome.tsx`)
 
 Badge · **Products** menu · **Free tools** menu · Pricing · language · Sign in ·
-**Start free** (or **Open the app** when signed in).
+**Buy credits** (**Start free** on the pricing page, **Open the app** when
+signed in).
 
 - Menus open on hover and keyboard focus with no script; each item has a label
   and a one-line hint. Phones get one menu button with the same groups.
@@ -92,7 +97,7 @@ Badge · **Products** menu · **Free tools** menu · Pricing · language · Sign
 
 ## Footer (`<SiteFooter>`)
 
-Forest gradient band: one call to action (Start free / Try a tool) → light badge
+Forest gradient band: one call to action (Buy credits / Start free) → light badge
 and what Intro is → four link columns (Free tools, Product, Your account,
 Support) → three promises we keep → legal line, language switch, payment
 methods (mada, VISA, Mastercard via Moyasar).

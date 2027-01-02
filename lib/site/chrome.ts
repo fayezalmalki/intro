@@ -4,6 +4,7 @@
  * sign in. Every link points at a page that is live today.
  */
 
+import { BUY_FIRST } from "./landing";
 import { PRODUCTS, type ProductId } from "./products";
 
 export type ChromeLang = "ar" | "en";
@@ -17,14 +18,17 @@ export interface ChromeCopy {
   pricing: ChromeLink;
   signIn: string;
   open: string;
-  start: string;
+  /** The signed-out header button: buy credits, or start free (BUY_FIRST). */
+  lead: { label: string; href: string };
+  /** The header button on the pricing page itself, where buying is already in view. */
+  startFree: string;
   menu: string;
   other: { label: string; short: string };
   foot: {
     heading: string;
     body: string;
-    cta: string;
-    secondary: string;
+    cta: { label: string; href: string };
+    secondary: { label: string; href: string };
     about: string;
     columns: { title: string; links: ChromeLink[] }[];
     promises: string[];
@@ -42,8 +46,8 @@ export function chrome(lang: ChromeLang): ChromeCopy {
     ? [
         { key: "gtm", label: "خطة دخول السوق", href: `/gtm?${q}`, hint: "من موقع الشركة: من يشتري منها ومن يقرّر" },
         { key: "examples", label: "100 مثال جاهز", href: "/ar/examples", hint: "ابحث واختر، وتعمل بضغطة" },
-        { key: "directory", label: "دليل الأنشطة", href: "/ar/places", hint: "أفضل المقاهي والعيادات وغيرها في كل مدينة" },
-        { key: "places", label: "ابحث عن الأماكن", href: `${home}#places`, hint: "مقاهٍ وعيادات ومحلات على الخريطة" },
+        { key: "directory", label: "دليل الأنشطة", href: "/ar/places", hint: "أفضل الفنادق والعيادات وغيرها في كل مدينة" },
+        { key: "places", label: "ابحث عن الأماكن", href: `${home}#places`, hint: "فنادق وعيادات ومتاجر على الخريطة" },
         { key: "people", label: "من يشغل هذا المنصب", href: `${home}#people`, hint: "أصحاب القرار في الشركات السعودية" },
         { key: "company", label: "اقرأ شركة", href: `${home}#company`, hint: "ماذا تفعل، وحجمها، ومن يقودها" },
         { key: "similar", label: "شركات تشبهها", href: `${home}#similar`, hint: "موقع واحد، والشركات الشبيهة في السعودية" },
@@ -51,8 +55,8 @@ export function chrome(lang: ChromeLang): ChromeCopy {
     : [
         { key: "gtm", label: "Go-to-market plan", href: `/gtm?${q}`, hint: "From a website: who buys, and who decides" },
         { key: "examples", label: "100 ready examples", href: "/examples", hint: "Search, pick one, run it in a click" },
-        { key: "directory", label: "Business directory", href: "/places", hint: "Top cafés, clinics and more in each city" },
-        { key: "places", label: "Find places", href: `${home}#places`, hint: "Cafés, clinics, shops on a map" },
+        { key: "directory", label: "Business directory", href: "/places", hint: "Top hotels, clinics and more in each city" },
+        { key: "places", label: "Find places", href: `${home}#places`, hint: "Hotels, clinics, stores on a map" },
         { key: "people", label: "Who holds this role", href: `${home}#people`, hint: "Decision makers at Saudi companies" },
         { key: "company", label: "Read a company", href: `${home}#company`, hint: "What it does, its size, the people at the top" },
         { key: "similar", label: "Companies like this", href: `${home}#similar`, hint: "One website in, Saudi lookalikes out" },
@@ -63,8 +67,10 @@ export function chrome(lang: ChromeLang): ChromeCopy {
   ];
   const aboutLink: ChromeLink = { key: "about", label: ar ? "عن انترو" : "About Intro", href: about };
   const pricing = { key: "pricing", label: ar ? "الأسعار" : "Pricing", href: ar ? "/ar/pricing" : "/pricing" };
+  const startFree = ar ? "ابدأ مجانًا" : "Start free";
   return {
     home,
+    startFree,
     brand: ar ? "انترو: الصفحة الرئيسية" : "Intro: home",
     groups: [
       { key: "product", label: ar ? "المنتجات" : "Products", items: product },
@@ -73,14 +79,14 @@ export function chrome(lang: ChromeLang): ChromeCopy {
     pricing,
     signIn: ar ? "دخول" : "Sign in",
     open: ar ? "افتح التطبيق" : "Open the app",
-    start: ar ? "ابدأ مجانًا" : "Start free",
+    lead: BUY_FIRST ? { label: ar ? "اشترِ رصيدًا" : "Buy credits", href: pricing.href } : { label: startFree, href: `/login?${q}` },
     menu: ar ? "القائمة" : "Menu",
     other: ar ? { label: "English", short: "EN" } : { label: "العربية", short: "ع" },
     foot: {
       heading: ar ? "الشخص المناسب في أي شركة سعودية، وسبب للتواصل معه" : "The right person at any Saudi company, and a reason to reach them",
       body: ar ? "صِف من تبحث عنه، ونعطيك قائمة أشخاص ومصدر كل معلومة. الأدوات مجانية وبلا حساب." : "Say who you need. Get a list of people with a source for every fact. The tools are free, no account needed.",
-      cta: ar ? "ابدأ مجانًا" : "Start free",
-      secondary: ar ? "جرّب أداة" : "Try a tool",
+      cta: BUY_FIRST ? { label: ar ? "اشترِ رصيدًا" : "Buy credits", href: pricing.href } : { label: startFree, href: `/login?${q}` },
+      secondary: BUY_FIRST ? { label: startFree, href: `/login?${q}` } : { label: ar ? "جرّب أداة" : "Try a tool", href: home },
       about: ar
         ? "منصّة سعودية للوصول إلى أصحاب القرار: تبني القائمة، وتقرأ كل شركة، وتكتب رسالتك. ولا يخرج شيء باسمك بدون موافقتك."
         : "Intro is a Saudi platform for reaching decision makers: it builds the list, reads each company, drafts your message, and nothing goes out in your name without your approval.",
@@ -91,7 +97,7 @@ export function chrome(lang: ChromeLang): ChromeCopy {
           title: ar ? "حسابك" : "Your account",
           links: [
             { key: "login", label: ar ? "دخول" : "Sign in", href: `/login?${q}` },
-            { key: "start", label: ar ? "ابدأ مجانًا" : "Start free", href: `/login?${q}` },
+            { key: "start", label: startFree, href: `/login?${q}` },
             { key: "billing", label: ar ? "الرصيد والفواتير" : "Credits and billing", href: `/billing?${q}` },
           ],
         },

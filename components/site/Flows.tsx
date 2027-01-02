@@ -12,7 +12,7 @@ const DIM = "#575b54";
 const LINE = "#e2dfd5";
 
 /**
- * "See it run" on the front door: pick a goal (sell beans to cafés, map a
+ * "See it run" on the front door: pick a goal (sell to banks, map a
  * sector…) and watch the whole flow Intro runs for it, step by step, each
  * step with the thing it would show: a map of places, the people who decide,
  * the message, the plan. It plays on its own until the visitor touches it;
